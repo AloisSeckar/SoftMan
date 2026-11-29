@@ -53,6 +53,16 @@ public class UserManager {
         }
     }
 
+    /**
+     * Re-reads the focused league from the focused team without notifying listeners.
+     * Used after leagues are recreated in a background thread, UI is refreshed separately on the FX thread.
+     */
+    public void refreshFocusedLeague() {
+        if (focusedTeam != null) {
+            focusedLeague = focusedTeam.getCurrentLeague();
+        }
+    }
+
     public void reset() {
         activeClub = null;
         focusedClub = null;

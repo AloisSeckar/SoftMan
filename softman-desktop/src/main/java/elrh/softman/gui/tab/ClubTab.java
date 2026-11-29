@@ -74,7 +74,7 @@ public class ClubTab extends GridPane implements IFocusedClubListener, IFocusedT
         var league = AssociationManager.getInstance().getUser().getFocusedLeague();
         var leagueId = league != null ? league.getId() : null;
         calendarTile.setDailySchedule(leagueId);
-        leagueTable.refresh();
+        leagueTable.setLeague(league);
     }
 
     public void refresh() {

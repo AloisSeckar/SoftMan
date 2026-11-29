@@ -43,10 +43,6 @@ public class AssociationFactory {
 
         var userClub = clubs.getFirst();
 
-        // TODO remove
-        // to test a "B" team not participating in any league
-        userClub.formTeam(PlayerLevel.MSEN);
-
         // TODO allow players to pick club
         manager.getUser().setActiveClub(userClub);
         manager.getUser().setFocusedClub(userClub);
@@ -59,9 +55,9 @@ public class AssociationFactory {
         int year = AssociationManager.getInstance().getClock().getYear();
 
         manager.createNewLeague("1st League Men", PlayerLevel.MSEN, 1);
-        // TODO more than one league
-        /*
         manager.createNewLeague("2nd League Men", PlayerLevel.MSEN, 2);
+        // TODO women and junior leagues
+        /*
         manager.createNewLeague("1st League Women", PlayerLevel.FSEN, 1);
         manager.createNewLeague("2nd League Women", PlayerLevel.FSEN, 2);
         manager.createNewLeague("League Junior Boys", PlayerLevel.MU18, 1);
@@ -69,22 +65,23 @@ public class AssociationFactory {
          */
 
         var leagueMen1 = manager.getLeagues(year).get(0);
-        var leagueMenTeams1 = createTeams(PlayerLevel.MSEN, clubs.subList(0, 8));
+        var leagueMenTeams1 = createTeams(PlayerLevel.MSEN, clubs.subList(0, 10));
         leagueMenTeams1.forEach(team -> AssociationManager.getInstance().registerTeamIntoLeague(leagueMen1.getId(), team));
         leagueMen1.scheduleMatches();
 
-        // TODO more than one league
-        /*
+        // "B" teams of the first 4 clubs (their "A" teams play in 1st league) and "A" teams of the 6 unused clubs
+        // must be formed after 1st league teams so that the 1st league teams are the "A" teams
         var leagueMen2 = manager.getLeagues(year).get(1);
-        var leagueMenTeams2 = createTeams(PlayerLevel.MSEN, clubs.subList(8, 16));
+        var leagueMenTeams2 = new ArrayList<Team>();
+        leagueMenTeams2.addAll(createTeams(PlayerLevel.MSEN, clubs.subList(0, 4)));
+        leagueMenTeams2.addAll(createTeams(PlayerLevel.MSEN, clubs.subList(10, 16)));
         leagueMenTeams2.forEach(team -> AssociationManager.getInstance().registerTeamIntoLeague(leagueMen2.getId(), team));
         leagueMen2.scheduleMatches();
 
         leagueMen1.getLeagueInfo().setLeagueBelow(leagueMen2.getId());
-        leagueMen1.getLeagueInfo().persist();
         leagueMen2.getLeagueInfo().setLeagueAbove(leagueMen1.getId());
-        leagueMen2.getLeagueInfo().persist();
 
+        /*
         var leagueWomen1 = manager.getLeagues(year).get(2);
         var leagueWomenTeams1 = createTeams(PlayerLevel.FSEN, List.of(clubs.get(0), clubs.get(1), clubs.get(2), clubs.get(3), clubs.get(4), clubs.get(5), clubs.get(8), clubs.get(9)));
         leagueWomenTeams1.forEach(team -> AssociationManager.getInstance().registerTeamIntoLeague(leagueWomen1.getId(), team));
@@ -115,49 +112,115 @@ public class AssociationFactory {
     // this is being called at the beginning of every year
     public static void recreateLeagues() {
         AssociationManager manager = AssociationManager.getInstance();
-        var year = AssociationManager.getInstance().getClock().getYear();
-        var leagues = manager.getLeagues(year - 1);
-        leagues.forEach(league -> {
-            var info = league.getLeagueInfo();
-            var teams = league.getTeams().size();
-            var standings = league.getStandings();
+        var year = manager.getClock().getYear();
+        var previousLeagues = manager.getLeagues(year - 1);
 
-            // setup new league
-            manager.createNewLeague(info.getLeagueName(), info.getLevel(), info.getTier());
-            var newLeague = manager.getLeagues(year).get(manager.getLeagues(year).size() - 1); // TODO direct acess by ID
-
-            // copy teams from previous season
-            var newLeagueTeams = new ArrayList<>(league.getTeams());
-
-            // transfer teams to/from league above
-            if (info.getLeagueAbove() != null) {
-                var advancingTeam1 = manager.getTeamById(standings.get(0).getTeamId());
-                newLeagueTeams.remove(advancingTeam1);
-                var advancingTeam2 = manager.getTeamById(standings.get(1).getTeamId());
-                newLeagueTeams.remove(advancingTeam2);
-                var teamsFromAbove = manager.getLeagueById(info.getLeagueAbove()).getRelegatedTeams();
-                for (var teamId : teamsFromAbove) {
-                    var teamFromAbove = manager.getTeamById(teamId);
-                    newLeagueTeams.add(teamFromAbove);
-                }
-            }
-            // transfer teams to/from league below
-            if (info.getLeagueBelow() != null) {
-                var relegatedTeam1 = manager.getTeamById(standings.get(teams - 1).getTeamId());
-                newLeagueTeams.remove(relegatedTeam1);
-                var relegatedTeam2 = manager.getTeamById(standings.get(teams - 2).getTeamId());
-                newLeagueTeams.remove(relegatedTeam2);
-                var teamsFromBelow = manager.getLeagueById(info.getLeagueBelow()).getAdvancingTeams();
-                for (var teamId : teamsFromBelow) {
-                    var teamFromBelow = manager.getTeamById(teamId);
-                    newLeagueTeams.add(teamFromBelow);
-                }
-            }
-
-            // register teams and create new schedule
-            newLeagueTeams.forEach(team -> AssociationManager.getInstance().registerTeamIntoLeague(newLeague.getId(), team));
-            newLeague.scheduleMatches();
+        // previous league ID -> previous league, team ID -> team, team ID -> previous league ID the team plays in next season
+        var leaguesById = new HashMap<UUID, League>();
+        var teamById = new HashMap<UUID, Team>();
+        var destination = new HashMap<UUID, UUID>();
+        previousLeagues.forEach(league -> {
+            leaguesById.put(league.getId(), league);
+            league.getTeams().forEach(team -> {
+                teamById.put(team.getId(), team);
+                destination.put(team.getId(), league.getId());
+            });
         });
+
+        // promotion/relegation is decided top-down, so the league above is settled before the league below
+        var depths = new HashMap<UUID, Integer>();
+        previousLeagues.forEach(league -> depths.put(league.getId(), leagueDepth(league, leaguesById)));
+        var topDown = new ArrayList<>(previousLeagues);
+        topDown.sort((a, b) -> Integer.compare(depths.get(a.getId()), depths.get(b.getId())));
+
+        for (var upper : topDown) {
+            var lowerId = upper.getLeagueInfo().getLeagueBelow();
+            if (lowerId == null || !leaguesById.containsKey(lowerId)) {
+                continue;
+            }
+            var lower = leaguesById.get(lowerId);
+            var upperDepth = depths.get(upper.getId());
+
+            // relegation: the last 2 teams go down; a team is skipped if its club's other team plays in the lower league
+            var relegated = new ArrayList<UUID>();
+            var upperStandings = upper.getStandings();
+            for (int i = upperStandings.size() - 1; i >= 0 && relegated.size() < 2; i--) {
+                var teamId = upperStandings.get(i).getTeamId();
+                var partner = findPartner(teamById.get(teamId), teamById);
+                if (partner != null && lowerId.equals(destination.get(partner.getId()))) {
+                    continue;
+                }
+                relegated.add(teamId);
+                destination.put(teamId, lowerId);
+            }
+
+            // promotion: the best teams of the lower league fill the free places; a team is skipped if its club's
+            // other team plays in the upper league or higher
+            var free = relegated.size();
+            for (var standing : lower.getStandings()) {
+                if (free == 0) {
+                    break;
+                }
+                var teamId = standing.getTeamId();
+                var partner = findPartner(teamById.get(teamId), teamById);
+                if (partner != null && depths.get(destination.get(partner.getId())) <= upperDepth) {
+                    continue;
+                }
+                destination.put(teamId, upper.getId());
+                free--;
+            }
+        }
+
+        // setup all new leagues, then relink promotion/relegation between them
+        var recreated = new HashMap<UUID, League>(); // previous league ID -> new league
+        previousLeagues.forEach(league -> {
+            var info = league.getLeagueInfo();
+            manager.createNewLeague(info.getLeagueName(), info.getLevel(), info.getTier());
+            recreated.put(league.getId(), manager.getLeagues(year).getLast()); // TODO direct access by ID
+        });
+        previousLeagues.forEach(league -> {
+            var info = league.getLeagueInfo();
+            var newLeague = recreated.get(league.getId());
+            newLeague.getLeagueInfo().setLeagueAbove(linkedLeagueId(recreated, info.getLeagueAbove()));
+            newLeague.getLeagueInfo().setLeagueBelow(linkedLeagueId(recreated, info.getLeagueBelow()));
+        });
+
+        // register teams into their new leagues and create new schedules
+        teamById.forEach((teamId, team) -> manager.registerTeamIntoLeague(recreated.get(destination.get(teamId)).getId(), team));
+        recreated.values().forEach(League::scheduleMatches);
+
+        manager.getUser().refreshFocusedLeague();
+    }
+
+    private static int leagueDepth(League league, Map<UUID, League> leaguesById) {
+        int depth = 0;
+        var above = league.getLeagueInfo().getLeagueAbove();
+        while (above != null && leaguesById.containsKey(above)) {
+            depth++;
+            above = leaguesById.get(above).getLeagueInfo().getLeagueAbove();
+        }
+        return depth;
+    }
+
+    /**
+     * Returns the other team of the same club on the same level (the "A"/"B" pair), or null if there is none.
+     */
+    private static Team findPartner(Team team, Map<UUID, Team> teamById) {
+        var clubId = team.getTeamInfo().getClubInfo().getClubId();
+        var level = team.getTeamInfo().getLevel();
+        return teamById.values().stream()
+                .filter(other -> !other.getId().equals(team.getId()))
+                .filter(other -> other.getTeamInfo().getClubInfo().getClubId().equals(clubId))
+                .filter(other -> other.getTeamInfo().getLevel() == level)
+                .findFirst()
+                .orElse(null);
+    }
+
+    private static UUID linkedLeagueId(Map<UUID, League> recreated, UUID previousLeagueId) {
+        if (previousLeagueId == null || !recreated.containsKey(previousLeagueId)) {
+            return null;
+        }
+        return recreated.get(previousLeagueId).getId();
     }
 
     private static ArrayList<Team> createTeams(PlayerLevel level, List<Club> participants) {

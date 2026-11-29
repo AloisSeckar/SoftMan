@@ -1,6 +1,7 @@
 package elrh.softman.gui.sim;
 
 import elrh.softman.gui.frame.ActionFrame;
+import elrh.softman.gui.frame.FocusFrame;
 import elrh.softman.gui.tab.ClubTab;
 import elrh.softman.gui.tab.StandingsTab;
 import elrh.softman.gui.utils.FormatUtils;
@@ -95,6 +96,7 @@ public class SimulationService extends Service<Result> {
             if (!manager.isTestMode()) {
                 Platform.runLater(() -> {
                     ActionFrame.getInstance().updateDateValue(clock.getCurrentDate());
+                    FocusFrame.getInstance().refresh();
                     ClubTab.getInstance().setDailySchedule();
                     StandingsTab.getInstance().refresh();
                 });

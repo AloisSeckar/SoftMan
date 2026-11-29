@@ -45,6 +45,11 @@ public class League {
         return leagueInfo.getLeagueName() + " " + leagueInfo.getYear();
     }
 
+    @Override
+    public String toString() {
+        return getName();
+    }
+
     /**
      * Returns the league standings sorted by rank.
      *

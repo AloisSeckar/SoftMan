@@ -396,6 +396,47 @@ public class AssociationManagerTest {
         }
     }
 
+    @Test
+    @DisplayName("populateAssociationCreatesTwoMenLeaguesTest")
+    void populateAssociationCreatesTwoMenLeaguesTest() {
+        AssociationFactory.populateAssociation();
+
+        var leagues = manager.getLeagues(Constants.START_YEAR);
+        assertEquals(2, leagues.size(), "two men's leagues should be created");
+        for (var league : leagues) {
+            assertEquals(10, league.getTeams().size(), league.getName() + " should have 10 teams");
+            assertEquals(5, league.getMatchesForRound(1).size(), "10 teams should play 5 matches per round");
+        }
+        assertEquals(leagues.get(1).getId(), leagues.get(0).getLeagueInfo().getLeagueBelow(), "1st league should link to 2nd league below");
+        assertEquals(leagues.get(0).getId(), leagues.get(1).getLeagueInfo().getLeagueAbove(), "2nd league should link to 1st league above");
+
+        var userClub = manager.getUser().getActiveClub();
+        assertEquals(2, userClub.getTeams().size(), "user club should have A and B teams");
+        var leagueIds = userClub.getTeams().stream().map(team -> team.getCurrentLeague().getId()).distinct().count();
+        assertEquals(2, leagueIds, "user club's A and B teams should play in different leagues");
+    }
+
+    @Test
+    @DisplayName("recreateLeaguesKeepsPromotionLinksTest")
+    void recreateLeaguesKeepsPromotionLinksTest() {
+        AssociationFactory.populateAssociation();
+
+        manager.getClock().nextYear();
+        AssociationFactory.recreateLeagues();
+
+        var leagues = manager.getLeagues(manager.getClock().getYear());
+        assertEquals(2, leagues.size(), "two men's leagues should be recreated");
+        assertEquals(leagues.get(1).getId(), leagues.get(0).getLeagueInfo().getLeagueBelow(), "relinked league below");
+        assertEquals(leagues.get(0).getId(), leagues.get(1).getLeagueInfo().getLeagueAbove(), "relinked league above");
+        for (var league : leagues) {
+            assertEquals(10, league.getTeams().size(), league.getName() + " should keep 10 teams");
+        }
+        var focusedLeague = manager.getUser().getFocusedLeague();
+        assertNotNull(focusedLeague, "user should still have a focused league");
+        assertTrue(leagues.stream().anyMatch(league -> league.getId().equals(focusedLeague.getId())),
+            "focused league should be refreshed to the new season");
+    }
+
     private void initMatches() {
         var club1 = TestUtils.getTestClub();
         club1.formTeam(PlayerLevel.MSEN);

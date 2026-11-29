@@ -161,7 +161,7 @@ The last four have no domain counterpart — they are join/snapshot rows (`TeamP
 Entry points: `Softman` (JavaFX `Application`), `AssociationFactory.populateAssociation()` (world generation), `SqliteGameRepository` (save/load) with the schema in `TableConfigs`.
 
 1. `Softman.setupGame()` → installs `SqliteNameSource` and `SqliteGameRepository`, then **loads `sav/game-career.db` if it exists**; only when there is no save file does it fall back to world generation.
-2. `AssociationFactory.populateAssociation()` → registers 16 hardcoded clubs, creates **one** league ("1st League Men"), forms 8 teams (20 random players each), schedules the season, adds a spare CLUB01 "B" team, forces the user onto `CLUB01`.
+2. `AssociationFactory.populateAssociation()` → registers 16 hardcoded clubs, creates two men's leagues: "1st League Men" (10 "A" teams from the first 10 clubs) and "2nd League Men" ("B" teams of the first 4 clubs plus "A" teams of the last 6 clubs). Each team gets 20 random players and each league schedules its season. Forces the user onto `CLUB01`, which plays "A" in 1st league and "B" in 2nd league. Women and junior leagues remain commented out.
 3. `Softman.setupStage()` wires the simulation runner and confirmation prompt, then `MainLayout.setUp()` builds the UI. The game starts on the initial or loaded date.
 4. User advances time with **Next day** / **Simulate until** in `ActionFrame` → `SimulationController` → `SimulationService` (JavaFX `Service` + `ForkJoinPool` parallel match simulation) → progress spinner.
 5. Matches can also be played in `MatchTab` — *Play game* (one play per click), *Simulate inning*, *Simulate game* — with manual substitutions / position changes for the user's team. `ScheduleRowTile` rows offer simulate / play / view icon buttons.
@@ -170,7 +170,8 @@ Entry points: `Softman` (JavaFX `Application`), `AssociationFactory.populateAsso
 ### Season structure
 
 - The clock starts on `Constants.START_DATE` (1 April); each season starts on `League.LEAGUE_START` (`MonthDay.of(4, 1)`) of the league's year, one round per week.
-- `getTotalRounds() = (teams - 1) * 4` → **28 rounds** for 8 teams (quadruple round-robin), 4 matches per round.
+- `getTotalRounds() = (teams - 1) * 4` → **36 rounds** for 10 teams (quadruple round-robin), 5 matches per round.
+- At each 1 January `recreateLeagues()` decides promotion/relegation top-down (the last 2 teams of each league go down, the best 2 of the league below come up; a club's "A" and "B" teams never end up in the same league), creates the new leagues, relinks `leagueAbove` / `leagueBelow` between them and schedules them (the user's focused league is refreshed).
 - Standings points = `wins * 2 + loses` (participation point per loss); tiebreak: points → games → run diff → RF → RA.
 
 ### Match simulation model (`MatchSimulator` + `SimUtils`)
@@ -190,7 +191,9 @@ Known bugs in the features below are tracked in [.creed/BACKLOG.md](./.creed/BAC
 ### Implemented
 
 - World generation: 16 clubs, teams, procedurally-named players with portraits.
-- Single-league season scheduling (28 rounds, weekly).
+- Season scheduling (36 rounds, weekly, 10 teams per league).
+- Two men's leagues with promotion/relegation between them at each 1 January.
+- League switcher in the app bar (`FocusFrame`): choosing a league selects the user's team in it; `StandingsTab` and `ClubTab` follow the displayed league.
 - Full match simulation with play-by-play text, box score, mercy rules, substitutions, DP rule.
 - Batting / pitching / fielding statistics tracking, AVG / SLG / ERA / IP / FLD computation, per-match + season totals.
 - League standings with promotion/relegation ordering helpers.
@@ -205,8 +208,8 @@ Known bugs in the features below are tracked in [.creed/BACKLOG.md](./.creed/BAC
 
 | Feature | State |
 | --- | --- |
-| Multi-league / multi-tier pyramid | Fully coded in `AssociationFactory.createLeagues()` but **commented out** for start-up speed; only 1 league is live |
-| Promotion / relegation | `getAdvancingTeams()` / `getRelegatedTeams()` / `recreateLeagues()` are reachable (the year rollover fires on any 1 January), but with a single league there is no `leagueAbove` / `leagueBelow`, so the transfer branches never execute |
+| Multi-league / multi-tier pyramid | Two men's leagues are live in `AssociationFactory.createLeagues()`; women and junior leagues stay **commented out** for start-up speed |
+| Promotion / relegation | Live between the two men's leagues (`leagueAbove` / `leagueBelow` relinked on each 1 January). A club's "A" and "B" teams never share a league: a team is skipped for promotion if its partner plays in the upper league or higher, and skipped for relegation if its partner plays in the lower league |
 | Multi-season progression | `recreateLeagues()` creates a fresh league and schedule each 1 January for the new year; rosters carry over unchanged |
 | Save slots | One fixed slot, `Constants.DEFAULT_GAME_ID = "career"`; no file picker, no multiple saves |
 | Career statistics | `PlayerTab` shows season totals; multi-season aggregation is a TODO |

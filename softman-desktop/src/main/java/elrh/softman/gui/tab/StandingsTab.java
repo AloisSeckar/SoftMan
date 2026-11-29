@@ -8,6 +8,8 @@ import elrh.softman.gui.kit.Tokens;
 import elrh.softman.gui.table.LeagueStadingsTable;
 import elrh.softman.gui.utils.InfoUtils;
 import elrh.softman.logic.AssociationManager;
+import elrh.softman.logic.core.Team;
+import elrh.softman.logic.interfaces.IFocusedTeamListener;
 import java.time.LocalDate;
 import javafx.geometry.VPos;
 import javafx.scene.control.Button;
@@ -17,7 +19,7 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Region;
 import org.kordamp.ikonli.feather.Feather;
 
-public class StandingsTab extends GridPane {
+public class StandingsTab extends GridPane implements IFocusedTeamListener {
 
     private final TextArea testTextArea;
     private final LeagueStadingsTable leagueTable;
@@ -61,14 +63,18 @@ public class StandingsTab extends GridPane {
         standingsCard.setMaxHeight(Region.USE_PREF_SIZE);
         GridPane.setValignment(standingsCard, VPos.TOP);
         add(standingsCard, 1, 0);
+
+        AssociationManager.getInstance().getUser().registerFocusedTeamListener(this);
     }
 
-    /** Reloads the standings table for the current season's league. */
+    @Override
+    public void focusedTeamChanged(Team newlyFocusedTeam) {
+        refresh();
+    }
+
+    /** Reloads the standings table for the league of the user's focused team. */
     public void refresh() {
-        var manager = AssociationManager.getInstance();
-        var leagues = manager.getLeagues(manager.getClock().getYear());
-        // TODO change dynamically according to User selection
-        leagueTable.setLeague(leagues.isEmpty() ? null : leagues.getFirst());
+        leagueTable.setLeague(AssociationManager.getInstance().getUser().getFocusedLeague());
     }
 
     private void mockLeague() {
