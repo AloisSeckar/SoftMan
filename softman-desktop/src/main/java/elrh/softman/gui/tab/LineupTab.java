@@ -95,7 +95,7 @@ public class LineupTab extends GridPane implements IFocusedTeamListener, IFocuse
             return;
         }
         lineupTile.fillLineup(newlyFocusedTeam.getDefaultLineup());
-        saveLineup();
+        showDefense(newlyFocusedTeam.getDefaultLineup());
 
         var readOnly = !AssociationManager.getInstance().getUser().userManagesTeam(newlyFocusedTeam.getId());
         lineupTile.setReadOnly(readOnly);
@@ -106,17 +106,21 @@ public class LineupTab extends GridPane implements IFocusedTeamListener, IFocuse
         String check = lineupTile.checkLineup();
         if (StringUtils.isBlank(check)) {
             Lineup lineup = lineupTile.getLineup();
-            AssociationManager.getInstance().getUser().getActiveClub().getTeams().get(0).setLineup(lineup);
-            for (int i = 1; i <= Lineup.POSITION_PLAYERS; i++) {
-                var current = lineup.getCurrentBatter(i);
-                if (current != null) {
-                    defenseTile.setPosition(current);
-                }
-            }
+            AssociationManager.getInstance().getUser().getFocusedTeam().setLineup(lineup);
+            showDefense(lineup);
         } else {
             var alert = new Alert(Alert.AlertType.WARNING);
             alert.setContentText(check);
             alert.showAndWait();
+        }
+    }
+
+    private void showDefense(Lineup lineup) {
+        for (int i = 1; i <= Lineup.POSITION_PLAYERS; i++) {
+            var current = lineup.getCurrentBatter(i);
+            if (current != null) {
+                defenseTile.setPosition(current);
+            }
         }
     }
 }

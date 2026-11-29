@@ -189,6 +189,14 @@ public class AssociationFactory {
         teamById.forEach((teamId, team) -> manager.registerTeamIntoLeague(recreated.get(destination.get(teamId)).getId(), team));
         recreated.values().forEach(League::scheduleMatches);
 
+        // Club.isActive() compares the registration year, so clubs taking part in the new season must be renewed
+        teamById.values().stream()
+            .map(team -> team.getTeamInfo().getClubInfo().getClubId())
+            .distinct()
+            .map(manager::getClubById)
+            .filter(Objects::nonNull)
+            .forEach(manager::registerClub);
+
         manager.getUser().refreshFocusedLeague();
     }
 
