@@ -30,7 +30,15 @@ public class AssociationFactory {
         new ClubSpec("TOMCATS", "TOM", "Carrizo", "tomcats", "Cat Palace", "#2F4F4F"),
         new ClubSpec("VIKINGS", "VIK", "Gillroy", "vikings", "Valhalla", "#AFEEEE"),
         new ClubSpec("WHITE RABBITS", "RAB", "Drummond", "white-rabbits", "Rabbit Hole", "#008080"),
-        new ClubSpec("WIZARDS", "WIZ", "Gallup", "wizards", "The Tower", "#FFF8DC")
+        new ClubSpec("WIZARDS", "WIZ", "Gallup", "wizards", "The Tower", "#FFF8DC"),
+        new ClubSpec("FOXES", "FOX", "Redmond", "foxes", "Den Grounds", "#FF8C00"),
+        new ClubSpec("BADGERS", "BAD", "Hobbs", "badgers", "Burrow Park", "#696969"),
+        new ClubSpec("WOLVES", "WLF", "Kingsford", "wolves", "Timber Hollow", "#4682B4"),
+        new ClubSpec("FIRE LIONS", "FLI", "Ardmore", "fire-lions", "Blaze Coliseum", "#DC143C"),
+        new ClubSpec("POLAR BEARS", "PBE", "Fairbanks", "polar-bears", "Glacier Dome", "#F0F8FF"),
+        new ClubSpec("NIGHT OWLS", "NOW", "Rayne", "night-owls", "Moonlight Field", "#191970"),
+        new ClubSpec("GATORS", "GAT", "Bayou Vista", "gators", "Swamp Grounds", "#556B2F"),
+        new ClubSpec("RHINOS", "RHI", "Kearney", "rhinos", "Iron Ridge", "#708090")
     );
 
     public static void populateAssociation() {
@@ -56,6 +64,7 @@ public class AssociationFactory {
 
         manager.createNewLeague("1st League Men", PlayerLevel.MSEN, 1);
         manager.createNewLeague("2nd League Men", PlayerLevel.MSEN, 2);
+        manager.createNewLeague("3rd League Men", PlayerLevel.MSEN, 3);
         // TODO women and junior leagues
         /*
         manager.createNewLeague("1st League Women", PlayerLevel.FSEN, 1);
@@ -69,8 +78,7 @@ public class AssociationFactory {
         leagueMenTeams1.forEach(team -> AssociationManager.getInstance().registerTeamIntoLeague(leagueMen1.getId(), team));
         leagueMen1.scheduleMatches();
 
-        // "B" teams of the first 4 clubs (their "A" teams play in 1st league) and "A" teams of the 6 unused clubs
-        // must be formed after 1st league teams so that the 1st league teams are the "A" teams
+        // "B" teams must be formed after 1st league teams so that the 1st league teams are the "A" teams
         var leagueMen2 = manager.getLeagues(year).get(1);
         var leagueMenTeams2 = new ArrayList<Team>();
         leagueMenTeams2.addAll(createTeams(PlayerLevel.MSEN, clubs.subList(0, 4)));
@@ -80,6 +88,17 @@ public class AssociationFactory {
 
         leagueMen1.getLeagueInfo().setLeagueBelow(leagueMen2.getId());
         leagueMen2.getLeagueInfo().setLeagueAbove(leagueMen1.getId());
+
+        // "A" teams of the 8 new clubs and "B" teams of clubs 5-6 (their "A" teams play in 1st league)
+        var leagueMen3 = manager.getLeagues(year).get(2);
+        var leagueMenTeams3 = new ArrayList<Team>();
+        leagueMenTeams3.addAll(createTeams(PlayerLevel.MSEN, clubs.subList(16, 24)));
+        leagueMenTeams3.addAll(createTeams(PlayerLevel.MSEN, clubs.subList(4, 6)));
+        leagueMenTeams3.forEach(team -> AssociationManager.getInstance().registerTeamIntoLeague(leagueMen3.getId(), team));
+        leagueMen3.scheduleMatches();
+
+        leagueMen2.getLeagueInfo().setLeagueBelow(leagueMen3.getId());
+        leagueMen3.getLeagueInfo().setLeagueAbove(leagueMen2.getId());
 
         /*
         var leagueWomen1 = manager.getLeagues(year).get(2);

@@ -270,7 +270,7 @@ public class AssociationManagerTest {
             assertNotEquals(firstClub.getId(), newClub.getId(), "new game club should have a fresh UUID");
             assertNotEquals(firstTeam.getId(), newTeam.getId(), "new game focused team should be fresh");
             assertEquals(2, newClub.getTeams().size(), "new game user club should not retain previous game teams");
-            assertEquals(16, manager.getClubs(true).size(), "all 16 clubs should be registered");
+            assertEquals(24, manager.getClubs(true).size(), "all 24 clubs should be registered");
             firstClub = newClub;
             firstTeam = newTeam;
         }
@@ -397,18 +397,20 @@ public class AssociationManagerTest {
     }
 
     @Test
-    @DisplayName("populateAssociationCreatesTwoMenLeaguesTest")
-    void populateAssociationCreatesTwoMenLeaguesTest() {
+    @DisplayName("populateAssociationCreatesThreeMenLeaguesTest")
+    void populateAssociationCreatesThreeMenLeaguesTest() {
         AssociationFactory.populateAssociation();
 
         var leagues = manager.getLeagues(Constants.START_YEAR);
-        assertEquals(2, leagues.size(), "two men's leagues should be created");
+        assertEquals(3, leagues.size(), "three men's leagues should be created");
         for (var league : leagues) {
             assertEquals(10, league.getTeams().size(), league.getName() + " should have 10 teams");
             assertEquals(5, league.getMatchesForRound(1).size(), "10 teams should play 5 matches per round");
         }
         assertEquals(leagues.get(1).getId(), leagues.get(0).getLeagueInfo().getLeagueBelow(), "1st league should link to 2nd league below");
         assertEquals(leagues.get(0).getId(), leagues.get(1).getLeagueInfo().getLeagueAbove(), "2nd league should link to 1st league above");
+        assertEquals(leagues.get(2).getId(), leagues.get(1).getLeagueInfo().getLeagueBelow(), "2nd league should link to 3rd league below");
+        assertEquals(leagues.get(1).getId(), leagues.get(2).getLeagueInfo().getLeagueAbove(), "3rd league should link to 2nd league above");
 
         var userClub = manager.getUser().getActiveClub();
         assertEquals(2, userClub.getTeams().size(), "user club should have A and B teams");
@@ -425,9 +427,11 @@ public class AssociationManagerTest {
         AssociationFactory.recreateLeagues();
 
         var leagues = manager.getLeagues(manager.getClock().getYear());
-        assertEquals(2, leagues.size(), "two men's leagues should be recreated");
+        assertEquals(3, leagues.size(), "three men's leagues should be recreated");
         assertEquals(leagues.get(1).getId(), leagues.get(0).getLeagueInfo().getLeagueBelow(), "relinked league below");
         assertEquals(leagues.get(0).getId(), leagues.get(1).getLeagueInfo().getLeagueAbove(), "relinked league above");
+        assertEquals(leagues.get(2).getId(), leagues.get(1).getLeagueInfo().getLeagueBelow(), "relinked 2nd league below");
+        assertEquals(leagues.get(1).getId(), leagues.get(2).getLeagueInfo().getLeagueAbove(), "relinked 3rd league above");
         for (var league : leagues) {
             assertEquals(10, league.getTeams().size(), league.getName() + " should keep 10 teams");
         }
