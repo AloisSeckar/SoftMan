@@ -8,8 +8,7 @@ import lombok.NoArgsConstructor;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 
-@Data @EqualsAndHashCode(callSuper=true) @NoArgsConstructor
-@RequiredArgsConstructor // TODO why RequiredArgsConstructor not working out of the box with Data?
+@Data @EqualsAndHashCode(callSuper=true) @NoArgsConstructor @RequiredArgsConstructor
 public class TeamInfo extends AbstractEntity {
 
     private UUID teamId = UUID.randomUUID();

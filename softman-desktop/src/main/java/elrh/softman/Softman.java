@@ -50,7 +50,8 @@ public class Softman extends Application {
 
     /** Interceptor that can still abort closing the GUI window */
     private static void onCloseRequest(WindowEvent event) {
-        /* TODO enable confirmation before going live!
+        // TODO enable confirmation before going live!
+        /* 
         Alert alert = new Alert(Alert.AlertType.CONFIRMATION, "Really quit?", ButtonType.YES, ButtonType.NO);
         alert.initOwner(primaryStage);
         alert.showAndWait();

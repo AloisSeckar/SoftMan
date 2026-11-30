@@ -5,7 +5,6 @@ import elrh.softman.logic.AssociationManager;
 import elrh.softman.logic.Result;
 import elrh.softman.logic.core.*;
 import elrh.softman.logic.core.data.*;
-import elrh.softman.logic.core.stats.Standing;
 import elrh.softman.logic.interfaces.IGameRepository;
 import elrh.softman.utils.Constants;
 import elrh.softman.utils.ErrorUtils;
