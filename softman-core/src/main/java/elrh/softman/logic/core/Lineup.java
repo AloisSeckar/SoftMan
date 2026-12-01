@@ -12,9 +12,6 @@ import elrh.softman.utils.Utils;
 import java.util.*;
 import lombok.Getter;
 
-// TODO better validations (player may not be in lineup twice, all positions must be set, etc.)
-// TODO method for retrieving current player at given position in defense
-
 public class Lineup {
 
     public static final int POSITION_PLAYERS = 10;
@@ -27,7 +24,7 @@ public class Lineup {
     private final List<List<PlayerRecord>> positionPlayers = new ArrayList<>(POSITION_PLAYERS);
 
     @Getter
-    private final PlayerRecord[] substitutes = new PlayerRecord[SUBSTITUTES]; // TODO change type to PlayerInfo
+    private final PlayerRecord[] substitutes = new PlayerRecord[SUBSTITUTES];
 
     public Lineup(UUID teamId, String teamName, String teamShortName, String teamLogo) {
         this.lineupInfo = new LineupInfo(teamId, teamName, teamShortName, teamLogo);

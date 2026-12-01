@@ -19,7 +19,7 @@ import lombok.extern.slf4j.Slf4j;
 public class AssociationManager {
 
     @Getter @Setter
-    private boolean testMode = false; // TODO isn't there a better way to aviod GUI constructing during unit tests?
+    private boolean testMode = false;
 
     @Getter
     private final ClockManager clock = new ClockManager();

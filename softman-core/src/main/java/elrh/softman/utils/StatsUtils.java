@@ -25,12 +25,9 @@ public class StatsUtils {
                     if (!saved.add(stats)) {
                         return;
                     }
-                    // TODO this looks quite inefficient...
                     var player = AssociationManager.getInstance().getPlayerById(data.getPlayer().getPlayerId());
                     player.getStats().add(stats);
                     player.getSeasonTotal().include(stats);
-                    // TODO if we kept this here, the method should be renamed...
-                    // TODO fatigue based on actual amount of playtime
                     player.increaseFatigue(ActivityType.MATCH);
                 });
             }

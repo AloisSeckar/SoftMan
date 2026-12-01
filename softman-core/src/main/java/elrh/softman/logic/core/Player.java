@@ -16,7 +16,7 @@ public class Player {
     private PlayerInfo playerInfo = new PlayerInfo();
 
     private final ArrayList<PlayerStats> stats = new ArrayList<>();
-    private final PlayerStats seasonTotal = new PlayerStats(); // TODO deal with multiple seasons?
+    private final PlayerStats seasonTotal = new PlayerStats();
     {
         seasonTotal.setMatchStr("Season total");
     }

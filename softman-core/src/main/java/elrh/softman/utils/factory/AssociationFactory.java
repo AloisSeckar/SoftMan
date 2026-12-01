@@ -51,7 +51,6 @@ public class AssociationFactory {
 
         var userClub = clubs.getFirst();
 
-        // TODO allow players to pick club
         manager.getUser().setActiveClub(userClub);
         manager.getUser().setFocusedClub(userClub);
         manager.getUser().setFocusedTeam(userClub.getTeams().getFirst());
@@ -65,7 +64,6 @@ public class AssociationFactory {
         manager.createNewLeague("1st League Men", PlayerLevel.MSEN, 1);
         manager.createNewLeague("2nd League Men", PlayerLevel.MSEN, 2);
         manager.createNewLeague("3rd League Men", PlayerLevel.MSEN, 3);
-        // TODO women and junior leagues
         /*
         manager.createNewLeague("1st League Women", PlayerLevel.FSEN, 1);
         manager.createNewLeague("2nd League Women", PlayerLevel.FSEN, 2);
@@ -195,7 +193,7 @@ public class AssociationFactory {
         previousLeagues.forEach(league -> {
             var info = league.getLeagueInfo();
             manager.createNewLeague(info.getLeagueName(), info.getLevel(), info.getTier());
-            recreated.put(league.getId(), manager.getLeagues(year).getLast()); // TODO direct access by ID
+            recreated.put(league.getId(), manager.getLeagues(year).getLast());
         });
         previousLeagues.forEach(league -> {
             var info = league.getLeagueInfo();

@@ -118,7 +118,6 @@ public class PlayerTab extends BorderPane implements IFocusedTeamListener {
                 player.getStats().forEach(record -> seasonRows.add(seasonRow(record)));
                 seasonRows.add(seasonRow(player.getSeasonTotal()));
 
-                // TODO make it variable for each year yet to come + make total career count
                 int year = AssociationManager.getInstance().getClock().getYear();
                 careerRows.add(new StatsRow(String.valueOf(year), null, player.getStats().size(), player.getSeasonTotal()));
             }

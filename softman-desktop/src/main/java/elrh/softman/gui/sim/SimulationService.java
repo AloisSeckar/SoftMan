@@ -85,7 +85,6 @@ public class SimulationService extends Service<Result> {
 
             LOG.info("NEW DAY. Today is " + clock.getCurrentDate().format(FormatUtils.DF));
 
-            // TODO probably move elsewhere (maybe even separate UI action?)
             // advance to next year, regardless of which year it currently is
             if (MonthDay.from(clock.getCurrentDate()).equals(MonthDay.of(1, 1))) {
                 AssociationFactory.recreateLeagues();

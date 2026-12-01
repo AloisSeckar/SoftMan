@@ -119,7 +119,6 @@ public class MatchSimulator {
                 var qualityFactor = hitQuality - pitchQuality;
                 var pitchOutcome = SimUtils.getPseudoRandomPitchOutcome(qualityFactor);
 
-                // TODO random runner actions
 
                 appendText(String.format("%d vs. %d => q: %d => %s\n", hitQuality, pitchQuality, qualityFactor, pitchOutcome));
 
@@ -508,7 +507,6 @@ public class MatchSimulator {
         StatsUtils.incFielding(fieldingLineup, CATCHER, FPO);
         StatsUtils.incIP(fieldingLineup);
 
-        // TODO even after strikeout runners may advance
 
         outs++;
     }
@@ -525,7 +523,6 @@ public class MatchSimulator {
         }
         StatsUtils.handleFinishedBF(pitcher, false, walked ? 4 : 1, 0);
 
-        // TODO RBI with walk/hit
         //if (base1 != null && base2 != null && base3 != null) {
         //    batter.getStats().inc(BRB);
         //}
@@ -585,8 +582,6 @@ public class MatchSimulator {
             appendText(batter + " HITS " + hitString + "\n");
         } else {
 
-            // TODO assists during fielding
-            // TODO extra base errors
 
             var fielder = fieldingLineup.getCurrentPositionPlayer(SimUtils.getRandomPosition());
             var fielderAttr = fielder.getPlayer().getAttributes();
@@ -603,7 +598,6 @@ public class MatchSimulator {
                 fielder.getStats().inc(FPO);
                 StatsUtils.incIP(fieldingLineup);
 
-                // TODO runners may advance even after out
 
                 outs++;
 
@@ -615,7 +609,6 @@ public class MatchSimulator {
                 handleAdvances(1, false);
                 base1 = batter;
 
-                // TODO errors can be worse than 1B
 
             }
         }
@@ -623,7 +616,6 @@ public class MatchSimulator {
 
     private void handleAdvances(int guarantedAdvance, boolean deadBall) {
 
-        // TODO add some random "more-than-guaranted" advances + runners may be out during them
 
         if (base3 != null && guarantedAdvance > 0) {
             scoreRun(base3);
@@ -659,9 +651,9 @@ public class MatchSimulator {
         runner.getStats().inc(BR);
         appendText(runner + " SCORED\n");
 
-        batter.getStats().inc(BRB); // TODO not all runs will be thanks to the batter
-        pitcher.getStats().inc(PR); // TODO inherited runners
-        pitcher.getStats().inc(PER); // TODO unearned runs
+        batter.getStats().inc(BRB);
+        pitcher.getStats().inc(PR);
+        pitcher.getStats().inc(PER);
         boxScore.addHit(top);
         boxScore.addPoint(inning, top);
     }

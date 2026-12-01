@@ -93,7 +93,6 @@ public class AssociationManagerTest {
     @Test
     @DisplayName("registerAndGetPlayerTest")
     void registerAndGetPlayerTest() {
-        // TODO use some player factory method...
         var newPlayer1 = PlayerFactory.getRandomPlayer(PlayerGender.M, 2000, 1);
         newPlayer1.getPlayerInfo().setName(ELEMENT_NAME);
         var newPlayer2 = PlayerFactory.getRandomPlayer(PlayerGender.M, 2000, 2);
@@ -150,7 +149,6 @@ public class AssociationManagerTest {
     @Test
     @DisplayName("getMatchesTest")
     void getMatchesTest() {
-        // TODO test following methods
         //  getDailyMatches
         //  getDailyMatchesForUser
         //  getDailyMatchesForLeague

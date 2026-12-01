@@ -50,7 +50,6 @@ public class Softman extends Application {
 
     /** Interceptor that can still abort closing the GUI window */
     private static void onCloseRequest(WindowEvent event) {
-        // TODO enable confirmation before going live!
         /* 
         Alert alert = new Alert(Alert.AlertType.CONFIRMATION, "Really quit?", ButtonType.YES, ButtonType.NO);
         alert.initOwner(primaryStage);
@@ -86,7 +85,6 @@ public class Softman extends Application {
         primaryStage.setFullScreenExitHint("");
         primaryStage.setFullScreenExitKeyCombination(KeyCombination.NO_MATCH);
 
-        // TODO switch to full screen before going live!
         // primaryStage.setFullScreen(true);
         primaryStage.setMaximized(true);
         primaryStage.setOnCloseRequest(Softman::onCloseRequest);

@@ -191,11 +191,11 @@ public class MatchTab extends BorderPane {
         boxScore.loadBoxScore(match);
 
         awayLineup.fillLineup(match.getAwayLineup());
-        awayLineup.setReadOnly(true); // TODO without that, 8th sub spot is occasionally active, but this solution doesn't seem correct
+        awayLineup.setReadOnly(true);
         homeLineup.fillLineup(match.getHomeLineup());
-        homeLineup.setReadOnly(true); // TODO see above
+        homeLineup.setReadOnly(true);
 
-        boolean todayMatch = AssociationManager.getInstance().isTodayMatch(match); // TODO maybe not asking every time?
+        boolean todayMatch = AssociationManager.getInstance().isTodayMatch(match);
         boolean finishedMatch = match.isFinished();
         controlsDisabled = !todayMatch || finishedMatch;
         simButton.setDisable(controlsDisabled);
@@ -204,7 +204,7 @@ public class MatchTab extends BorderPane {
 
         refreshSubstitutions();
 
-        ClubTab.getInstance().refreshSchedule(); // TODO maybe not refreshing every single play?
+        ClubTab.getInstance().refreshSchedule();
     }
 
     private Lineup findManagedLineup() {

@@ -21,7 +21,6 @@ import javafx.scene.layout.HBox;
 import org.kordamp.ikonli.Ikon;
 import org.kordamp.ikonli.feather.Feather;
 
-// TODO custom title bar (title, minimize, close) before going live
 public class MenuFrame extends HBox {
 
     private static MenuFrame INSTANCE;
@@ -73,7 +72,6 @@ public class MenuFrame extends HBox {
         });
 
         var info = item("About", Feather.INFO, () -> {
-            // TODO about
         });
 
         var exit = item("Exit", Feather.LOG_OUT, Softman::requestClose);

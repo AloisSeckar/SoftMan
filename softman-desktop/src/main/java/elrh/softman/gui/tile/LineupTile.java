@@ -58,7 +58,6 @@ public class LineupTile extends Card {
                 var players = lineupTeam.getPlayers();
                 var playerList = FXCollections.observableArrayList(players);
                 playerList.add(0, null);
-                // TODO get to player list more directly and correctly
                 for (int i = 0; i < POSITION_PLAYERS; i++) {
                     positionPlayersRows[i].setUp(playerList, lineup.getCurrentBatter(i + 1));
                 }

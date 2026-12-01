@@ -106,7 +106,6 @@ public class Team {
     public PlayerInfo getFielder(PlayerPosition position) {
         PlayerInfo ret = null;
 
-        // TODO create a method to ask Lineup directly
         for (int i = 0; i < 10; i++) {
             var pos = getBatter(i);
             if (pos != null && pos.getPosition() == position) {

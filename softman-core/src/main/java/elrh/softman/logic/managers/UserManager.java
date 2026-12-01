@@ -9,7 +9,6 @@ import lombok.Setter;
 
 public class UserManager {
 
-    // TODO keep some user's info as well
 
     @Getter @Setter
     private Club activeClub; // = user's club

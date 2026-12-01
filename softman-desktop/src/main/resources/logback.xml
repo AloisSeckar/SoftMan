@@ -7,7 +7,6 @@
         </encoder>
     </appender>
 
-    <!-- TODO switch to RollingFileAppender with daily rotation before going live -->
     <appender name="FILE" class="ch.qos.logback.core.FileAppender">
         <file>log/softman.log</file>
         <append>false</append>

@@ -100,7 +100,6 @@ public class League {
                     info.setMatchDay(roundDate);
                     info.setLeagueId(getId());
                     info.setLeagueRound(i);
-                    // TODO not quite nice way to retrieve...
                     info.setStadium(teams.get(homeTeamIndex).getTeamInfo().getClubInfo().getStadium());
 
                     var match = new Match(info, teams.get(homeTeamIndex).getDefaultLineup(), teams.get(awayTeamIndex).getDefaultLineup());
