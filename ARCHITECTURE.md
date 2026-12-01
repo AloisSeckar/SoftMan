@@ -126,7 +126,7 @@ graph TD
 
 Local Maven build cache (`.mvn/maven-build-cache-config.xml`) is enabled by default: unchanged modules restore compiled classes/artifacts from `~/.m2/build-cache/` and skip tests. Pass `-Dmaven.build.cache.enabled=false` to bypass the cache for a single run.
 
-On Windows PowerShell 5.1, JDK warnings on stderr cause `2>&1` pipes to surface as failed commands; redirecting Maven output to a file (`*> out.txt`) avoids this.
+Windows PowerShell 5.1 output redirection rules are in [AGENTS.md](./AGENTS.md#build-and-shell).
 
 ## Data Model
 
@@ -160,7 +160,7 @@ The last four have no domain counterpart — they are join/snapshot rows (`TeamP
 
 Entry points: `Softman` (JavaFX `Application`), `AssociationFactory.populateAssociation()` (world generation), `SqliteGameRepository` (save/load) with the schema in `TableConfigs`.
 
-1. `Softman.setupGame()` → installs `SqliteNameSource` and `SqliteGameRepository`, then **loads `sav/game-career.db` if it exists**; only when there is no save file does it fall back to world generation.
+1. `Softman.setupGame()` → installs `SqliteNameSource` and `SqliteGameRepository`, then **loads `sav/game-career.db` if it exists**; world generation runs only when there is no save file or the load fails.
 2. `AssociationFactory.populateAssociation()` → registers 24 hardcoded clubs, creates three men's leagues: "1st League Men" (10 "A" teams from the first 10 clubs), "2nd League Men" ("B" teams of the first 4 clubs plus "A" teams of clubs 11-16) and "3rd League Men" ("A" teams of clubs 17-24 plus "B" teams of clubs 5-6). Each team gets 20 random players and each league schedules its season. Forces the user onto `CLUB01`, which plays "A" in 1st league and "B" in 2nd league. Women and junior leagues remain commented out.
 3. `Softman.setupStage()` wires the simulation runner and confirmation prompt, then `MainLayout.setUp()` builds the UI. The game starts on the initial or loaded date.
 4. User advances time with **Next day** / **Simulate until** in `ActionFrame` → `SimulationController` → `SimulationService` (JavaFX `Service` + `ForkJoinPool` parallel match simulation) → progress spinner.

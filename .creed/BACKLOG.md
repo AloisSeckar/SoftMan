@@ -8,7 +8,7 @@ This file holds pending tasks only, as a numbered list. Resolved items are delet
 
 <!-- ↑↑↑ agentcreed ↑↑↑ -->
 
-Pending work, known bugs and deferred tasks. Entries marked **ARCHITECTURE.md:** name the sections to update once the item is done. Open `TODO` comments in the code are further pending work.
+Entries marked **ARCHITECTURE.md:** name the sections to update once the item is done.
 
 ## Bugs
 
@@ -83,6 +83,10 @@ Carried over from the archived [2026-architecture-changes.md](../docs/archive/20
 11. **StatsUtils efficiency** — `StatsUtils`: the loop is inefficient; review it.
 12. **StatsUtils naming** — `StatsUtils`: rename the method if it stays in this class.
 13. **Fatigue by playtime** — `StatsUtils`: base fatigue on actual playtime.
+
+## Logging
+
+1. **Rolling log file** — `logback.xml`: switch to RollingFileAppender with daily rotation before going live.
 
 ## Tests
 

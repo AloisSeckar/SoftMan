@@ -12,7 +12,7 @@ Lines `<!-- ↓↓↓ agentcreed ↓↓↓ -->` and `<!-- ↑↑↑ agentcreed �
 
 Project-specific rules (outside AgentCreed-managed text) may intentionally override AgentCreed-managed rules, including rules in `SECURITY.md`. Always include any such rule in summary response.
 
-When the user prompt contradicts any of the established rules, notify the user and ask for confirmation.
+When the user prompt contradicts any of the established rules, notify the user and ask for confirmation. Any confirmation applies only to the current task; lasting exceptions must be added as project-specific rules reachable from `AGENTS.md`.
 
 ## Architecture and security
 
@@ -35,7 +35,8 @@ Rules for `SECURITY.md` only:
 
 Rules for `ARCHITECTURE.md` only:
 
-- Every coding convention is documented twice: as a fact in `ARCHITECTURE.md` (e.g. "Functions are documented with JSDoc") and as the derived rule for writing code in the project-specific part of `AGENTS.md` (e.g. "Every function MUST have a JSDoc comment"). Both places must be kept in sync when a task adds, changes or removes a convention.
+- Coding conventions are documented once in `ARCHITECTURE.md` (typically under `## Conventions`). Respect all documented conventions when writing or modifying code, if any exist.
+- Never add, change or remove a documented convention in `ARCHITECTURE.md` just to fulfill the current task. Update conventions only when the task explicitly calls for it or after explicit user confirmation.
 
 ## Suggestions and backlog
 
@@ -59,6 +60,18 @@ Rules for `SUGGESTIONS.md` only:
   - `[local]` - the finding is caused by project-specific instructions (anything outside AgentCreed-managed text). Describe the issue and propose a fix. The user can fix it on his/her own.
   - `[agentcreed]` - the finding has origin in AgentCreed-managed text (managed blocks of any file, shipped skills). Persistent fix must be made in AgentCreed repository. Append the item with the note `Report to AgentCreed repository.` and add a draft of a temporary local override: the exact rule text the user can place into the project-specific part of `AGENTS.md` (after the closing marker). Start the draft with the line `<!-- TEMPORARY OVERRIDE of AgentCreed: re-assess after the next agentcreed update and remove if fixed upstream -->`. Never apply the override yourself.
 
+## Journal
+
+- [JOURNAL.md](./.creed/JOURNAL.md) - open journal recording decisions made during conversations and lessons learned from troubles encountered during development and debugging.
+
+Rules for `JOURNAL.md`:
+
+- Consult `JOURNAL.md` on demand when investigating historical reasons, debugging issues or making design decisions, to avoid repeating past mistakes.
+- When a notable decision is made or a lesson is learned during development or debugging, add it to `JOURNAL.md` and notify the user.
+- Group entries under `## YYYY-MM-DD` headings with the newest day at the top (immediately after `<!-- ↑↑↑ agentcreed ↑↑↑ -->`). If today's heading already exists, add to it; otherwise prepend a new heading.
+- Use unordered, unstructured bullet points (`- ...`). Keep each entry descriptive and short, not long prose.
+- Before adding an entry, read `JOURNAL.md` to avoid duplicating an existing note.
+
 <!-- ↑↑↑ agentcreed ↑↑↑ -->
 
 Java 27 / JavaFX 27 desktop softball manager game. Tech stack, structure, conventions, commands and feature
@@ -69,19 +82,11 @@ status are in [ARCHITECTURE.md](./ARCHITECTURE.md); pending work, known bugs and
 
 Never edit or read for context: `target/`, `sav/`, `log/`, generated sources, `*.db`.
 
-Skip `docs\archive` folder when peforming `creed-scan` or `creed-check` skill.
+Skip `docs\archive` folder when performing `creed-scan` or `creed-check` skill.
 
-## Coding conventions
+## Build and shell
 
-- **Language** — Target Java 27 and use modern Java features (records, sealed types, pattern matching).
-- **Naming** — Prefix interfaces with `I` (`IGameRepository`), suffix GUI classes by role (`*Tab`, `*Tile`, `*Frame`, `*Table`), place factories in `utils.factory`, and name utility classes `*Utils`.
-- **Singletons** — Keep the `getInstance()` singleton pattern for managers, frames and tabs; do not introduce DI.
-- **Errors** — Return `Result(ok, message)` from mutating operations; convert exceptions via `ErrorUtils.handleException(source, ex)` and raise assertions via `ErrorUtils.raise(msg)`.
-- **Lombok** — Use explicit Lombok imports only (NEVER `import lombok.*` — it breaks javac 27 on `var`) and log through `@Slf4j`'s `LOG`.
-- **Core purity** — Never add JavaFX or JDBC dependencies to `softman-core` and never put persistence annotations on domain classes (schema lives in `TableConfigs`).
-- **GUI** — Follow the GUI rules in `## GUI work` below.
-- **Tests** — Write tests with JUnit Jupiter and Hamcrest matchers; use TestFX for GUI tests.
-- **Working directory & shell** — Run builds, tests and the app from the repository root. On Windows PowerShell 5.1, redirect Maven output to a file (`*> out.txt`) instead of piping `2>&1` so JDK warnings on stderr do not surface as failed commands.
+- Run builds, tests and the app from the repository root. On Windows PowerShell 5.1, redirect Maven output to a temporary file instead of piping `2>&1` so JDK warnings on stderr do not surface as failed commands.
 
 ## GUI work
 
