@@ -1,5 +1,6 @@
 package elrh.softman.logic.core.data;
 
+import elrh.softman.logic.enums.PlayerLevel;
 import elrh.softman.logic.enums.StatsType;
 import java.util.UUID;
 import lombok.Data;
@@ -21,6 +22,24 @@ public class PlayerStats extends AbstractEntity {
 
     @NonNull
     private String playerStr = "";
+
+    // season (match year), league and team the line was played for; copied onto season and career totals
+    private int seasonYear = 0;
+
+    private UUID leagueId;
+
+    @NonNull
+    private String leagueStr = "";
+
+    // level and tier identify the league across seasons, since each season creates new league IDs
+    private PlayerLevel leagueLevel;
+
+    private int leagueTier = 0;
+
+    private UUID teamId;
+
+    @NonNull
+    private String teamStr = "";
 
     // always "1" for single-game stats
     // sum of "n" for season and career stats
@@ -84,6 +103,17 @@ public class PlayerStats extends AbstractEntity {
         this.matchStr = matchStr;
         this.playerId = playerId;
         this.playerStr = playerStr;
+    }
+
+    public void initContext(int seasonYear, UUID leagueId, String leagueStr, PlayerLevel leagueLevel, int leagueTier,
+                            UUID teamId, String teamStr) {
+        this.seasonYear = seasonYear;
+        this.leagueId = leagueId;
+        this.leagueStr = leagueStr;
+        this.leagueLevel = leagueLevel;
+        this.leagueTier = leagueTier;
+        this.teamId = teamId;
+        this.teamStr = teamStr;
     }
 
     public void initFrom(PlayerStats from) {

@@ -40,7 +40,9 @@ final class TableConfigs {
 
     static final DatabaseTableConfig<PlayerStats> PLAYER_STATS = config(PlayerStats.class, "softman_player_stats",
         id("playerStatsId"),
-        uuid("matchId"), col("matchStr"), uuid("playerId"), col("playerStr"), col("games"),
+        uuid("matchId"), col("matchStr"), uuid("playerId"), col("playerStr"),
+        col("seasonYear"), uuid("leagueId"), col("leagueStr"), col("leagueLevel"), col("leagueTier"),
+        uuid("teamId"), col("teamStr"), col("games"),
         // batter
         col("bPA"), col("bAB"), col("bR"), col("bH"), col("b2B"), col("b3B"), col("bHR"),
         col("bSH"), col("bSF"), col("bBB"), col("bHP"), col("bSB"), col("bCS"), col("bK"), col("bRB"),

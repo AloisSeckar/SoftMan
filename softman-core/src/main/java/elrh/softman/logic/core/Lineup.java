@@ -2,6 +2,7 @@ package elrh.softman.logic.core;
 
 import elrh.softman.logic.AssociationManager;
 import elrh.softman.logic.Result;
+import elrh.softman.logic.core.data.LeagueInfo;
 import elrh.softman.logic.core.data.LineupInfo;
 import elrh.softman.logic.core.data.PlayerInfo;
 import elrh.softman.logic.core.data.PlayerRecord;
@@ -231,7 +232,7 @@ public class Lineup {
         return Utils.listNotEmpty(positionPlayers.get(POSITION_PLAYERS - 1));
     }
 
-    public void setUp(UUID matchId, String matchStr) {
+    public void setUp(UUID matchId, String matchStr, int seasonYear, LeagueInfo league) {
         var teamId = lineupInfo.getTeamId();
         var team = AssociationManager.getInstance().getTeamById(teamId);
         var lineup = team.getDefaultLineup();
@@ -247,6 +248,8 @@ public class Lineup {
                 var stats = new PlayerStats();
                 var playerString = String.format("%s, %s", first, first.getPosition());
                 stats.init(matchId, matchStr, first.getPlayer().getPlayerId(), playerString);
+                stats.initContext(seasonYear, league.getLeagueId(), league.getLeagueName(), league.getLevel(), league.getTier(),
+                    lineupInfo.getTeamId(), lineupInfo.getTeamName());
                 first.setStats(stats);
                 freshSpot.add(first);
             }
@@ -282,6 +285,8 @@ public class Lineup {
             var matchStats = spot.getFirst().getStats();
             record.getStats().init(matchStats.getMatchId(), matchStats.getMatchStr(), player.getPlayerId(),
                 String.format("%s, %s", player, position));
+            record.getStats().initContext(matchStats.getSeasonYear(), matchStats.getLeagueId(), matchStats.getLeagueStr(),
+                matchStats.getLeagueLevel(), matchStats.getLeagueTier(), matchStats.getTeamId(), matchStats.getTeamStr());
         }
         spot.add(record);
         return record;

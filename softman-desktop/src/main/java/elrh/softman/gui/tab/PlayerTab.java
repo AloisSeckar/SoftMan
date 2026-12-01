@@ -13,13 +13,16 @@ import elrh.softman.gui.tile.PlayerAttributesTile;
 import elrh.softman.gui.tile.PlayerInfoTile;
 import elrh.softman.logic.AssociationManager;
 import elrh.softman.logic.core.Match;
+import elrh.softman.logic.core.Player;
 import elrh.softman.logic.core.Team;
 import elrh.softman.logic.core.data.PlayerInfo;
 import elrh.softman.logic.core.data.PlayerStats;
 import elrh.softman.logic.interfaces.IFocusedTeamListener;
 import elrh.softman.utils.StatsUtils;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.TreeSet;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.ToIntFunction;
@@ -43,18 +46,20 @@ import org.kordamp.ikonli.feather.Feather;
 
 public class PlayerTab extends BorderPane implements IFocusedTeamListener {
 
-    private static final String SEASON_TOTAL = "Season total";
-
     private final ComboBox<PlayerInfo> selectPlayerCB;
     private final ObservableList<PlayerInfo> data;
     private final PlayerInfoTile playerInfo = new PlayerInfoTile(false);
     private final PlayerAttributesTile playerAttributesTA = new PlayerAttributesTile();
-    private final TableView<StatsRow> seasonStatsTable = statsTable("Match");
-    private final TableView<StatsRow> careerStatsTable = statsTable("Season");
+    private final ComboBox<Integer> seasonCB = new ComboBox<>();
+    private final TableView<StatsRow> seasonStatsTable = statsTable("Match", false);
+    private final TableView<StatsRow> careerStatsTable = statsTable("Season", true);
 
-    // one stats table line; matchId is set for single-game rows only
-    private record StatsRow(String label, UUID matchId, int games, PlayerStats stats) {
+    // one stats table line; matchId is set for single-game rows only, total marks the bold summary rows
+    private record StatsRow(String label, String league, String team, UUID matchId, int games, PlayerStats stats, boolean total) {
     }
+
+    // player shown in the stats tables, resolved on reload
+    private Player shown;
 
     private static PlayerTab INSTANCE;
     public static PlayerTab getInstance() {
@@ -80,7 +85,7 @@ public class PlayerTab extends BorderPane implements IFocusedTeamListener {
         var content = new StackPane();
         var group = new ToggleGroup();
         var attributesToggle = toggle(group, "Attributes", Feather.SLIDERS, Styles.LEFT_PILL, playerAttributesTA);
-        toggle(group, "Season stats", Feather.CALENDAR, Styles.CENTER_PILL, Cards.titled("Season stats", seasonStatsTable));
+        var seasonToggle = toggle(group, "Season stats", Feather.CALENDAR, Styles.CENTER_PILL, Cards.titled("Season stats", seasonStatsTable));
         toggle(group, "Career stats", Feather.AWARD, Styles.RIGHT_PILL, Cards.titled("Career stats", careerStatsTable));
         group.selectedToggleProperty().addListener((ov, oldValue, newValue) -> {
             if (newValue == null) {
@@ -95,8 +100,17 @@ public class PlayerTab extends BorderPane implements IFocusedTeamListener {
         var switcher = new HBox();
         group.getToggles().forEach(toggle -> switcher.getChildren().add((ToggleButton) toggle));
 
+        // the season picker only applies to the season view
+        var seasonLabel = new Label("Season");
+        seasonLabel.getStyleClass().add(Tokens.CAPTION);
+        seasonCB.setPrefWidth(Layouts.em(8));
+        seasonCB.valueProperty().addListener((ov, oldValue, newValue) -> refreshStats());
+        var seasonPicker = Layouts.row(Space.S, seasonLabel, seasonCB);
+        seasonPicker.visibleProperty().bind(seasonToggle.selectedProperty());
+        seasonPicker.managedProperty().bind(seasonPicker.visibleProperty());
+
         super.setLeft(controlBox);
-        super.setCenter(Layouts.column(Space.S, switcher, Layouts.grow(content)));
+        super.setCenter(Layouts.column(Space.S, Layouts.row(Space.S, switcher, Layouts.spacer(), seasonPicker), Layouts.grow(content)));
 
         var user = AssociationManager.getInstance().getUser();
         focusedTeamChanged(user.getFocusedTeam());
@@ -111,19 +125,46 @@ public class PlayerTab extends BorderPane implements IFocusedTeamListener {
 
             playerAttributesTA.reload(info.getAttributes());
 
-            var seasonRows = new ArrayList<StatsRow>();
-            var careerRows = new ArrayList<StatsRow>();
-            var player = AssociationManager.getInstance().getPlayerById(info.getPlayerId());
-            if (player != null) {
-                player.getStats().forEach(record -> seasonRows.add(seasonRow(record)));
-                seasonRows.add(seasonRow(player.getSeasonTotal()));
-
-                int year = AssociationManager.getInstance().getClock().getYear();
-                careerRows.add(new StatsRow(String.valueOf(year), null, player.getStats().size(), player.getSeasonTotal()));
-            }
-            seasonStatsTable.getItems().setAll(seasonRows);
-            careerStatsTable.getItems().setAll(careerRows);
+            shown = AssociationManager.getInstance().getPlayerById(info.getPlayerId());
+            refreshSeasons();
+            refreshStats();
         }
+    }
+
+    // the picker lists every season with games plus the current one, newest first; the current season is preselected
+    private void refreshSeasons() {
+        int current = currentYear();
+        var years = new TreeSet<Integer>(Comparator.reverseOrder());
+        years.add(current);
+        if (shown != null) {
+            years.addAll(shown.getSeasons());
+        }
+        seasonCB.getItems().setAll(years);
+        seasonCB.setValue(current);
+    }
+
+    private void refreshStats() {
+        var seasonRows = new ArrayList<StatsRow>();
+        var careerRows = new ArrayList<StatsRow>();
+        if (shown != null) {
+            int year = seasonCB.getValue() == null ? currentYear() : seasonCB.getValue();
+            shown.getStats().stream()
+                .filter(line -> line.getSeasonYear() == year)
+                .forEach(line -> seasonRows.add(gameRow(line)));
+            seasonRows.add(totalRow("Season total", shown.getSeasonTotal(year)));
+
+            // one row per season, league and team, then a total per league at the bottom
+            shown.getSeasonLeagueTeamTotals().forEach(total -> careerRows.add(new StatsRow(
+                String.valueOf(total.getSeasonYear()), total.getLeagueStr(), total.getTeamStr(), null, total.getGames(), total, false)));
+            shown.getLeagueTotals().forEach(total -> careerRows.add(new StatsRow(
+                "League total", total.getLeagueStr(), null, null, total.getGames(), total, true)));
+        }
+        seasonStatsTable.getItems().setAll(seasonRows);
+        careerStatsTable.getItems().setAll(careerRows);
+    }
+
+    private static int currentYear() {
+        return AssociationManager.getInstance().getClock().getYear();
     }
 
     @Override
@@ -140,10 +181,12 @@ public class PlayerTab extends BorderPane implements IFocusedTeamListener {
         selectPlayerCB.setValue(data.isEmpty() ? null : data.getFirst());
     }
 
-    private static StatsRow seasonRow(PlayerStats record) {
-        return SEASON_TOTAL.equals(record.getMatchStr())
-            ? new StatsRow(record.getMatchStr(), null, record.getGames(), record)
-            : new StatsRow(record.getMatchStr(), record.getMatchId(), 1, record);
+    private static StatsRow gameRow(PlayerStats line) {
+        return new StatsRow(line.getMatchStr(), null, line.getTeamStr(), line.getMatchId(), 1, line, false);
+    }
+
+    private static StatsRow totalRow(String label, PlayerStats total) {
+        return new StatsRow(label, null, null, null, total.getGames(), total, true);
     }
 
     private static ToggleButton toggle(ToggleGroup group, String text, Ikon icon, String pill, Node view) {
@@ -154,12 +197,17 @@ public class PlayerTab extends BorderPane implements IFocusedTeamListener {
         return toggle;
     }
 
-    private static TableView<StatsRow> statsTable(String labelTitle) {
+    private static TableView<StatsRow> statsTable(String labelTitle, boolean withTeam) {
         var table = Tables.<StatsRow>table(Styles.DENSE);
         // too many columns to squeeze; scroll horizontally instead
         table.setColumnResizePolicy(TableView.UNCONSTRAINED_RESIZE_POLICY);
-        table.getColumns().setAll(List.of(
-            Tables.<StatsRow, StatsRow>column(labelTitle, row -> row).width(12).sortable(false).cells(c -> new LabelCell()).build(),
+        var columns = new ArrayList<TableColumn<StatsRow, ?>>();
+        columns.add(Tables.<StatsRow, StatsRow>column(labelTitle, row -> row).width(12).sortable(false).cells(c -> new LabelCell()).build());
+        if (withTeam) {
+            columns.add(Tables.<StatsRow, String>column("League", StatsRow::league).width(14).sortable(false).build());
+            columns.add(Tables.<StatsRow, String>column("Team", StatsRow::team).width(14).sortable(false).build());
+        }
+        columns.addAll(List.of(
             Tables.<StatsRow, Integer>column("G", StatsRow::games).numeric().width(3.5).build(),
             stat("PA", PlayerStats::getBPA),
             stat("AB", PlayerStats::getBAB),
@@ -182,6 +230,7 @@ public class PlayerTab extends BorderPane implements IFocusedTeamListener {
             stat("A", PlayerStats::getFA),
             stat("E", PlayerStats::getFE),
             text("IP", s -> StatsUtils.getIP(s.getFIP()))));
+        table.getColumns().setAll(columns);
         return table;
     }
 
@@ -198,7 +247,7 @@ public class PlayerTab extends BorderPane implements IFocusedTeamListener {
         ContentFrame.getInstance().switchTo(Screen.MATCH);
     }
 
-    // single-game rows link to the match, total rows are bold text
+    // single-game rows link to the match, summary rows are bold text
     private static final class LabelCell extends TableCell<StatsRow, StatsRow> {
         @Override
         protected void updateItem(StatsRow row, boolean empty) {
@@ -215,7 +264,9 @@ public class PlayerTab extends BorderPane implements IFocusedTeamListener {
                 setGraphic(link);
             } else {
                 setText(row.label());
-                getStyleClass().add(Styles.TEXT_BOLD);
+                if (row.total()) {
+                    getStyleClass().add(Styles.TEXT_BOLD);
+                }
             }
         }
     }

@@ -9,7 +9,8 @@ import lombok.NoArgsConstructor;
 @Data @NoArgsConstructor
 public class GameMeta {
 
-    static final int SCHEMA_VERSION = 1;
+    // 4: player stats lines carry leagueLevel and leagueTier
+    static final int SCHEMA_VERSION = 4;
 
     private UUID gameMetaId = UUID.randomUUID();
 

@@ -221,8 +221,10 @@ public class MatchSimulator {
             awayLineup.getLineupInfo().getTeamShortName(),
             homeLineup.getLineupInfo().getTeamShortName());
 
-        awayLineup.setUp(matchId, matchStr);
-        homeLineup.setUp(matchId, matchStr);
+        var seasonYear = match.getMatchInfo().getMatchDay().getYear();
+        var leagueInfo = AssociationManager.getInstance().getLeagueById(match.getMatchInfo().getLeagueId()).getLeagueInfo();
+        awayLineup.setUp(matchId, matchStr, seasonYear, leagueInfo);
+        homeLineup.setUp(matchId, matchStr, seasonYear, leagueInfo);
 
         match.getMatchInfo().setStatus(ACTIVE);
 

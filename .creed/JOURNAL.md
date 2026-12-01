@@ -10,5 +10,9 @@ Group entries under `## YYYY-MM-DD` headings with the newest day at the top (imm
 
 ## 2026-12-01
 
+- Career stats show per-league totals only; no cross-league career total, since league tiers are not comparable.
+- League IDs change every season (`recreateLeagues`), so career totals group by league level and tier, not by leagueId.
+- Player stats lines carry seasonYear, leagueId/leagueStr, leagueLevel/leagueTier and teamId/teamStr; schema bumped to 4, so saves from older schemas are rejected and replaced on exit.
+- Season and career totals are derived from single-game lines, grouped by season, league and team; career has a total per league level and tier.
 - Coding conventions live only in ARCHITECTURE.md; the duplicate AGENTS.md section was removed and its build/shell rule kept as a separate section.
 - Code TODO comments were erased; open items are tracked only in BACKLOG.md.

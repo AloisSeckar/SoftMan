@@ -136,7 +136,7 @@ All entities are identified by `UUID`.
 
 - **Club** → owns many **Team**s (one per `PlayerLevel` + squad letter A/B/C), has money (`START_FUNDS = 100 000`), city, stadium, logo, and a colour stored as a hex string (`#ADD8E6`) rather than a JavaFX `Color`.
 - **Team** → 20 generated **PlayerInfo**s + a `defaultLineup`; belongs to a `LeagueInfo`.
-- **Player** → `PlayerInfo` (name, gender, birth year, jersey #, portrait) + `PlayerAttributes` + per-match `PlayerStats` list + `seasonTotal`.
+- **Player** → `PlayerInfo` (name, gender, birth year, jersey #, portrait) + `PlayerAttributes` + per-match `PlayerStats` lines; season, league and career totals are derived from them.
 - **League** → teams, matches, `Standing` map (keyed by team UUID); knows `leagueAbove` / `leagueBelow` for promotion/relegation.
 - **Match** → `MatchInfo` + away/home `Lineup` + `BoxScore` + `MatchPlayByPlay` list.
 - **Lineup** → 10 batting spots (`ArrayList<PlayerRecord>` per spot to model substitutions) + 8 substitutes; supports DP.
@@ -195,7 +195,7 @@ Known bugs in the features below are tracked in [.creed/BACKLOG.md](./.creed/BAC
 - Three men's leagues with promotion/relegation between neighbouring tiers at each 1 January.
 - League switcher in the app bar (`FocusFrame`): choosing a league selects the user's team in it; `StandingsTab` and `ClubTab` follow the displayed league.
 - Full match simulation with play-by-play text, box score, mercy rules, substitutions, DP rule.
-- Batting / pitching / fielding statistics tracking, AVG / SLG / ERA / IP / FLD computation, per-match + season totals.
+- Batting / pitching / fielding statistics tracking, AVG / SLG / ERA / IP / FLD computation, per-match, per-season (league and team rows) and per-league-tier totals.
 - League standings with promotion/relegation ordering helpers.
 - Player fatigue gain and daily recovery.
 - Lineup editor with validation (no duplicate starters/positions), persisted per team.
@@ -212,7 +212,7 @@ Known bugs in the features below are tracked in [.creed/BACKLOG.md](./.creed/BAC
 | Promotion / relegation | Live between the three men's leagues (`leagueAbove` / `leagueBelow` relinked on each 1 January). A club's "A" and "B" teams never share a league: a team is skipped for promotion if its partner plays in the upper league or higher, and skipped for relegation if its partner plays in the lower league |
 | Multi-season progression | `recreateLeagues()` creates a fresh league and schedule each 1 January for the new year; rosters carry over unchanged |
 | Save slots | One fixed slot, `Constants.DEFAULT_GAME_ID = "career"`; no file picker, no multiple saves |
-| Career statistics | `PlayerTab` shows season totals; multi-season aggregation is a TODO |
+| Career statistics | `PlayerTab` shows per-season rows by league and team, plus a total per league level and tier |
 | Standings UI | `StandingsTab` still contains temporary "MOCK Play league" / "MOCK Play round" buttons, now wired to `AssociationManager.simulateUntil()` (31 Oct) and `AssociationManager.simulateNextMatchDay()` |
 | `MatchTab` refresh | Works, but refreshes the whole schedule after every play |
 | About dialog | `MenuFrame` item exists with an empty handler |

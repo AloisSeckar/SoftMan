@@ -222,14 +222,13 @@ public class SqliteGameRepository implements IGameRepository {
             players.put(player.getId(), player);
             world.restorePlayer(player);
         });
-        // season totals are derived, not stored
+        // season and career totals are derived from the single-game lines, not stored
         stats.values().stream()
             .filter(s -> s.getPlayerId() != null && s.getMatchId() != null)
             .forEach(s -> {
                 var player = players.get(s.getPlayerId());
                 if (player != null) {
                     player.getStats().add(s);
-                    player.getSeasonTotal().include(s);
                 }
             });
 
