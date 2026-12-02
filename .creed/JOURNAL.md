@@ -8,6 +8,11 @@ Group entries under `## YYYY-MM-DD` headings with the newest day at the top (imm
 
 <!-- ↑↑↑ agentcreed ↑↑↑ -->
 
+## 2026-12-02
+
+- Play-by-play is generated for every match, including background simulations, because finished matches can be displayed later; the reporter push was removed, since `MatchTab` re-renders the whole play-by-play on each refresh.
+- Stats printout is still stored as play-by-play: per-match `PlayerStats` are overwritten by the next match on the shared default lineup, so it cannot be recomputed reliably yet.
+
 ## 2026-12-01
 
 - Career stats show per-league totals only; no cross-league career total, since league tiers are not comparable.

@@ -65,6 +65,12 @@ public class Match {
         playByPlay.forEach(pbp -> reporter.report(pbp.getPlay()));
     }
 
+    public String getPlayByPlayText() {
+        var text = new StringBuilder();
+        playByPlay.forEach(pbp -> text.append(pbp.getPlay()));
+        return text.toString();
+    }
+
     public boolean isScheduled() {
         return matchInfo.getStatus() == MatchStatus.SCHEDULED;
     }

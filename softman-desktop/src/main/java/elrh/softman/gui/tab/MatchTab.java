@@ -19,7 +19,6 @@ import elrh.softman.logic.MatchSimulator;
 import elrh.softman.logic.core.data.PlayerInfo;
 import elrh.softman.logic.core.data.PlayerRecord;
 import elrh.softman.logic.enums.PlayerPosition;
-import elrh.softman.logic.interfaces.IMatchReporter;
 import elrh.softman.utils.ErrorUtils;
 import java.util.ArrayList;
 import java.util.List;
@@ -136,16 +135,11 @@ public class MatchTab extends BorderPane {
 
     }
 
-    public static IMatchReporter getMatchReporter() {
-        return INSTANCE.matchOverview::appendText;
-    }
-
     public void setMatch(Match match) {
         // keep the simulator of the displayed match, it holds the game state (inning, outs, runners)
         if (this.match != match || sim == null) {
             this.match = match;
-            this.sim = new MatchSimulator(match, matchOverview::appendText);
-            sim.setVisualMode(true);
+            this.sim = new MatchSimulator(match);
             managedLineup = findManagedLineup();
             sim.setManagedTeamId(managedLineup != null ? managedLineup.getLineupInfo().getTeamId() : null);
         }
@@ -185,8 +179,7 @@ public class MatchTab extends BorderPane {
     }
 
     private void refreshMatch() {
-        matchOverview.clear();
-        match.printPlayByPlay(matchOverview::appendText);
+        matchOverview.setText(match.getPlayByPlayText());
 
         boxScore.loadBoxScore(match);
 

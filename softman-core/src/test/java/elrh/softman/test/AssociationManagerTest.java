@@ -207,7 +207,7 @@ public class AssociationManagerTest {
             info.setLeagueId(scheduled.getMatchInfo().getLeagueId());
             info.setMatchDay(scheduled.getMatchInfo().getMatchDay());
             var match = new Match(info, scheduled.getAwayLineup(), scheduled.getHomeLineup());
-            new MatchSimulator(match, null).simulateMatch();
+            new MatchSimulator(match).simulateMatch();
             substitutions += assertSubstitutionRules(match.getAwayLineup());
             substitutions += assertSubstitutionRules(match.getHomeLineup());
         }
@@ -225,7 +225,7 @@ public class AssociationManagerTest {
             info.setLeagueId(scheduled.getMatchInfo().getLeagueId());
             info.setMatchDay(scheduled.getMatchInfo().getMatchDay());
             var match = new Match(info, scheduled.getAwayLineup(), scheduled.getHomeLineup());
-            var simulator = new MatchSimulator(match, null);
+            var simulator = new MatchSimulator(match);
             simulator.simulateMatch();
 
             var plays = match.getPlayByPlay().stream().map(MatchPlayByPlay::getPlay).toList();

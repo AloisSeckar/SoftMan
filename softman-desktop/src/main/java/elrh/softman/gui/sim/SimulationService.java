@@ -136,7 +136,7 @@ public class SimulationService extends Service<Result> {
         private Boolean simulate(Match match) {
             try {
                 if (!match.isFinished()) {
-                    var sim = new MatchSimulator(match, null);
+                    var sim = new MatchSimulator(match);
                     sim.simulateMatch();
                 }
                 return true;

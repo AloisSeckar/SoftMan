@@ -348,7 +348,7 @@ public class AssociationManager {
         // on runtime SimulationService is being called
         getDailyMatches().values().forEach(matches -> matches.forEach(match -> {
             if (!match.isFinished()) {
-                var sim = new MatchSimulator(match, null);
+                var sim = new MatchSimulator(match);
                 sim.simulateMatch();
             }
         }));

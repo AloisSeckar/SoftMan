@@ -12,7 +12,6 @@ import static elrh.softman.logic.enums.PlayerPosition.*;
 import static elrh.softman.logic.enums.StatsType.*;
 import elrh.softman.logic.core.stats.BoxScore;
 import elrh.softman.logic.core.data.PlayerAttributes;
-import elrh.softman.logic.interfaces.IMatchReporter;
 import elrh.softman.logic.interfaces.ISubstitutionStrategy;
 import elrh.softman.logic.strategy.RandomSubstitutionStrategy;
 import elrh.softman.utils.*;
@@ -29,9 +28,6 @@ public class MatchSimulator {
 
     private static final Random random = new Random();
 
-    @Setter
-    private boolean visualMode = false;
-
     // the user substitutes for this team, the strategy only takes over during auto-simulation
     @Setter
     private UUID managedTeamId;
@@ -41,7 +37,6 @@ public class MatchSimulator {
 
     private boolean autoSimulation = false;
 
-    private final IMatchReporter reporter;
     private final Match match;
 
     private final BoxScore boxScore;
@@ -70,8 +65,7 @@ public class MatchSimulator {
     private PlayerRecord base2;
     private PlayerRecord base3;
 
-    public MatchSimulator(Match match, IMatchReporter reporter) {
-        this.reporter = reporter;
+    public MatchSimulator(Match match) {
         this.match = match;
         awayLineup = match.getAwayLineup();
         homeLineup = match.getHomeLineup();
@@ -303,9 +297,10 @@ public class MatchSimulator {
         appendText("\n\nGAME OVER\n\n");
         match.getMatchInfo().setStatus(FINISHED);
 
-        appendText("\n\nSTATS\n");
-        printStats(awayLineup);
-        printStats(homeLineup);
+        var stats = new StringBuilder("\n\nSTATS\n");
+        printStats(stats, awayLineup);
+        printStats(stats, homeLineup);
+        appendText(stats.toString());
 
         StatsUtils.saveStats(awayLineup);
         StatsUtils.saveStats(homeLineup);
@@ -434,9 +429,9 @@ public class MatchSimulator {
             boxScore.getTotalPoints(false)));
     }
 
-    private void printStats(Lineup lineup) {
-        appendText(String.format("\n\n%s\n", lineup.getLineupInfo().getTeamName()));
-        appendText("PLAYER                         | PA | AB |  H |  R | RBI |   AVG |  O |  IP | \n");
+    private void printStats(StringBuilder out, Lineup lineup) {
+        out.append(String.format("\n\n%s\n", lineup.getLineupInfo().getTeamName()));
+        out.append("PLAYER                         | PA | AB |  H |  R | RBI |   AVG |  O |  IP | \n");
 
         for (int i = 0; i < Lineup.POSITION_PLAYERS; i++) {
             var players = lineup.getPositionPlayers().get(i);
@@ -456,16 +451,16 @@ public class MatchSimulator {
                 });
                 for (int j = 0; j < lines.size(); j++) {
                     var indent = j > 0 ? "  " : "";
-                    appendText(StringUtils.rightPad(indent + names.get(j), 30, " ") + " | ");
+                    out.append(StringUtils.rightPad(indent + names.get(j), 30, " ")).append(" | ");
                     var record = lines.get(j);
-                    appendText(StringUtils.leftPad(String.valueOf(record.getBPA()), 2) + " | ");
-                    appendText(StringUtils.leftPad(String.valueOf(record.getBAB()), 2) + " | ");
-                    appendText(StringUtils.leftPad(String.valueOf(record.getBH()), 2) + " | ");
-                    appendText(StringUtils.leftPad(String.valueOf(record.getBR()), 2) + " | ");
-                    appendText(StringUtils.leftPad(String.valueOf(record.getBRB()), 3) + " | ");
-                    appendText(StatsUtils.getAVG(record.getBAB(), record.getBH()) + " | ");
-                    appendText(StringUtils.leftPad(String.valueOf(record.getFPO()), 2) + " | ");
-                    appendText(StatsUtils.getIP(record.getFIP()) + " | \n");
+                    out.append(StringUtils.leftPad(String.valueOf(record.getBPA()), 2)).append(" | ");
+                    out.append(StringUtils.leftPad(String.valueOf(record.getBAB()), 2)).append(" | ");
+                    out.append(StringUtils.leftPad(String.valueOf(record.getBH()), 2)).append(" | ");
+                    out.append(StringUtils.leftPad(String.valueOf(record.getBR()), 2)).append(" | ");
+                    out.append(StringUtils.leftPad(String.valueOf(record.getBRB()), 3)).append(" | ");
+                    out.append(StatsUtils.getAVG(record.getBAB(), record.getBH())).append(" | ");
+                    out.append(StringUtils.leftPad(String.valueOf(record.getFPO()), 2)).append(" | ");
+                    out.append(StatsUtils.getIP(record.getFIP())).append(" | \n");
                 }
             }
         }
@@ -484,12 +479,6 @@ public class MatchSimulator {
     private void appendText(String text) {
         var pbp = new MatchPlayByPlay(match.getMatchInfo().getMatchId(), match.getPlayByPlay().size() + 1, text);
         match.getPlayByPlay().add(pbp);
-
-        if (visualMode) {
-            if (reporter != null) {
-                reporter.report(text);
-            }
-        }
     }
 
     private void handleNoBatter() {

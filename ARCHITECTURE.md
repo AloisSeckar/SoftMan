@@ -91,7 +91,7 @@ graph TD
 - **Singletons everywhere** — every manager, frame and tab exposes `getInstance()`. Tests bypass JavaFX through the `AssociationManager.testMode` flag.
 - **`Result` record** — `(boolean ok, String message)` returned from most mutating operations instead of exceptions; `ErrorUtils.handleException()` converts throwables into it.
 - **Domain / data split** — rich domain objects (`Player`, `Team`, …) wrap plain Lombok data holders in `logic.core.data` that extend `AbstractEntity` (only `getId()` + `equals`/`hashCode`).
-- **Ports & adapters at the edges** — core defines the ports in `logic.interfaces`. `Softman.setupGame()` wires `SqliteGameRepository` (`IGameRepository`) and `SqliteNameSource` (`INameSource`); `Softman.setupStage()` wires `SimulationController` (`ISimulationRunner`) and `InfoUtils::confirm` (`IConfirmationPrompt`). `MatchTab.getMatchReporter()` supplies the `IMatchReporter`, `RandomSubstitutionStrategy` is the only `ISubstitutionStrategy`.
+- **Ports & adapters at the edges** — core defines the ports in `logic.interfaces`. `Softman.setupGame()` wires `SqliteGameRepository` (`IGameRepository`) and `SqliteNameSource` (`INameSource`); `Softman.setupStage()` wires `SimulationController` (`ISimulationRunner`) and `InfoUtils::confirm` (`IConfirmationPrompt`). `RandomSubstitutionStrategy` is the only `ISubstitutionStrategy`.
 - **Snapshot persistence** — `SqliteGameRepository` saves/loads the whole world in one transaction, guarded by `GameMeta.SCHEMA_VERSION`; nothing touches the database during simulation.
 - **Schema lives outside the domain** — OrmLite `DatabaseTableConfig`s are built by hand in `softman-db/TableConfigs`, so no persistence annotations leak into core.
 - **UUID identity** — every entity is keyed by `UUID`; managers hold `LinkedHashMap<UUID, …>` to keep insertion order stable.
@@ -180,7 +180,7 @@ Entry points: `Softman` (JavaFX `Application`), `AssociationFactory.populateAsso
 - Outcome tiers: `O_K` strikeout / `O_W` walk-or-HBP / `O_P` ball in play; then `P_H` hit / `P_F` fielded; then out vs. error.
 - Mercy rules implemented (15/10/7 run margins by inning, walk-off after 7). A walk-off ends on the deciding run: extra runs don't count, and the batter is credited with a single (deciding runner from 2nd/3rd) or at most a double (from 1st). Over-the-fence home runs count every run.
 - Box score, hits, errors, and full batting/pitching/fielding stat lines are produced by `StatsUtils.saveStats()` into the in-memory model.
-- Play-by-play is always collected into `Match.playByPlay`; `visualMode` only controls whether each line is also pushed to the `IMatchReporter` (the `MatchTab` text area).
+- Play-by-play is always collected into `Match.playByPlay`, including auto-simulated matches; `MatchTab` renders it with `Match.getPlayByPlayText()` on each refresh. The stats printout is one play-by-play entry written after `GAME OVER`.
 - In-game substitutions: an `ISubstitutionStrategy` (currently `RandomSubstitutionStrategy`) decides for AI teams and for the user's team during auto-simulation; otherwise the user substitutes manually. Defense is re-settled automatically if a lineup becomes invalid.
 - Fatigue increases per `ActivityType` after a match and recovers each new day.
 
