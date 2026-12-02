@@ -1,10 +1,8 @@
 package elrh.softman.test;
 
 import elrh.softman.logic.core.Match;
-import elrh.softman.logic.core.data.MatchPlayByPlay;
 import elrh.softman.logic.enums.MatchStatus;
 import elrh.softman.test.utils.TestUtils;
-import java.util.Collections;
 
 import static org.junit.jupiter.api.Assertions.*;
 import org.junit.jupiter.api.BeforeEach;
@@ -18,21 +16,6 @@ public class MatchTest {
     @BeforeEach
     void setUp() {
         match = TestUtils.getTestMatch();
-    }
-
-    @Test
-    @DisplayName("printPlayByPlayTest")
-    void printPlayByPlayTest() {
-        var testString = "This is a test play";
-
-        var mockPBP = new MatchPlayByPlay();
-        mockPBP.setPlay(testString);
-        var mockPBPList = Collections.singletonList(mockPBP);
-        match.setPlayByPlay(mockPBPList);
-
-        var output = new StringBuilder();
-        match.printPlayByPlay(output::append);
-        assertEquals(testString, output.toString(), "TestString should be passed to the reporter");
     }
 
     @Test

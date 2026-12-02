@@ -9,10 +9,12 @@ import elrh.softman.logic.enums.PlayerPosition;
 import static elrh.softman.logic.enums.PlayerPosition.*;
 import elrh.softman.logic.enums.StatsType;
 import static elrh.softman.logic.enums.StatsType.*;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.IdentityHashMap;
 import java.util.Random;
+import org.apache.commons.lang3.StringUtils;
 
 public class StatsUtils {
 
@@ -39,6 +41,53 @@ public class StatsUtils {
                 });
             }
         }
+    }
+
+    public static String getLineupStatsText(Lineup lineup) {
+        var out = new StringBuilder(String.format("\n\n%s\n", lineup.getLineupInfo().getTeamName()));
+        out.append("PLAYER                         | PA | AB |  H |  R | RBI |   AVG |  O |  IP | \n");
+
+        for (int i = 0; i < Lineup.POSITION_PLAYERS; i++) {
+            var players = lineup.getPositionPlayers().get(i);
+            if (Utils.listNotEmpty(players)) {
+                // records of one player share a stats line, print it once with all his positions
+                var lines = new ArrayList<PlayerStats>();
+                var names = new ArrayList<StringBuilder>();
+                players.forEach(playerRecord -> {
+                    var stats = playerRecord.getStats();
+                    int idx = indexOfIdentity(lines, stats);
+                    if (idx < 0) {
+                        lines.add(stats);
+                        names.add(new StringBuilder(playerRecord.getPlayer().getName() + ", " + playerRecord.getPosition()));
+                    } else {
+                        names.get(idx).append("-").append(playerRecord.getPosition());
+                    }
+                });
+                for (int j = 0; j < lines.size(); j++) {
+                    var indent = j > 0 ? "  " : "";
+                    out.append(StringUtils.rightPad(indent + names.get(j), 30, " ")).append(" | ");
+                    var record = lines.get(j);
+                    out.append(StringUtils.leftPad(String.valueOf(record.getBPA()), 2)).append(" | ");
+                    out.append(StringUtils.leftPad(String.valueOf(record.getBAB()), 2)).append(" | ");
+                    out.append(StringUtils.leftPad(String.valueOf(record.getBH()), 2)).append(" | ");
+                    out.append(StringUtils.leftPad(String.valueOf(record.getBR()), 2)).append(" | ");
+                    out.append(StringUtils.leftPad(String.valueOf(record.getBRB()), 3)).append(" | ");
+                    out.append(getAVG(record.getBAB(), record.getBH())).append(" | ");
+                    out.append(StringUtils.leftPad(String.valueOf(record.getFPO()), 2)).append(" | ");
+                    out.append(getIP(record.getFIP())).append(" | \n");
+                }
+            }
+        }
+        return out.toString();
+    }
+
+    private static int indexOfIdentity(ArrayList<PlayerStats> list, PlayerStats stats) {
+        for (int i = 0; i < list.size(); i++) {
+            if (list.get(i) == stats) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     public static String getAVG(int bAB, int bH) {

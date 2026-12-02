@@ -180,7 +180,7 @@ Entry points: `Softman` (JavaFX `Application`), `AssociationFactory.populateAsso
 - Outcome tiers: `O_K` strikeout / `O_W` walk-or-HBP / `O_P` ball in play; then `P_H` hit / `P_F` fielded; then out vs. error.
 - Mercy rules implemented (15/10/7 run margins by inning, walk-off after 7). A walk-off ends on the deciding run: extra runs don't count, and the batter is credited with a single (deciding runner from 2nd/3rd) or at most a double (from 1st). Over-the-fence home runs count every run.
 - Box score, hits, errors, and full batting/pitching/fielding stat lines are produced by `StatsUtils.saveStats()` into the in-memory model.
-- Play-by-play is always collected into `Match.playByPlay`, including auto-simulated matches; `MatchTab` renders it with `Match.getPlayByPlayText()` on each refresh. The stats printout is one play-by-play entry written after `GAME OVER`.
+- Play-by-play is always collected into `Match.playByPlay`, including auto-simulated matches; `MatchTab` renders it with `Match.getPlayByPlayText()` on each refresh. The stats printout is computed on demand from the match lineups (`StatsUtils.getLineupStatsText`) and appended to `getPlayByPlayText()` of finished matches; matches saved earlier keep it as a play-by-play entry.
 - In-game substitutions: an `ISubstitutionStrategy` (currently `RandomSubstitutionStrategy`) decides for AI teams and for the user's team during auto-simulation; otherwise the user substitutes manually. Defense is re-settled automatically if a lineup becomes invalid.
 - Fatigue increases per `ActivityType` after a match and recovers each new day.
 

@@ -5,7 +5,6 @@ import elrh.softman.logic.core.data.PlayerInfo;
 import elrh.softman.logic.core.data.PlayerRecord;
 import elrh.softman.logic.core.data.MatchPlayByPlay;
 import elrh.softman.logic.core.Match;
-import elrh.softman.logic.core.data.PlayerStats;
 import elrh.softman.logic.enums.PlayerPosition;
 import static elrh.softman.logic.enums.MatchStatus.*;
 import static elrh.softman.logic.enums.PlayerPosition.*;
@@ -15,13 +14,11 @@ import elrh.softman.logic.core.data.PlayerAttributes;
 import elrh.softman.logic.interfaces.ISubstitutionStrategy;
 import elrh.softman.logic.strategy.RandomSubstitutionStrategy;
 import elrh.softman.utils.*;
-import java.util.ArrayList;
 import java.util.Random;
 import java.util.UUID;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
 
 @Slf4j
 public class MatchSimulator {
@@ -297,11 +294,6 @@ public class MatchSimulator {
         appendText("\n\nGAME OVER\n\n");
         match.getMatchInfo().setStatus(FINISHED);
 
-        var stats = new StringBuilder("\n\nSTATS\n");
-        printStats(stats, awayLineup);
-        printStats(stats, homeLineup);
-        appendText(stats.toString());
-
         StatsUtils.saveStats(awayLineup);
         StatsUtils.saveStats(homeLineup);
 
@@ -429,52 +421,6 @@ public class MatchSimulator {
             boxScore.getTotalPoints(false)));
     }
 
-    private void printStats(StringBuilder out, Lineup lineup) {
-        out.append(String.format("\n\n%s\n", lineup.getLineupInfo().getTeamName()));
-        out.append("PLAYER                         | PA | AB |  H |  R | RBI |   AVG |  O |  IP | \n");
-
-        for (int i = 0; i < Lineup.POSITION_PLAYERS; i++) {
-            var players = lineup.getPositionPlayers().get(i);
-            if (Utils.listNotEmpty(players)) {
-                // records of one player share a stats line, print it once with all his positions
-                var lines = new ArrayList<PlayerStats>();
-                var names = new ArrayList<StringBuilder>();
-                players.forEach(playerRecord -> {
-                    var stats = playerRecord.getStats();
-                    int idx = indexOfIdentity(lines, stats);
-                    if (idx < 0) {
-                        lines.add(stats);
-                        names.add(new StringBuilder(playerRecord.getPlayer().getName() + ", " + playerRecord.getPosition()));
-                    } else {
-                        names.get(idx).append("-").append(playerRecord.getPosition());
-                    }
-                });
-                for (int j = 0; j < lines.size(); j++) {
-                    var indent = j > 0 ? "  " : "";
-                    out.append(StringUtils.rightPad(indent + names.get(j), 30, " ")).append(" | ");
-                    var record = lines.get(j);
-                    out.append(StringUtils.leftPad(String.valueOf(record.getBPA()), 2)).append(" | ");
-                    out.append(StringUtils.leftPad(String.valueOf(record.getBAB()), 2)).append(" | ");
-                    out.append(StringUtils.leftPad(String.valueOf(record.getBH()), 2)).append(" | ");
-                    out.append(StringUtils.leftPad(String.valueOf(record.getBR()), 2)).append(" | ");
-                    out.append(StringUtils.leftPad(String.valueOf(record.getBRB()), 3)).append(" | ");
-                    out.append(StatsUtils.getAVG(record.getBAB(), record.getBH())).append(" | ");
-                    out.append(StringUtils.leftPad(String.valueOf(record.getFPO()), 2)).append(" | ");
-                    out.append(StatsUtils.getIP(record.getFIP())).append(" | \n");
-                }
-            }
-        }
-
-    }
-
-    private static int indexOfIdentity(ArrayList<PlayerStats> list, PlayerStats stats) {
-        for (int i = 0; i < list.size(); i++) {
-            if (list.get(i) == stats) {
-                return i;
-            }
-        }
-        return -1;
-    }
     
     private void appendText(String text) {
         var pbp = new MatchPlayByPlay(match.getMatchInfo().getMatchId(), match.getPlayByPlay().size() + 1, text);

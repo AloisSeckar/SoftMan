@@ -96,4 +96,3 @@ Carried over from the archived [2026-architecture-changes.md](../docs/archive/20
 ## OPTIMIZATION
 
  1. **Compact match logging** — `League.saveMatch` logs `match` at `INFO`, and Lombok's generated `Match.toString()` dumps the entire `playByPlay` list (~50–100 KB per match) synchronously to both console and `log/softman.log`, serializing `ForkJoinPool` workers on Logback's lock. Override `Match.toString()` (or log only a compact summary / `match.getId()`) and lower per-match, per-day, and per-schedule logs to `DEBUG`.
- 2. **Stats printout stored with play-by-play** — `MatchSimulator.printStats` output is saved as one play-by-play entry per match instead of computed on demand. Per-match `PlayerStats` now live on match-owned lineups, so computing it on demand from the match lineups is possible.

@@ -5,7 +5,6 @@ import elrh.softman.logic.core.data.MatchInfo;
 import elrh.softman.logic.core.data.MatchPlayByPlay;
 import elrh.softman.logic.enums.MatchStatus;
 import elrh.softman.logic.core.stats.*;
-import elrh.softman.logic.interfaces.IMatchReporter;
 import elrh.softman.utils.*;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -24,6 +23,8 @@ public class Match {
     private final Lineup homeLineup;
 
     private final BoxScore boxScore = new BoxScore();
+
+    private static final String STATS_HEADER = "\n\nSTATS\n";
 
     private List<MatchPlayByPlay> playByPlay = new ArrayList<>();
 
@@ -61,14 +62,18 @@ public class Match {
         return matchInfo.getMatchId();
     }
 
-    public void printPlayByPlay(IMatchReporter reporter) {
-        playByPlay.forEach(pbp -> reporter.report(pbp.getPlay()));
-    }
-
     public String getPlayByPlayText() {
         var text = new StringBuilder();
         playByPlay.forEach(pbp -> text.append(pbp.getPlay()));
+        if (matchInfo.getStatus() == MatchStatus.FINISHED && !hasStoredStats()) {
+            text.append(STATS_HEADER).append(StatsUtils.getLineupStatsText(awayLineup)).append(StatsUtils.getLineupStatsText(homeLineup));
+        }
         return text.toString();
+    }
+
+    // matches saved before stats were computed on demand keep the printout as a play-by-play entry
+    private boolean hasStoredStats() {
+        return playByPlay.stream().anyMatch(pbp -> pbp.getPlay().startsWith(STATS_HEADER));
     }
 
     public boolean isScheduled() {

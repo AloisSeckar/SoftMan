@@ -11,7 +11,7 @@ Group entries under `## YYYY-MM-DD` headings with the newest day at the top (imm
 ## 2026-12-02
 
 - Play-by-play is generated for every match, including background simulations, because finished matches can be displayed later; the reporter push was removed, since `MatchTab` re-renders the whole play-by-play on each refresh.
-- Stats printout is still stored as play-by-play: per-match `PlayerStats` are overwritten by the next match on the shared default lineup, so it cannot be recomputed reliably yet.
+- Stats printout is computed on demand from the match lineups (`Match.getPlayByPlayText`); matches saved earlier still hold it as a play-by-play entry, which `hasStoredStats` detects to avoid printing it twice.
 - Each match owns copies of both teams' lineups (`Lineup.copyOf` at scheduling). `Lineup.setUp` copies the team's current default lineup into fresh records before writing stats, so match stats no longer land on the default lineup and in-game substitutions no longer leak into `LineupTab`.
 
 ## 2026-12-01

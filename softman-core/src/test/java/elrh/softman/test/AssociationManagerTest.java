@@ -269,6 +269,21 @@ public class AssociationManagerTest {
     }
 
     @Test
+    @DisplayName("statsPrintoutComputedOnDemandTest")
+    void statsPrintoutComputedOnDemandTest() {
+        initMatches();
+        var scheduled = manager.getLeagues(Constants.START_YEAR).get(0).getMatchesForRound(1).get(0);
+        var info = new MatchInfo();
+        info.setLeagueId(scheduled.getMatchInfo().getLeagueId());
+        info.setMatchDay(scheduled.getMatchInfo().getMatchDay());
+        var match = new Match(info, scheduled.getAwayLineup(), scheduled.getHomeLineup());
+        new MatchSimulator(match).simulateMatch();
+
+        assertFalse(match.getPlayByPlay().stream().anyMatch(pbp -> pbp.getPlay().startsWith("\n\nSTATS\n")), "stats must not be stored as play-by-play");
+        assertTrue(match.getPlayByPlayText().contains("\n\nSTATS\n"), "finished match should show its stats printout");
+    }
+
+    @Test
     @DisplayName("populateAssociationCreatesFreshClubsOnResetTest")
     void populateAssociationCreatesFreshClubsOnResetTest() {
         AssociationFactory.populateAssociation();
