@@ -43,7 +43,7 @@ public class LineupRowTile extends HBox {
         super.getChildren().add(playerCB);
 
         if (selectPosition) {
-            positionCB = new ComboBox<>(FXCollections.observableList(PlayerPosition.getAvailablePositions(row < Lineup.POSITION_PLAYERS, false)));
+            positionCB = new ComboBox<>(FXCollections.observableArrayList(PlayerPosition.getAvailablePositions(row < Lineup.POSITION_PLAYERS, false)));
             super.getChildren().add(positionCB);
         } else {
             positionCB = new ComboBox<>();

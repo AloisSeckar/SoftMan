@@ -83,6 +83,7 @@ Carried over from the archived [2026-architecture-changes.md](../docs/archive/20
 11. **StatsUtils efficiency** — `StatsUtils`: the loop is inefficient; review it.
 12. **StatsUtils naming** — `StatsUtils`: rename the method if it stays in this class.
 13. **Fatigue by playtime** — `StatsUtils`: base fatigue on actual playtime.
+14. **`checkDefense` weak points** — `Lineup.checkDefense`: (a) an empty batting spot is skipped silently, a missing position shows only as "Nobody plays X"; (b) returns only the first error; (c) does not check that one player occupies two spots; (d) `MatchSimulator.ensureDefense` calls `markDefenseChecked()` after `settleDefense()` without re-checking, so a still-invalid lineup is treated as checked and a missing position later yields a null pitcher or fielder; (e) allocates an `EnumMap` on every call.
 
 ## Logging
 
@@ -97,4 +98,3 @@ Carried over from the archived [2026-architecture-changes.md](../docs/archive/20
 
  1. **Compact match logging** — `League.saveMatch` logs `match` at `INFO`, and Lombok's generated `Match.toString()` dumps the entire `playByPlay` list (~50–100 KB per match) synchronously to both console and `log/softman.log`, serializing `ForkJoinPool` workers on Logback's lock. Override `Match.toString()` (or log only a compact summary / `match.getId()`) and lower per-match, per-day, and per-schedule logs to `DEBUG`.
  2. **Skip or batch play-by-play in background simulations** — `MatchSimulator.appendText` runs even when `reporter == null`, creating hundreds of `String.format` strings and `MatchPlayByPlay` instances (each calling synchronized `UUID.randomUUID()`) per match, and `printStats` calls `appendText` ~180 times per match. Skip play-by-play generation for background-simulated matches (or record it only for user-club / interactive matches), and batch `printStats` into a `StringBuilder` when enabled.
- 3. **Cut per-play allocations and redundant scans in `Lineup`** — `StatsUtils.incIP` scans 10 spots 9 times per out via `Lineup.getCurrentFielders()`, and `PlayerPosition.getAvailablePositions(false, false)` builds a new list on every call (used by `Lineup.checkDefense()` and `settleDefense()`). Cache the immutable lists in `PlayerPosition.getAvailablePositions` and iterate the 10 lineup spots once in `incIP`.

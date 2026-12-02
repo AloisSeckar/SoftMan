@@ -6,13 +6,21 @@ import elrh.softman.logic.core.data.PlayerRecord;
 import elrh.softman.logic.core.data.PlayerStats;
 import elrh.softman.logic.enums.ActivityType;
 import elrh.softman.logic.enums.PlayerPosition;
+import static elrh.softman.logic.enums.PlayerPosition.*;
 import elrh.softman.logic.enums.StatsType;
 import static elrh.softman.logic.enums.StatsType.*;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.IdentityHashMap;
 import java.util.Random;
 
 public class StatsUtils {
+
+    private static final EnumSet<PlayerPosition> FIELDING_POSITIONS = EnumSet.of(
+        PITCHER, CATCHER,
+        FIRST_BASE, SECOND_BASE, THIRD_BASE, SHORT_STOP,
+        LEFT_FIELD, CENTER_FIELD, RIGHT_FIELD
+    );
 
     public static void saveStats(Lineup lineup) {
         // several records of one player share the same stats object
@@ -81,12 +89,13 @@ public class StatsUtils {
     }
 
     public static void incIP(Lineup lineup) {
-        if (lineup != null) {
-            var fielders = lineup.getCurrentFielders();
-            if (fielders != null) {
-                for (PlayerRecord fielder : fielders) {
-                    fielder.getStats().inc(FIP);
-                }
+        if (lineup == null) {
+            return;
+        }
+        for (int i = 1; i <= Lineup.POSITION_PLAYERS; i++) {
+            var fielder = lineup.getCurrentBatter(i);
+            if (fielder != null && FIELDING_POSITIONS.contains(fielder.getPosition())) {
+                fielder.getStats().inc(FIP);
             }
         }
     }

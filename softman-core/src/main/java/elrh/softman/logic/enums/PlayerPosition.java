@@ -22,13 +22,18 @@ public enum PlayerPosition {
     PINCH_RUNNER("PR");
     
     private final String pos;
-    
-    @Override
-    public String toString() {
-        return pos;
-    }
 
-    public static List<PlayerPosition> getAvailablePositions(boolean includeDP, boolean includeInGame) {
+    // pre-built only once
+    // returned via getAvailablePositions
+    // index: includeDP * 2 + includeInGame
+    private static final List<List<PlayerPosition>> AVAILABLE = List.of(
+        buildAvailable(false, false),
+        buildAvailable(false, true),
+        buildAvailable(true, false),
+        buildAvailable(true, true)
+    );
+
+    private static List<PlayerPosition> buildAvailable(boolean includeDP, boolean includeInGame) {
         var ret = new ArrayList<PlayerPosition>();
         
         ret.addAll(List.of(
@@ -44,6 +49,15 @@ public enum PlayerPosition {
             ret.addAll(List.of(OFFENSIVE_ONLY, PINCH_HITTER, PINCH_RUNNER));
         }
 
-        return ret;
+        return List.copyOf(ret);
+    }
+    
+    @Override
+    public String toString() {
+        return pos;
+    }
+
+    public static List<PlayerPosition> getAvailablePositions(boolean includeDP, boolean includeInGame) {
+        return AVAILABLE.get((includeDP ? 2 : 0) + (includeInGame ? 1 : 0));
     }
 }
