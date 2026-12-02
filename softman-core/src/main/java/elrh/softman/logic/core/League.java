@@ -11,6 +11,7 @@ import java.time.LocalDate;
 import java.time.MonthDay;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -34,6 +35,8 @@ public class League {
     private ArrayList<Team> teams = new ArrayList<>();
 
     private final Map<UUID, Match> matches = new LinkedHashMap<>();
+
+    private final Map<LocalDate, List<Match>> matchesByDay = new HashMap<>();
 
     private final Map<UUID, Standing> standings = new LinkedHashMap<>();
 
@@ -110,6 +113,7 @@ public class League {
                         info.getMatchDay(),
                         info.getLeagueRound());
                     matches.put(match.getId(), match);
+                    indexMatchByDay(match);
                     AssociationManager.getInstance().addCurrentMatch(match);
                 }
                 shiftTeams();
@@ -124,7 +128,7 @@ public class League {
 
     public List<Match> getMatchesForDay(LocalDate currentDate) {
         if (currentDate != null) {
-            return matches.values().stream().filter(match -> match.getMatchInfo().getMatchDay().compareTo(currentDate) == 0).toList();
+            return List.copyOf(matchesByDay.getOrDefault(currentDate, Collections.emptyList()));
         } else {
             ErrorUtils.raise("Called 'getMatchesForDay' with parameter NULL");
             return null;
@@ -153,6 +157,7 @@ public class League {
     // used when reassembling a loaded world
     public void restoreMatch(Match match) {
         matches.put(match.getId(), match);
+        indexMatchByDay(match);
     }
 
     /**
@@ -178,6 +183,10 @@ public class League {
 
     private int getTotalRounds() {
         return (teams.size() - 1) * 4;
+    }
+
+    private void indexMatchByDay(Match match) {
+        matchesByDay.computeIfAbsent(match.getMatchInfo().getMatchDay(), day -> new ArrayList<>()).add(match);
     }
 
     private void shiftTeams() {

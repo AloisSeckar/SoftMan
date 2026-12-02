@@ -98,6 +98,9 @@ public class Player {
 
     public void decreaseFatigue() {
         PlayerAttributes attributes = playerInfo.getAttributes();
+        if (attributes.getFatigue() == 0) {
+            return;
+        }
         int baseRecovery = 10;
         int actualRecovery = baseRecovery + (attributes.getRecovery() / 10);
         attributes.setFatigue(Math.max(attributes.getFatigue() - actualRecovery, 0));

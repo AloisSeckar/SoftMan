@@ -67,8 +67,10 @@ public class SimulationService extends Service<Result> {
             var dailyMatches = new ArrayList<Match>();
             AssociationManager.getInstance().getDailyMatches().values().forEach(dailyMatches::addAll);
 
-            var taskPool = ForkJoinPool.commonPool();
-            var ret = taskPool.invoke(new RecursiveMatchSimulation(dailyMatches));
+            // use ForkJoinPool only if there is more than 1 match to play, otherwise it just adds overhead instead of helping
+            var ret = dailyMatches.size() <= 1
+                ? new RecursiveMatchSimulation(dailyMatches).compute()
+                : ForkJoinPool.commonPool().invoke(new RecursiveMatchSimulation(dailyMatches));
 
             var date = clock.getCurrentDate().format(FormatUtils.DF);
             if (ret) {
@@ -81,7 +83,7 @@ public class SimulationService extends Service<Result> {
             clock.adjustViewDay();
 
             // actions upon next day - players regenerate
-            AssociationManager.getInstance().getPlayers(true).forEach(Player::decreaseFatigue);
+            AssociationManager.getInstance().forEachActivePlayer(Player::decreaseFatigue);
 
             LOG.debug("NEW DAY. Today is " + clock.getCurrentDate().format(FormatUtils.DF));
 

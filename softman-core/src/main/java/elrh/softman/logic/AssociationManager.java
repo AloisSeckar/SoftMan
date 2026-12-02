@@ -11,6 +11,7 @@ import elrh.softman.logic.interfaces.ISimulationRunner;
 import elrh.softman.utils.*;
 import java.time.LocalDate;
 import java.util.*;
+import java.util.function.Consumer;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
@@ -169,6 +170,10 @@ public class AssociationManager {
         } else {
             return registeredPlayers.values().stream().toList();
         }
+    }
+
+    public void forEachActivePlayer(Consumer<Player> action) {
+        registeredPlayers.values().stream().filter(Player::isActive).forEach(action);
     }
 
     public Player getPlayerById(UUID playerId) {
