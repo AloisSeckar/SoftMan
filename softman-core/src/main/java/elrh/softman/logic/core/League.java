@@ -105,7 +105,7 @@ public class League {
                     info.setLeagueRound(i);
                     info.setStadium(teams.get(homeTeamIndex).getTeamInfo().getClubInfo().getStadium());
 
-                    var match = new Match(info, teams.get(homeTeamIndex).getDefaultLineup(), teams.get(awayTeamIndex).getDefaultLineup());
+                    var match = new Match(info, Lineup.copyOf(teams.get(homeTeamIndex).getDefaultLineup()), Lineup.copyOf(teams.get(awayTeamIndex).getDefaultLineup()));
                     LOG.debug("Match: {} - {} @ {}; {} (rnd {})",
                         info.getMatchNumber(),
                         match.getAwayLineup().getLineupInfo().getTeamName(),

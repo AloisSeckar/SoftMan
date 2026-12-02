@@ -247,17 +247,20 @@ public class Lineup {
         return Utils.listNotEmpty(positionPlayers.get(POSITION_PLAYERS - 1));
     }
 
-    public void setUp(UUID matchId, String matchStr, int seasonYear, LeagueInfo league) {
-        var teamId = lineupInfo.getTeamId();
-        var team = AssociationManager.getInstance().getTeamById(teamId);
-        var lineup = team.getDefaultLineup();
+    // match-owned copy of a team's lineup; the copy never shares records with the source
+    public static Lineup copyOf(Lineup source) {
+        var info = source.lineupInfo;
+        var copy = new Lineup(info.getTeamId(), info.getTeamName(), info.getTeamShortName(), info.getTeamLogo());
+        copy.copyRecordsFrom(source);
+        return copy;
+    }
 
-        var defaultSpots = lineup.getPositionPlayers();
-        System.arraycopy(lineup.getSubstitutes(), 0, substitutes, 0, SUBSTITUTES);
+    public void setUp(UUID matchId, String matchStr, int seasonYear, LeagueInfo league) {
+        var team = AssociationManager.getInstance().getTeamById(lineupInfo.getTeamId());
+        copyRecordsFrom(team.getDefaultLineup());
 
         for (int i = 0; i < POSITION_PLAYERS; i++) {
-            var lineupSpot = defaultSpots.get(i);
-            var freshSpot = new ArrayList<PlayerRecord>();
+            var lineupSpot = positionPlayers.get(i);
             if (Utils.listNotEmpty(lineupSpot)) {
                 var first = lineupSpot.getFirst();
                 var stats = new PlayerStats();
@@ -266,9 +269,7 @@ public class Lineup {
                 stats.initContext(seasonYear, league.getLeagueId(), league.getLeagueName(), league.getLevel(), league.getTier(),
                     lineupInfo.getTeamId(), lineupInfo.getTeamName());
                 first.setStats(stats);
-                freshSpot.add(first);
             }
-            positionPlayers.set(i, freshSpot);
         }
         for (int i = 0; i < SUBSTITUTES; i++) {
             var substitute = substitutes[i];
@@ -277,6 +278,32 @@ public class Lineup {
             }
         }
         defenseUnchecked = true;
+    }
+
+    // new records are built before reset, so the source may be this lineup itself (old saves)
+    private void copyRecordsFrom(Lineup source) {
+        var starters = new PlayerRecord[POSITION_PLAYERS];
+        for (int i = 0; i < POSITION_PLAYERS; i++) {
+            var spot = source.positionPlayers.get(i);
+            if (Utils.listNotEmpty(spot)) {
+                var first = spot.getFirst();
+                starters[i] = new PlayerRecord(first.getPlayer(), first.getPosition());
+            }
+        }
+        var bench = new PlayerRecord[SUBSTITUTES];
+        for (int i = 0; i < SUBSTITUTES; i++) {
+            var substitute = source.substitutes[i];
+            if (substitute != null) {
+                bench[i] = new PlayerRecord(substitute.getPlayer(), substitute.getPosition());
+            }
+        }
+        reset();
+        for (int i = 0; i < POSITION_PLAYERS; i++) {
+            if (starters[i] != null) {
+                positionPlayers.get(i).add(starters[i]);
+            }
+        }
+        System.arraycopy(bench, 0, substitutes, 0, SUBSTITUTES);
     }
 
     private List<PlayerRecord> getSpot(int batOrder) {

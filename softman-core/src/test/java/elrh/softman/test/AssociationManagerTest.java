@@ -250,6 +250,25 @@ public class AssociationManagerTest {
     }
 
     @Test
+    @DisplayName("matchStatsDoNotTouchDefaultLineupTest")
+    void matchStatsDoNotTouchDefaultLineupTest() {
+        initMatches();
+        var scheduled = manager.getLeagues(Constants.START_YEAR).get(0).getMatchesForRound(1).get(0);
+        var defaultLineup = manager.getTeamById(scheduled.getAwayLineup().getLineupInfo().getTeamId()).getDefaultLineup();
+        var info = new MatchInfo();
+        info.setLeagueId(scheduled.getMatchInfo().getLeagueId());
+        info.setMatchDay(scheduled.getMatchInfo().getMatchDay());
+        var match = new Match(info, scheduled.getAwayLineup(), scheduled.getHomeLineup());
+        new MatchSimulator(match).simulateMatch();
+
+        var matchStarter = match.getAwayLineup().getPositionPlayers().get(0).getFirst();
+        var defaultStarter = defaultLineup.getPositionPlayers().get(0).getFirst();
+        assertNotSame(defaultStarter, matchStarter, "match should hold its own player record");
+        assertEquals(match.getId(), matchStarter.getStats().getMatchId(), "match stats should be on the match lineup");
+        assertNotEquals(match.getId(), defaultStarter.getStats().getMatchId(), "default lineup must not receive match stats");
+    }
+
+    @Test
     @DisplayName("populateAssociationCreatesFreshClubsOnResetTest")
     void populateAssociationCreatesFreshClubsOnResetTest() {
         AssociationFactory.populateAssociation();

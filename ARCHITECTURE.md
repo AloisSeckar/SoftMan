@@ -138,7 +138,7 @@ All entities are identified by `UUID`.
 - **Team** → 20 generated **PlayerInfo**s + a `defaultLineup`; belongs to a `LeagueInfo`.
 - **Player** → `PlayerInfo` (name, gender, birth year, jersey #, portrait) + `PlayerAttributes` + per-match `PlayerStats` lines; season, league and career totals are derived from them.
 - **League** → teams, matches, `Standing` map (keyed by team UUID); knows `leagueAbove` / `leagueBelow` for promotion/relegation.
-- **Match** → `MatchInfo` + away/home `Lineup` + `BoxScore` + `MatchPlayByPlay` list.
+- **Match** → `MatchInfo` + away/home `Lineup` (match-owned copies of the teams' default lineups, refreshed from them at `setUp`) + `BoxScore` + `MatchPlayByPlay` list.
 - **Lineup** → 10 batting spots (`ArrayList<PlayerRecord>` per spot to model substitutions) + 8 substitutes; supports DP.
 
 ### Player attributes (16, all `1..100`, randomly rolled)
