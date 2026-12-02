@@ -62,6 +62,14 @@ public class Match {
         return matchInfo.getMatchId();
     }
 
+    @Override
+    public String toString() {
+        return "Match{" + getId()
+                + " - " + awayLineup.getLineupInfo().getTeamName()
+                + " @ " + homeLineup.getLineupInfo().getTeamName()
+                + " (" + matchInfo.getMatchDay() + ")}";
+    }
+
     public String getPlayByPlayText() {
         var text = new StringBuilder();
         playByPlay.forEach(pbp -> text.append(pbp.getPlay()));
