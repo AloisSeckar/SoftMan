@@ -83,7 +83,7 @@ public class Club {
             var newTeam = TeamFactory.getTeam(level, name, this);
             teams.put(newTeam.getId(), newTeam);
 
-            LOG.info("New team " + newTeam.getId() + "('" + name + "') was formed");
+            LOG.debug("New team " + newTeam.getId() + "('" + name + "') was formed");
             return new Result(true, String.valueOf(newTeam.getId()));
         } catch (Exception ex) {
             return ErrorUtils.handleException("Club.formTeam", ex);

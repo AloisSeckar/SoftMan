@@ -109,7 +109,7 @@ public class AssociationManager {
             LeagueInfo leagueInfo = new LeagueInfo(name, level, year, tier, matchNumber);
             League newLeague = new League(leagueInfo);
             managedLeagues.put(newLeague.getLeagueInfo().getLeagueId(), newLeague);
-            LOG.info("New league {} created", newLeague);
+            LOG.debug("New league {} created", newLeague);
             return Constants.RESULT_OK;
         } catch (Exception ex) {
             return ErrorUtils.handleException("AssociationManager.createNewLeague", ex);
@@ -156,7 +156,7 @@ public class AssociationManager {
                 club.getClubInfo().setRegistered(year);
                 registeredClubs.put(clubId, club);
             }
-            LOG.info("Club {} was registered for {} season", clubId, year);
+            LOG.debug("Club {} was registered for {} season", clubId, year);
             return Constants.RESULT_OK;
         } catch (Exception ex) {
             return ErrorUtils.handleException("AssociationManager.registerClub", ex);
@@ -186,7 +186,7 @@ public class AssociationManager {
                 player.getPlayerInfo().setRegistered(year);
                 registeredPlayers.put(playerId, player);
             }
-            LOG.info("player {} was registered for {} season", playerId, year);
+            LOG.debug("player {} was registered for {} season", playerId, year);
             return Constants.RESULT_OK;
         } catch (Exception ex) {
             return ErrorUtils.handleException("AssociationManager.registerPlayer", ex);

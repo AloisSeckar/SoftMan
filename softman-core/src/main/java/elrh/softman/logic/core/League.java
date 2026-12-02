@@ -64,7 +64,7 @@ public class League {
             teams.add(team);
             standings.put(team.getId(), new Standing(getId(), team.getId(), team.getName()));
             team.getTeamInfo().setLeagueInfo(this.leagueInfo);
-            LOG.info("Team {} registered", team.getId());
+            LOG.debug("Team {} registered", team.getId());
             return Constants.RESULT_OK;
         } catch (Exception ex) {
             return ErrorUtils.handleException("League.registerTeam", ex);
@@ -103,7 +103,7 @@ public class League {
                     info.setStadium(teams.get(homeTeamIndex).getTeamInfo().getClubInfo().getStadium());
 
                     var match = new Match(info, teams.get(homeTeamIndex).getDefaultLineup(), teams.get(awayTeamIndex).getDefaultLineup());
-                    LOG.info("Match: {} - {} @ {}; {} (rnd {})",
+                    LOG.debug("Match: {} - {} @ {}; {} (rnd {})",
                         info.getMatchNumber(),
                         match.getAwayLineup().getLineupInfo().getTeamName(),
                         match.getHomeLineup().getLineupInfo().getTeamName(),
@@ -115,7 +115,7 @@ public class League {
                 shiftTeams();
                 roundDate = roundDate.plusDays(7);
             }
-            LOG.info("League matches scheduled");
+            LOG.debug("League matches scheduled");
             return Constants.RESULT_OK;
         } catch (Exception ex) {
             return ErrorUtils.handleException("League.scheduleMatches", ex);
@@ -143,7 +143,7 @@ public class League {
     public Result saveMatch(Match match) {
         try {
             includeMatchIntoStandings(match);
-            LOG.info("Match {} included into league standings", match);
+            LOG.debug("Match {} included into league standings", match);
             return Constants.RESULT_OK;
         } catch (Exception ex) {
             return ErrorUtils.handleException("League.saveMatch", ex);

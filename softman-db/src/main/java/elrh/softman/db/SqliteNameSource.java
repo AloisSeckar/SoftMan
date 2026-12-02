@@ -48,7 +48,7 @@ public class SqliteNameSource implements INameSource, AutoCloseable {
         try {
             newConnection = DriverManager.getConnection(SOURCES_DB);
             if (newConnection.isValid(5)) {
-                LOG.info("DB connection to 'SOURCES' successful");
+                LOG.debug("DB connection to 'SOURCES' successful");
             } else {
                 LOG.warn("DB connection to 'SOURCES' failed");
             }

@@ -72,7 +72,7 @@ public class SimulationService extends Service<Result> {
 
             var date = clock.getCurrentDate().format(FormatUtils.DF);
             if (ret) {
-                LOG.info(date + " - DAILY MATCHES successfully simulated");
+                LOG.debug(date + " - DAILY MATCHES successfully simulated");
             } else {
                 LOG.warn(date + " - Not all matches were properly simulated");
             }
@@ -83,7 +83,7 @@ public class SimulationService extends Service<Result> {
             // actions upon next day - players regenerate
             AssociationManager.getInstance().getPlayers(true).forEach(Player::decreaseFatigue);
 
-            LOG.info("NEW DAY. Today is " + clock.getCurrentDate().format(FormatUtils.DF));
+            LOG.debug("NEW DAY. Today is " + clock.getCurrentDate().format(FormatUtils.DF));
 
             // advance to next year, regardless of which year it currently is
             if (MonthDay.from(clock.getCurrentDate()).equals(MonthDay.of(1, 1))) {
