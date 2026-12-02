@@ -27,6 +27,9 @@ public class Lineup {
     @Getter
     private final PlayerRecord[] substitutes = new PlayerRecord[SUBSTITUTES];
 
+    // set by every lineup change, cleared once the defense has been checked
+    private boolean defenseUnchecked = true;
+
     public Lineup(UUID teamId, String teamName, String teamShortName, String teamLogo) {
         this.lineupInfo = new LineupInfo(teamId, teamName, teamShortName, teamLogo);
         reset();
@@ -38,12 +41,21 @@ public class Lineup {
         reset();
     }
 
+    public boolean isDefenseUnchecked() {
+        return defenseUnchecked;
+    }
+
+    public void markDefenseChecked() {
+        defenseUnchecked = false;
+    }
+
     public void reset() {
         positionPlayers.clear();
         for (int i = 0; i < POSITION_PLAYERS; i++) {
             positionPlayers.add(new ArrayList<>());
         }
         Arrays.fill(substitutes, null);
+        defenseUnchecked = true;
     }
 
     public Result initPositionPlayer(int batOrder, PlayerRecord player) {
@@ -71,6 +83,7 @@ public class Lineup {
             var records = positionPlayers.get(batOrder - 1);
             if (Utils.listNotEmpty(records)) {
                 records.add(player);
+                defenseUnchecked = true;
                 return Constants.RESULT_OK;
             } else {
                 return new Result(false, String.format("Batting order %d not initialized", batOrder));
@@ -120,6 +133,7 @@ public class Lineup {
             return new Result(false, String.format("Position %s is not allowed at batting order %d", position, batOrder));
         }
         appendRecord(spot, player, position);
+        defenseUnchecked = true;
         return Constants.RESULT_OK;
     }
 
@@ -136,6 +150,7 @@ public class Lineup {
             return new Result(false, String.format("%s already plays %s", current, position));
         }
         appendRecord(spot, current.getPlayer(), position);
+        defenseUnchecked = true;
         return Constants.RESULT_OK;
     }
 
@@ -261,6 +276,7 @@ public class Lineup {
                 substitute.setStats(new PlayerStats());
             }
         }
+        defenseUnchecked = true;
     }
 
     private List<PlayerRecord> getSpot(int batOrder) {

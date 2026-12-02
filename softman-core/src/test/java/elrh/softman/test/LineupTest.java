@@ -207,4 +207,21 @@ public class LineupTest {
         assertEquals(PlayerPosition.PITCHER, lineup.getPositionPlayers().get(0).get(0).getPosition(), "starter record stays untouched");
     }
 
+    @Test
+    @DisplayName("defenseUncheckedFlagTest")
+    void defenseUncheckedFlagTest() {
+        fillDefense();
+        lineup.initSubstitute(1, playerRecord1);
+        assertTrue(lineup.isDefenseUnchecked(), "new lineup should need a check");
+        lineup.markDefenseChecked();
+        assertFalse(lineup.isDefenseUnchecked(), "marked lineup should not need a check");
+
+        lineup.replacePlayer(1, player1, PlayerPosition.PINCH_HITTER);
+        assertTrue(lineup.isDefenseUnchecked(), "substitution should flag the defense");
+        lineup.markDefenseChecked();
+
+        lineup.changePosition(2, PlayerPosition.PITCHER);
+        assertTrue(lineup.isDefenseUnchecked(), "position change should flag the defense");
+    }
+
 }

@@ -672,11 +672,16 @@ public class MatchSimulator {
         }
     }
 
+    // runs only when the fielding lineup was changed since its last check (substitution, position change or new half-inning)
     private void ensureDefense() {
+        if (!fieldingLineup.isDefenseUnchecked()) {
+            return;
+        }
         if (!fieldingLineup.checkDefense().ok()) {
             fieldingLineup.settleDefense().forEach(record ->
                 appendText(String.format("DEFENSIVE CHANGE: %s MOVES TO %s\n", record, record.getPosition())));
         }
+        fieldingLineup.markDefenseChecked();
     }
 
 }
