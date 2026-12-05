@@ -22,6 +22,7 @@ import elrh.softman.logic.enums.PlayerPosition;
 import elrh.softman.utils.ErrorUtils;
 import java.util.ArrayList;
 import java.util.List;
+import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
@@ -180,6 +181,10 @@ public class MatchTab extends BorderPane {
 
     private void refreshMatch() {
         matchOverview.setText(match.getPlayByPlayText());
+
+        // ensure text area scrolls down to appended text
+        matchOverview.positionCaret(matchOverview.getLength());
+        Platform.runLater(() -> matchOverview.setScrollTop(Double.MAX_VALUE));
 
         boxScore.loadBoxScore(match);
 
