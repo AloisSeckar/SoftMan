@@ -1,6 +1,7 @@
 package elrh.softman.gui.tile;
 
 import atlantafx.base.theme.Styles;
+import elrh.softman.Softman;
 import elrh.softman.gui.frame.ContentFrame;
 import elrh.softman.gui.frame.ContentFrame.Screen;
 import elrh.softman.gui.kit.Icons;
@@ -11,7 +12,6 @@ import elrh.softman.gui.kit.Tokens;
 import elrh.softman.gui.tab.ClubTab;
 import elrh.softman.gui.tab.MatchTab;
 import elrh.softman.gui.utils.GUIUtils;
-import elrh.softman.logic.AssociationManager;
 import elrh.softman.logic.MatchSimulator;
 import elrh.softman.logic.core.Match;
 import elrh.softman.logic.core.stats.BoxScore;
@@ -76,11 +76,12 @@ public class ScheduleRowTile extends HBox {
 
     public void refreshMatch() {
         if (match != null) {
-            boolean todayMatch = AssociationManager.getInstance().isTodayMatch(match);
+            var world = Softman.getWorld();
+            boolean todayMatch = world.isTodayMatch(match);
             simButton.setDisable(!todayMatch);
             playButton.setDisable(!todayMatch);
 
-            sim = new MatchSimulator(match);
+            sim = new MatchSimulator(world, match);
 
             var awayInfo = match.getAwayLineup().getLineupInfo();
             awayImage.setImage(GUIUtils.getImageOrDefault(awayInfo.getTeamLogo()));

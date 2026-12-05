@@ -35,6 +35,7 @@ public class MatchSimulator {
 
     private boolean autoSimulation = false;
 
+    private final World world;
     private final Match match;
 
     private final BoxScore boxScore;
@@ -63,7 +64,8 @@ public class MatchSimulator {
     private PlayerRecord base2;
     private PlayerRecord base3;
 
-    public MatchSimulator(Match match) {
+    public MatchSimulator(World world, Match match) {
+        this.world = world;
         this.match = match;
         awayLineup = match.getAwayLineup();
         homeLineup = match.getHomeLineup();
@@ -214,9 +216,11 @@ public class MatchSimulator {
             homeLineup.getLineupInfo().getTeamShortName());
 
         var seasonYear = match.getMatchInfo().getMatchDay().getYear();
-        var leagueInfo = AssociationManager.getInstance().getLeagueById(match.getMatchInfo().getLeagueId()).getLeagueInfo();
-        awayLineup.setUp(matchId, matchStr, seasonYear, leagueInfo);
-        homeLineup.setUp(matchId, matchStr, seasonYear, leagueInfo);
+        var leagueInfo = world.getLeagueById(match.getMatchInfo().getLeagueId()).getLeagueInfo();
+        var awayDefault = world.getTeamById(awayLineup.getLineupInfo().getTeamId()).getDefaultLineup();
+        var homeDefault = world.getTeamById(homeLineup.getLineupInfo().getTeamId()).getDefaultLineup();
+        awayLineup.setUp(matchId, matchStr, seasonYear, leagueInfo, awayDefault);
+        homeLineup.setUp(matchId, matchStr, seasonYear, leagueInfo, homeDefault);
 
         match.getMatchInfo().setStatus(ACTIVE);
 
@@ -295,11 +299,11 @@ public class MatchSimulator {
         appendText("\n\nGAME OVER\n\n");
         match.getMatchInfo().setStatus(FINISHED);
 
-        StatsUtils.saveStats(awayLineup);
-        StatsUtils.saveStats(homeLineup);
+        StatsUtils.saveStats(world, awayLineup);
+        StatsUtils.saveStats(world, homeLineup);
 
         var leagueId = match.getMatchInfo().getLeagueId();
-        var league = AssociationManager.getInstance().getLeagueById(leagueId);
+        var league = world.getLeagueById(leagueId);
         if (league != null) {
             league.saveMatch(match);
         } else {

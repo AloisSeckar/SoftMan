@@ -2,13 +2,13 @@ package elrh.softman.gui.tile;
 
 import atlantafx.base.controls.Card;
 import atlantafx.base.theme.Styles;
+import elrh.softman.Softman;
 import elrh.softman.gui.kit.Icons;
 import elrh.softman.gui.kit.Images;
 import elrh.softman.gui.kit.Layouts;
 import elrh.softman.gui.kit.Layouts.Space;
 import elrh.softman.gui.kit.Tokens;
 import elrh.softman.gui.utils.GUIUtils;
-import elrh.softman.logic.AssociationManager;
 import elrh.softman.logic.core.Club;
 import javafx.scene.control.Label;
 import javafx.scene.image.ImageView;
@@ -57,8 +57,9 @@ public class ClubInfoTile extends Card {
             stadiumValue.setText(info.getStadium());
             moneyValue.setText(String.format("$ %,d", info.getMoney()));
             teamsValue.setText(String.valueOf(club.getTeams().size()));
-            statusValue.setText(club.isActive() ? "Active" : "Inactive");
-            setOwner(AssociationManager.getInstance().getUser().getActiveClub() == club);
+            var world = Softman.getWorld();
+            statusValue.setText(club.isActive(world.getClock().getYear()) ? "Active" : "Inactive");
+            setOwner(world.getUser().getActiveClub() == club);
             logoView.setImage(GUIUtils.getImageOrDefault(info.getLogo()));
             GUIUtils.setBackgroundColor(colorStripe, club.getColor());
         } else {

@@ -1,8 +1,8 @@
 package elrh.softman.db;
 
 import com.j256.ormlite.dao.Dao;
-import elrh.softman.logic.AssociationManager;
 import elrh.softman.logic.Result;
+import elrh.softman.logic.World;
 import elrh.softman.logic.core.*;
 import elrh.softman.logic.core.data.*;
 import elrh.softman.logic.interfaces.IGameRepository;
@@ -26,7 +26,7 @@ public class SqliteGameRepository implements IGameRepository {
     }
 
     @Override
-    public Result save(String gameId, AssociationManager world) {
+    public Result save(String gameId, World world) {
         try (var db = GameDatabase.open(gameId, true)) {
             inTransaction(db, () -> {
                 writeWorld(db, gameId, world);
@@ -40,7 +40,7 @@ public class SqliteGameRepository implements IGameRepository {
     }
 
     @Override
-    public Result load(String gameId, AssociationManager world) {
+    public Result load(String gameId, World world) {
         try (var db = GameDatabase.open(gameId, false)) {
             var meta = first(db.gameMetas.queryForAll());
             if (meta == null) {
@@ -63,7 +63,7 @@ public class SqliteGameRepository implements IGameRepository {
     ////////////////////////////////////////////////////////////////////////////
     // save
 
-    private void writeWorld(GameDatabase db, String gameId, AssociationManager world) throws Exception {
+    private void writeWorld(GameDatabase db, String gameId, World world) throws Exception {
         var attributes = new LinkedHashMap<UUID, PlayerAttributes>();
         var playerInfos = new LinkedHashMap<UUID, PlayerInfo>();
         var stats = new LinkedHashMap<UUID, PlayerStats>();
@@ -139,7 +139,7 @@ public class SqliteGameRepository implements IGameRepository {
         });
     }
 
-    private List<TeamPlayerRow> teamPlayerRows(AssociationManager world) {
+    private List<TeamPlayerRow> teamPlayerRows(World world) {
         var rows = new ArrayList<TeamPlayerRow>();
         for (var team : world.getAllTeams()) {
             var players = team.getPlayers();
@@ -157,7 +157,7 @@ public class SqliteGameRepository implements IGameRepository {
         return rows;
     }
 
-    private List<BoxScoreRow> boxScoreRows(AssociationManager world) {
+    private List<BoxScoreRow> boxScoreRows(World world) {
         var rows = new ArrayList<BoxScoreRow>();
         for (var match : world.getAllMatches()) {
             var box = match.getBoxScore();
@@ -180,7 +180,7 @@ public class SqliteGameRepository implements IGameRepository {
     ////////////////////////////////////////////////////////////////////////////
     // load
 
-    private void readWorld(GameDatabase db, GameMeta meta, AssociationManager world) throws Exception {
+    private void readWorld(GameDatabase db, GameMeta meta, World world) throws Exception {
         var attributes = byId(db.playerAttributes.queryForAll());
         var playerInfos = byId(db.playerInfos.queryForAll());
         var stats = byId(db.playerStats.queryForAll());

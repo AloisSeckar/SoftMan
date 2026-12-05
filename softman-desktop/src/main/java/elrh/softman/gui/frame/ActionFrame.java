@@ -1,12 +1,12 @@
 package elrh.softman.gui.frame;
 
 import atlantafx.base.theme.Styles;
+import elrh.softman.Softman;
 import elrh.softman.gui.kit.Icons;
 import elrh.softman.gui.kit.Layouts;
 import elrh.softman.gui.kit.Layouts.Space;
 import elrh.softman.gui.kit.Tokens;
 import elrh.softman.gui.utils.FormatUtils;
-import elrh.softman.logic.AssociationManager;
 import java.time.LocalDate;
 import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
@@ -47,7 +47,7 @@ public class ActionFrame extends HBox {
 
         var nextDayButton = new Button("Next day", Icons.of(Feather.CHEVRONS_RIGHT));
         nextDayButton.getStyleClass().add(Styles.ACCENT);
-        nextDayButton.setOnAction(e -> AssociationManager.getInstance().nextDay());
+        nextDayButton.setOnAction(e -> Softman.getWorld().nextDay());
 
         getChildren().addAll(Icons.of(Feather.CALENDAR), dateCaption, dateValueLabel,
             Layouts.spacer(), simUntilPicker, simUntilButton, nextDayButton);
@@ -67,7 +67,7 @@ public class ActionFrame extends HBox {
         var alert = new Alert(Alert.AlertType.CONFIRMATION, "Simulate until selected date?", ButtonType.YES, ButtonType.NO, ButtonType.CANCEL);
         alert.showAndWait();
         if (alert.getResult() == ButtonType.YES) {
-            AssociationManager.getInstance().simulateUntil(simUntilPicker.getValue());
+            Softman.getWorld().simulateUntil(simUntilPicker.getValue());
         }
     }
 }

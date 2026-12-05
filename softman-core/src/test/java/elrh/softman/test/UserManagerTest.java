@@ -1,6 +1,6 @@
 package elrh.softman.test;
 
-import elrh.softman.logic.AssociationManager;
+import elrh.softman.logic.World;
 import elrh.softman.logic.enums.PlayerLevel;
 import elrh.softman.logic.managers.UserManager;
 import elrh.softman.test.utils.TestUtils;
@@ -10,11 +10,13 @@ import static org.junit.jupiter.api.Assertions.*;
 
 public class UserManagerTest {
 
+    private World world;
     private UserManager user;
 
     @BeforeEach
     void setUp() {
-        user = new UserManager();
+        world = new World();
+        user = world.getUser();
     }
 
     @Test
@@ -23,7 +25,7 @@ public class UserManagerTest {
         assertFalse(user.userManagesTeam(java.util.UUID.randomUUID()), "unknown team shouldn't be managed by the user");
 
         var club = TestUtils.getTestClub();
-        club.formTeam(PlayerLevel.MSEN);
+        club.formTeam(PlayerLevel.MSEN, world);
 
         var teamId = club.getTeams().get(0).getId();
 
@@ -36,15 +38,13 @@ public class UserManagerTest {
     @Test
     @DisplayName("resetClearsFocusAndLeagueTest")
     void resetClearsFocusAndLeagueTest() {
-        var manager = AssociationManager.getInstance();
-        manager.reset();
-        manager.createNewLeague(TestUtils.ELEMENT_NAME, PlayerLevel.MSEN, 1);
-        var league = manager.getLeagues(Constants.START_YEAR).getFirst();
+        world.createNewLeague(TestUtils.ELEMENT_NAME, PlayerLevel.MSEN, 1);
+        var league = world.getLeagues(Constants.START_YEAR).getFirst();
 
         var club = TestUtils.getTestClub();
-        club.formTeam(PlayerLevel.MSEN);
+        club.formTeam(PlayerLevel.MSEN, world);
         var team = club.getTeams().getFirst();
-        manager.registerTeamIntoLeague(league.getId(), team);
+        world.registerTeamIntoLeague(league.getId(), team);
 
         user.setActiveClub(club);
         user.setFocusedClub(club);

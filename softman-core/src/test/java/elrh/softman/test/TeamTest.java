@@ -1,6 +1,5 @@
 package elrh.softman.test;
 
-import elrh.softman.logic.AssociationManager;
 import elrh.softman.logic.core.*;
 import elrh.softman.logic.enums.PlayerGender;
 import elrh.softman.logic.enums.PlayerLevel;
@@ -15,12 +14,6 @@ public class TeamTest {
     private static final int AGE_30 = Constants.START_YEAR - 30;
     private static final int AGE_10 = Constants.START_YEAR - 10;
 
-    @BeforeEach
-    void setUp() {
-        AssociationManager.getInstance().reset();
-    }
-
-
     @Test
     @DisplayName("addingPlayersTest")
     void addingPlayersTest() {
@@ -30,45 +23,45 @@ public class TeamTest {
         var teamFSEN = new Team(PlayerLevel.FSEN, ELEMENT_NAME, club);
         var teamFU12 = new Team(PlayerLevel.FU12, ELEMENT_NAME, club);
 
-        var playerMSEN = PlayerFactory.getRandomPlayer(PlayerGender.M, AGE_30, 1).getPlayerInfo();
-        var playerMJUN = PlayerFactory.getRandomPlayer(PlayerGender.M, AGE_10, 2).getPlayerInfo();
-        var playerFSEN = PlayerFactory.getRandomPlayer(PlayerGender.F, AGE_30, 3).getPlayerInfo();
-        var playerFJUN = PlayerFactory.getRandomPlayer(PlayerGender.F, AGE_10, 4).getPlayerInfo();
+        var playerMSEN = PlayerFactory.getRandomPlayer(PlayerGender.M, AGE_30, 1, Constants.START_YEAR).getPlayerInfo();
+        var playerMJUN = PlayerFactory.getRandomPlayer(PlayerGender.M, AGE_10, 2, Constants.START_YEAR).getPlayerInfo();
+        var playerFSEN = PlayerFactory.getRandomPlayer(PlayerGender.F, AGE_30, 3, Constants.START_YEAR).getPlayerInfo();
+        var playerFJUN = PlayerFactory.getRandomPlayer(PlayerGender.F, AGE_10, 4, Constants.START_YEAR).getPlayerInfo();
 
-        var result = teamMSEN.addPlayer(playerMSEN);
+        var result = teamMSEN.addPlayer(playerMSEN, Constants.START_YEAR);
         assertTrue(result.ok(), "Senior M player should be added into senior M team");
-        result = teamMSEN.addPlayer(playerMJUN);
+        result = teamMSEN.addPlayer(playerMJUN, Constants.START_YEAR);
         assertFalse(result.ok(), "Junior M player shouldn't be added into senior M team");
-        result = teamMSEN.addPlayer(playerFSEN);
+        result = teamMSEN.addPlayer(playerFSEN, Constants.START_YEAR);
         assertFalse(result.ok(), "Senior F player shouldn't be added into senior M team");
-        result = teamMSEN.addPlayer(playerFJUN);
+        result = teamMSEN.addPlayer(playerFJUN, Constants.START_YEAR);
         assertFalse(result.ok(), "Junior F player shouldn't be added into senior M team");
 
-        result = teamMU12.addPlayer(playerMSEN);
+        result = teamMU12.addPlayer(playerMSEN, Constants.START_YEAR);
         assertFalse(result.ok(), "Senior M player shouldn't be added into junior M team");
-        result = teamMU12.addPlayer(playerMJUN);
+        result = teamMU12.addPlayer(playerMJUN, Constants.START_YEAR);
         assertTrue(result.ok(), "Junior M player should be added into junior M team");
-        result = teamMU12.addPlayer(playerFSEN);
+        result = teamMU12.addPlayer(playerFSEN, Constants.START_YEAR);
         assertFalse(result.ok(), "Senior F player shouldn't be added into junior M team");
-        result = teamMU12.addPlayer(playerFJUN);
+        result = teamMU12.addPlayer(playerFJUN, Constants.START_YEAR);
         assertFalse(result.ok(), "Junior F player shouldn't be added into junior M team");
 
-        result = teamFSEN.addPlayer(playerMSEN);
+        result = teamFSEN.addPlayer(playerMSEN, Constants.START_YEAR);
         assertFalse(result.ok(), "Senior M player shouldn't be added into senior F team");
-        result = teamFSEN.addPlayer(playerMJUN);
+        result = teamFSEN.addPlayer(playerMJUN, Constants.START_YEAR);
         assertFalse(result.ok(), "Junior M player shouldn't be added into senior F team");
-        result = teamFSEN.addPlayer(playerFSEN);
+        result = teamFSEN.addPlayer(playerFSEN, Constants.START_YEAR);
         assertTrue(result.ok(), "Senior F player should be added into senior F team");
-        result = teamFSEN.addPlayer(playerFJUN);
+        result = teamFSEN.addPlayer(playerFJUN, Constants.START_YEAR);
         assertFalse(result.ok(), "Junior F player shouldn't be added into senior F team");
 
-        result = teamFU12.addPlayer(playerMSEN);
+        result = teamFU12.addPlayer(playerMSEN, Constants.START_YEAR);
         assertFalse(result.ok(), "Senior M player shouldn't be added into junior F team");
-        result = teamFU12.addPlayer(playerMJUN);
+        result = teamFU12.addPlayer(playerMJUN, Constants.START_YEAR);
         assertFalse(result.ok(), "Junior M player shouldn't be added into junior F team");
-        result = teamFU12.addPlayer(playerFSEN);
+        result = teamFU12.addPlayer(playerFSEN, Constants.START_YEAR);
         assertFalse(result.ok(), "Senior F player shouldn't be added into junior F team");
-        result = teamFU12.addPlayer(playerFJUN);
+        result = teamFU12.addPlayer(playerFJUN, Constants.START_YEAR);
         assertTrue(result.ok(), "Junior F player should be added into junior F team");
     }
 

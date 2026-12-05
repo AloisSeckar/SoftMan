@@ -17,15 +17,12 @@ import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
-public class AssociationManager {
-
-    @Getter @Setter
-    private boolean testMode = false;
+public class World {
 
     @Getter
     private final ClockManager clock = new ClockManager();
     @Getter
-    private final UserManager user = new UserManager();
+    private final UserManager user = new UserManager(this);
 
     // LinkedHashMap: UUID keys have no natural order, insertion order must be kept stable
     private final Map<UUID, League> managedLeagues = new LinkedHashMap<>();
@@ -43,16 +40,7 @@ public class AssociationManager {
     @Setter
     private IGameRepository gameRepository;
 
-    private static AssociationManager INSTANCE;
-
-    private AssociationManager() {
-    }
-
-    public static AssociationManager getInstance() {
-        if (INSTANCE == null) {
-            INSTANCE = new AssociationManager();
-        }
-        return INSTANCE;
+    public World() {
     }
 
     public void reset() {
@@ -113,7 +101,7 @@ public class AssociationManager {
             LOG.debug("New league {} created", newLeague);
             return Constants.RESULT_OK;
         } catch (Exception ex) {
-            return ErrorUtils.handleException("AssociationManager.createNewLeague", ex);
+            return ErrorUtils.handleException("World.createNewLeague", ex);
         }
     }
 
@@ -130,13 +118,14 @@ public class AssociationManager {
                 return new Result(false, String.format("League %s not found", leagueId));
             }
         } catch (Exception ex) {
-            return ErrorUtils.handleException("AssociationManager.registerTeamIntoLeague", ex);
+            return ErrorUtils.handleException("World.registerTeamIntoLeague", ex);
         }
     }
 
     public List<Club> getClubs(boolean active) {
         if (active) {
-            return registeredClubs.values().stream().filter(Club::isActive).toList();
+            int year = clock.getYear();
+            return registeredClubs.values().stream().filter(club -> club.isActive(year)).toList();
         } else {
             return registeredClubs.values().stream().toList();
         }
@@ -160,20 +149,22 @@ public class AssociationManager {
             LOG.debug("Club {} was registered for {} season", clubId, year);
             return Constants.RESULT_OK;
         } catch (Exception ex) {
-            return ErrorUtils.handleException("AssociationManager.registerClub", ex);
+            return ErrorUtils.handleException("World.registerClub", ex);
         }
     }
 
     public List<Player> getPlayers(boolean active) {
         if (active) {
-            return registeredPlayers.values().stream().filter(Player::isActive).toList();
+            int year = clock.getYear();
+            return registeredPlayers.values().stream().filter(player -> player.isActive(year)).toList();
         } else {
             return registeredPlayers.values().stream().toList();
         }
     }
 
     public void forEachActivePlayer(Consumer<Player> action) {
-        registeredPlayers.values().stream().filter(Player::isActive).forEach(action);
+        int year = clock.getYear();
+        registeredPlayers.values().stream().filter(player -> player.isActive(year)).forEach(action);
     }
 
     public Player getPlayerById(UUID playerId) {
@@ -194,7 +185,7 @@ public class AssociationManager {
             LOG.debug("player {} was registered for {} season", playerId, year);
             return Constants.RESULT_OK;
         } catch (Exception ex) {
-            return ErrorUtils.handleException("AssociationManager.registerPlayer", ex);
+            return ErrorUtils.handleException("World.registerPlayer", ex);
         }
     }
 
@@ -265,36 +256,32 @@ public class AssociationManager {
     public Result nextDay() {
         try {
             if (isDayFinished() || confirmDayFinished()) {
-                if (testMode) {
-                    // during unit test JavaFX Toolkit is not available
+                if (simulationRunner == null) {
                     plainAdvanceToNextDay();
                     return Constants.RESULT_OK;
                 } else {
-                    // regular way with showing spinner
                     return simulationRunner.simulateUntil(clock.getCurrentDate().plusDays(1));
                 }
             } else {
                 return new Result(false, "Day not completed yet");
             }
         } catch (Exception ex) {
-            return ErrorUtils.handleException("AssociationManager.nextDay", ex);
+            return ErrorUtils.handleException("World.nextDay", ex);
         }
     }
 
     public Result simulateUntil(LocalDate until) {
         try {
-            if (testMode) {
-                // during unit test JavaFX Toolkit is not available
+            if (simulationRunner == null) {
                 while (until.isAfter(clock.getCurrentDate())) {
                     plainAdvanceToNextDay();
                 }
                 return Constants.RESULT_OK;
             } else {
-                // regular way with showing spinner
                 return simulationRunner.simulateUntil(until);
             }
         } catch (Exception ex) {
-            return ErrorUtils.handleException("AssociationManager.simulateUntil", ex);
+            return ErrorUtils.handleException("World.simulateUntil", ex);
         }
     }
 
@@ -336,7 +323,7 @@ public class AssociationManager {
     }
 
     private boolean confirmDayFinished() {
-        if (testMode || confirmationPrompt == null) {
+        if (confirmationPrompt == null) {
             return true;
         } else {
             return confirmationPrompt.confirm("Simulate the rest of the day?");
@@ -344,11 +331,9 @@ public class AssociationManager {
     }
 
     private void plainAdvanceToNextDay() {
-        // this is only used during unit tests
-        // on runtime SimulationService is being called
         getDailyMatches().values().forEach(matches -> matches.forEach(match -> {
             if (!match.isFinished()) {
-                var sim = new MatchSimulator(match);
+                var sim = new MatchSimulator(this, match);
                 sim.simulateMatch();
             }
         }));

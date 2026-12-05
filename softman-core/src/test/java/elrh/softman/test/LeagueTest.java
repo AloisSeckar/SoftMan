@@ -1,6 +1,7 @@
 package elrh.softman.test;
 
 import elrh.softman.logic.Result;
+import elrh.softman.logic.World;
 import elrh.softman.logic.core.*;
 import elrh.softman.logic.core.stats.Standing;
 import elrh.softman.logic.core.data.LeagueInfo;
@@ -49,7 +50,7 @@ public class LeagueTest {
         league.registerTeam(team2);
         league.registerTeam(team3);
         league.registerTeam(team4);
-        result = league.scheduleMatches();
+        result = league.scheduleMatches(new World());
         assertTrue(result.ok(), "scheduling matches should be successful");
         assertEquals(2, league.getMatchesForRound(1).size(), "there should be 2 matches in 1st round");
         assertEquals(2, league.getMatchesForDay(League.LEAGUE_START.atYear(Constants.START_YEAR)).size(), "there should be 2 matches at 1st day");
@@ -63,7 +64,7 @@ public class LeagueTest {
         futureLeague.registerTeam(new Team(PlayerLevel.MSEN, ELEMENT_NAME, CLUB));
         futureLeague.registerTeam(new Team(PlayerLevel.MSEN, ELEMENT_NAME, CLUB));
 
-        result = futureLeague.scheduleMatches();
+        result = futureLeague.scheduleMatches(new World());
         assertTrue(result.ok(), "scheduling future season matches should be successful");
         assertEquals(0, futureLeague.getMatchesForDay(League.LEAGUE_START.atYear(Constants.START_YEAR)).size(),
             "future season should not have matches in the initial year");

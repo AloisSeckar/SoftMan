@@ -1,6 +1,7 @@
 package elrh.softman.gui.tile;
 
 import atlantafx.base.controls.Card;
+import elrh.softman.Softman;
 import elrh.softman.gui.kit.Images;
 import elrh.softman.gui.kit.Layouts;
 import elrh.softman.gui.kit.Layouts.Space;
@@ -71,7 +72,7 @@ public class PlayerInfoTile extends Card {
     public void reload(PlayerInfo player) {
         if (player != null) {
             nameLabel.setText(player.getName());
-            ageLabel.setText("#" + player.getNumber() + ", " + player.getAge() + " yrs");
+            ageLabel.setText("#" + player.getNumber() + ", " + player.getAge(Softman.getWorld().getClock().getYear()) + " yrs");
 
             imgView.setImage(GUIUtils.getImageOrDefault("/img/" + player.getImg()));
 

@@ -1,6 +1,5 @@
 package elrh.softman.logic.core.data;
 
-import elrh.softman.logic.AssociationManager;
 import elrh.softman.logic.enums.PlayerGender;
 import java.util.UUID;
 import lombok.Data;
@@ -59,8 +58,8 @@ public class PlayerInfo extends AbstractEntity implements Comparable<PlayerInfo>
         return ret;
     }
 
-    public int getAge() {
-        return AssociationManager.getInstance().getClock().getYear() - birth;
+    public int getAge(int currentYear) {
+        return currentYear - birth;
     }
 
     public PlayerAttributes getAttributes() {

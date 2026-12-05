@@ -1,10 +1,10 @@
 package elrh.softman.gui.frame;
 
+import elrh.softman.Softman;
 import elrh.softman.gui.kit.Layouts.Space;
 import elrh.softman.gui.kit.Tokens;
 import elrh.softman.gui.utils.GUIUtils;
 import elrh.softman.gui.utils.InfoUtils;
-import elrh.softman.logic.AssociationManager;
 import elrh.softman.logic.core.Club;
 import elrh.softman.logic.core.League;
 import elrh.softman.logic.core.Team;
@@ -47,7 +47,7 @@ public class FocusFrame extends HBox {
                 return;
             }
             updateClubSwatch(newValue);
-            var user = AssociationManager.getInstance().getUser();
+            var user = Softman.getWorld().getUser();
             user.setFocusedClub(newValue);
             var teams = newValue != null ? newValue.getTeams() : List.<Team>of();
             focusedTeamCB.setItems(FXCollections.observableArrayList(teams));
@@ -60,7 +60,7 @@ public class FocusFrame extends HBox {
             if (refreshing) {
                 return;
             }
-            var user = AssociationManager.getInstance().getUser();
+            var user = Softman.getWorld().getUser();
             user.setFocusedTeam(newValue);
             syncLeague(user.getFocusedLeague());
         });
@@ -69,7 +69,7 @@ public class FocusFrame extends HBox {
             if (refreshing || newValue == null) {
                 return;
             }
-            var club = AssociationManager.getInstance().getUser().getFocusedClub();
+            var club = Softman.getWorld().getUser().getFocusedClub();
             if (club == null) {
                 return;
             }
@@ -88,11 +88,11 @@ public class FocusFrame extends HBox {
     public void refresh() {
         refreshing = true;
         try {
-            var manager = AssociationManager.getInstance();
-            var user = manager.getUser();
+            var world = Softman.getWorld();
+            var user = world.getUser();
             var focusedClub = user.getFocusedClub();
 
-            focusedClubCB.setItems(FXCollections.observableArrayList(manager.getClubs(true)));
+            focusedClubCB.setItems(FXCollections.observableArrayList(world.getClubs(true)));
             focusedClubCB.setValue(focusedClub);
             updateClubSwatch(focusedClub);
 
@@ -101,7 +101,7 @@ public class FocusFrame extends HBox {
             focusedTeamCB.setValue(user.getFocusedTeam());
 
             // leagues of the current season (the list changes on New Year)
-            leagueCB.setItems(FXCollections.observableArrayList(manager.getLeagues(manager.getClock().getYear())));
+            leagueCB.setItems(FXCollections.observableArrayList(world.getLeagues(world.getClock().getYear())));
             leagueCB.setValue(user.getFocusedLeague());
         } finally {
             refreshing = false;
@@ -123,8 +123,9 @@ public class FocusFrame extends HBox {
         if (club == null || league == null) {
             return null;
         }
+        var world = Softman.getWorld();
         return club.getTeams().stream()
-            .filter(team -> team.getCurrentLeague() != null && league.getId().equals(team.getCurrentLeague().getId()))
+            .filter(team -> team.getCurrentLeague(world) != null && league.getId().equals(team.getCurrentLeague(world).getId()))
             .findFirst()
             .orElse(null);
     }

@@ -1,6 +1,5 @@
 package elrh.softman.logic.core;
 
-import elrh.softman.logic.AssociationManager;
 import elrh.softman.logic.core.data.MatchInfo;
 import elrh.softman.logic.core.data.MatchPlayByPlay;
 import elrh.softman.logic.enums.MatchStatus;
@@ -101,10 +100,6 @@ public class Match {
     }
     public boolean belongsToLeagueAndRound(UUID leagueId, int round) {
         return matchInfo.getLeagueId().equals(leagueId) && matchInfo.getLeagueRound() == round;
-    }
-
-    public static Match getMatchDetail(UUID matchId) {
-        return AssociationManager.getInstance().getMatchById(matchId);
     }
 
 }

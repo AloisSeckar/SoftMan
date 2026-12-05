@@ -1,13 +1,13 @@
 package elrh.softman.gui.tile;
 
 import atlantafx.base.controls.Card;
+import elrh.softman.Softman;
 import elrh.softman.gui.kit.Cards;
 import elrh.softman.gui.kit.Icons;
 import elrh.softman.gui.kit.Layouts;
 import elrh.softman.gui.kit.Layouts.Space;
 import elrh.softman.gui.kit.Tokens;
 import elrh.softman.gui.utils.FormatUtils;
-import elrh.softman.logic.AssociationManager;
 import java.util.ArrayList;
 import java.util.UUID;
 import javafx.scene.control.Label;
@@ -39,12 +39,13 @@ public class CalendarTile extends Card {
 
     public void setDailySchedule(UUID leagueId) {
         this.leagueId = leagueId;
-        var viewDate = AssociationManager.getInstance().getClock().getViewDate();
+        var world = Softman.getWorld();
+        var viewDate = world.getClock().getViewDate();
         titleLabel.setText(viewDate.format(FormatUtils.DF));
 
         dailySchedule.getChildren().clear();
         dailyScheduleRows.clear();
-        var matches = AssociationManager.getInstance().getDailyMatchesForLeague(leagueId);
+        var matches = world.getDailyMatchesForLeague(leagueId);
         if (matches.size() > 0) {
             matches.forEach(match -> {
                 var row = new ScheduleRowTile();
@@ -66,17 +67,17 @@ public class CalendarTile extends Card {
     }
 
     private void adjustDay() {
-        AssociationManager.getInstance().getClock().adjustViewDay();
+        Softman.getWorld().getClock().adjustViewDay();
         setDailySchedule(leagueId);
     }
 
     private void prevDay() {
-        AssociationManager.getInstance().getClock().prevViewDay();
+        Softman.getWorld().getClock().prevViewDay();
         setDailySchedule(leagueId);
     }
 
     private void nextDay() {
-        AssociationManager.getInstance().getClock().nextViewDay();
+        Softman.getWorld().getClock().nextViewDay();
         setDailySchedule(leagueId);
     }
 

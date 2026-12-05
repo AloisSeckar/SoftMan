@@ -5,6 +5,7 @@ import elrh.softman.logic.core.data.PlayerStats;
 import elrh.softman.logic.enums.ActivityType;
 import elrh.softman.logic.enums.PlayerGender;
 import elrh.softman.logic.enums.PlayerLevel;
+import elrh.softman.utils.Constants;
 import elrh.softman.utils.factory.PlayerFactory;
 import java.util.List;
 import java.util.UUID;
@@ -17,7 +18,7 @@ public class PlayerTest {
 
     @BeforeEach
     void setUp() {
-        player = PlayerFactory.getRandomPlayer(PlayerGender.M, 2000, 1);
+        player = PlayerFactory.getRandomPlayer(PlayerGender.M, 2000, 1, Constants.START_YEAR);
     }
 
     @Test

@@ -2,6 +2,7 @@ package elrh.softman.gui.tab;
 
 import atlantafx.base.layout.InputGroup;
 import atlantafx.base.theme.Styles;
+import elrh.softman.Softman;
 import elrh.softman.gui.kit.Cards;
 import elrh.softman.gui.kit.Icons;
 import elrh.softman.gui.kit.Layouts;
@@ -11,7 +12,6 @@ import elrh.softman.gui.tile.BoxScoreTile;
 import elrh.softman.gui.tile.LineupTile;
 import elrh.softman.gui.tile.MatchHeaderTile;
 import elrh.softman.gui.utils.InfoUtils;
-import elrh.softman.logic.AssociationManager;
 import elrh.softman.logic.Result;
 import elrh.softman.logic.core.Lineup;
 import elrh.softman.logic.core.Match;
@@ -139,7 +139,7 @@ public class MatchTab extends BorderPane {
         // keep the simulator of the displayed match, it holds the game state (inning, outs, runners)
         if (this.match != match || sim == null) {
             this.match = match;
-            this.sim = new MatchSimulator(match);
+            this.sim = new MatchSimulator(Softman.getWorld(), match);
             managedLineup = findManagedLineup();
             sim.setManagedTeamId(managedLineup != null ? managedLineup.getLineupInfo().getTeamId() : null);
         }
@@ -188,7 +188,7 @@ public class MatchTab extends BorderPane {
         homeLineup.fillLineup(match.getHomeLineup());
         homeLineup.setReadOnly(true);
 
-        boolean todayMatch = AssociationManager.getInstance().isTodayMatch(match);
+        boolean todayMatch = Softman.getWorld().isTodayMatch(match);
         boolean finishedMatch = match.isFinished();
         controlsDisabled = !todayMatch || finishedMatch;
         simButton.setDisable(controlsDisabled);
@@ -201,7 +201,7 @@ public class MatchTab extends BorderPane {
     }
 
     private Lineup findManagedLineup() {
-        var user = AssociationManager.getInstance().getUser();
+        var user = Softman.getWorld().getUser();
         if (user.userManagesTeam(match.getAwayLineup().getLineupInfo().getTeamId())) {
             return match.getAwayLineup();
         } else if (user.userManagesTeam(match.getHomeLineup().getLineupInfo().getTeamId())) {

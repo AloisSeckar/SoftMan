@@ -1,6 +1,7 @@
 package elrh.softman.gui.tab;
 
 import atlantafx.base.theme.Styles;
+import elrh.softman.Softman;
 import elrh.softman.gui.frame.ContentFrame;
 import elrh.softman.gui.frame.ContentFrame.Screen;
 import elrh.softman.gui.kit.Cards;
@@ -11,8 +12,6 @@ import elrh.softman.gui.kit.Tables;
 import elrh.softman.gui.kit.Tokens;
 import elrh.softman.gui.tile.PlayerAttributesTile;
 import elrh.softman.gui.tile.PlayerInfoTile;
-import elrh.softman.logic.AssociationManager;
-import elrh.softman.logic.core.Match;
 import elrh.softman.logic.core.Player;
 import elrh.softman.logic.core.Team;
 import elrh.softman.logic.core.data.PlayerInfo;
@@ -112,9 +111,8 @@ public class PlayerTab extends BorderPane implements IFocusedTeamListener {
         super.setLeft(controlBox);
         super.setCenter(Layouts.column(Space.S, Layouts.row(Space.S, switcher, Layouts.spacer(), seasonPicker), Layouts.grow(content)));
 
-        var user = AssociationManager.getInstance().getUser();
+        var user = Softman.getWorld().getUser();
         focusedTeamChanged(user.getFocusedTeam());
-        user.registerFocusedTeamListener(this);
     }
 
     public void reload(PlayerInfo info) {
@@ -125,7 +123,7 @@ public class PlayerTab extends BorderPane implements IFocusedTeamListener {
 
             playerAttributesTA.reload(info.getAttributes());
 
-            shown = AssociationManager.getInstance().getPlayerById(info.getPlayerId());
+            shown = Softman.getWorld().getPlayerById(info.getPlayerId());
             refreshSeasons();
             refreshStats();
         }
@@ -164,7 +162,7 @@ public class PlayerTab extends BorderPane implements IFocusedTeamListener {
     }
 
     private static int currentYear() {
-        return AssociationManager.getInstance().getClock().getYear();
+        return Softman.getWorld().getClock().getYear();
     }
 
     @Override
@@ -243,7 +241,7 @@ public class PlayerTab extends BorderPane implements IFocusedTeamListener {
     }
 
     private static void openMatch(UUID matchId) {
-        MatchTab.getInstance().setMatch(Match.getMatchDetail(matchId));
+        MatchTab.getInstance().setMatch(Softman.getWorld().getMatchById(matchId));
         ContentFrame.getInstance().switchTo(Screen.MATCH);
     }
 

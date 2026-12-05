@@ -1,7 +1,7 @@
 package elrh.softman.logic.core;
 
-import elrh.softman.logic.AssociationManager;
 import elrh.softman.logic.Result;
+import elrh.softman.logic.World;
 
 import static elrh.softman.logic.enums.PlayerPosition.*;
 import java.util.*;
@@ -54,17 +54,17 @@ public class Team {
         return teamInfo.getClubInfo().getLogo();
     }
 
-    public League getCurrentLeague() {
+    public League getCurrentLeague(World world) {
         if (teamInfo.getLeagueInfo() != null) {
-            return AssociationManager.getInstance().getLeagueById(teamInfo.getLeagueInfo().getLeagueId());
+            return world.getLeagueById(teamInfo.getLeagueInfo().getLeagueId());
         } else {
             return null;
         }
     }
     
-    public Result addPlayer(PlayerInfo player) {
+    public Result addPlayer(PlayerInfo player, int currentYear) {
         try {
-            if (eligibleByGender(player.getGender()) && eligibleByAge(player.getAge())) {
+            if (eligibleByGender(player.getGender()) && eligibleByAge(player.getAge(currentYear))) {
                 players.add(player);
                 return Constants.RESULT_OK;
             } else {

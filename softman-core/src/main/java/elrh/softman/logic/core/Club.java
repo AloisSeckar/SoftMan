@@ -1,7 +1,7 @@
 package elrh.softman.logic.core;
 
-import elrh.softman.logic.AssociationManager;
 import elrh.softman.logic.Result;
+import elrh.softman.logic.World;
 import elrh.softman.logic.core.data.ClubInfo;
 import elrh.softman.logic.enums.PlayerLevel;
 import elrh.softman.utils.Constants;
@@ -70,17 +70,17 @@ public class Club {
         teams.put(team.getId(), team);
     }
 
-    public boolean isActive() {
-        return getClubInfo().getRegistered() == AssociationManager.getInstance().getClock().getYear();
+    public boolean isActive(int year) {
+        return getClubInfo().getRegistered() == year;
     }
 
-    public Result formTeam(PlayerLevel level) {
+    public Result formTeam(PlayerLevel level, World world) {
         try {
             var existingTeams = teams.values().stream().filter(t -> t.getTeamInfo().getLevel() == level).count();
             var squad = getSquadCode(existingTeams);
             var name = clubInfo.getName() + " " + level.getCode() + " " + squad;
 
-            var newTeam = TeamFactory.getTeam(level, name, this);
+            var newTeam = TeamFactory.getTeam(level, name, this, world);
             teams.put(newTeam.getId(), newTeam);
 
             LOG.debug("New team " + newTeam.getId() + "('" + name + "') was formed");

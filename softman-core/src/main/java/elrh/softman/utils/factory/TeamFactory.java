@@ -1,6 +1,6 @@
 package elrh.softman.utils.factory;
 
-import elrh.softman.logic.AssociationManager;
+import elrh.softman.logic.World;
 import elrh.softman.logic.core.Club;
 import elrh.softman.logic.core.Team;
 import elrh.softman.logic.enums.PlayerLevel;
@@ -10,9 +10,10 @@ import java.util.Random;
 
 public class TeamFactory {
 
-    public static Team getTeam(PlayerLevel level, String name, Club club) {
+    public static Team getTeam(PlayerLevel level, String name, Club club, World world) {
 
         var team = new Team(level, name, club);
+        var currentYear = world.getClock().getYear();
 
         var rand = new Random();
         var usedNumbers = new ArrayList<>();
@@ -23,10 +24,10 @@ public class TeamFactory {
             } while (usedNumbers.contains(number));
             usedNumbers.add(number);
 
-            var player = PlayerFactory.getRandomPlayer(level.getGender(), getRandomBirth(level), number);
-            AssociationManager.getInstance().registerPlayer(player);
+            var player = PlayerFactory.getRandomPlayer(level.getGender(), getRandomBirth(level), number, currentYear);
+            world.registerPlayer(player);
 
-            team.addPlayer(player.getPlayerInfo());
+            team.addPlayer(player.getPlayerInfo(), currentYear);
         }
 
         team.randomizeLineup();

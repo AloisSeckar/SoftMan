@@ -1,7 +1,7 @@
 package elrh.softman.test;
 
-import elrh.softman.logic.AssociationManager;
 import elrh.softman.logic.Result;
+import elrh.softman.logic.World;
 import elrh.softman.logic.core.Club;
 import elrh.softman.logic.core.Team;
 import elrh.softman.logic.enums.PlayerLevel;
@@ -15,13 +15,12 @@ import static org.junit.jupiter.api.Assertions.*;
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 public class ClubTest {
 
-    private AssociationManager manager;
+    private World world;
     private Club club;
 
     @BeforeEach
     void setUp() {
-        manager = AssociationManager.getInstance();
-        manager.reset();
+        world = new World();
         club = TestUtils.getTestClub();
     }
 
@@ -29,11 +28,11 @@ public class ClubTest {
     @Order(1)
     @DisplayName("isActiveTest")
     void isActiveTest() {
-        assertFalse(club.isActive(), "initially club shouldn't be active");
-        manager.registerClub(club);
-        assertTrue(club.isActive(), "club should be active after registration");
-        manager.getClock().nextYear();
-        assertFalse(club.isActive(), "club shouldn't be active after advancing to next year");
+        assertFalse(club.isActive(world.getClock().getYear()), "initially club shouldn't be active");
+        world.registerClub(club);
+        assertTrue(club.isActive(world.getClock().getYear()), "club should be active after registration");
+        world.getClock().nextYear();
+        assertFalse(club.isActive(world.getClock().getYear()), "club shouldn't be active after advancing to next year");
     }
 
     @Test
@@ -42,13 +41,13 @@ public class ClubTest {
     void formTeamTest() {
         assertEquals(0, club.getTeams().size(), "initially there should be 0 teams in club");
 
-        Result result = club.formTeam(PlayerLevel.MU18);
+        Result result = club.formTeam(PlayerLevel.MU18, world);
         assertTrue(result.ok(), "team 'MU18 A' should be formed");
-        result = club.formTeam(PlayerLevel.MU18);
+        result = club.formTeam(PlayerLevel.MU18, world);
         assertTrue(result.ok(), "team 'MU18 B' should be formed");
-        result = club.formTeam(PlayerLevel.MU18);
+        result = club.formTeam(PlayerLevel.MU18, world);
         assertTrue(result.ok(), "team 'MU18 C' should be formed");
-        result = club.formTeam(PlayerLevel.MU18);
+        result = club.formTeam(PlayerLevel.MU18, world);
         assertFalse(result.ok(), "team 'MU18 D' shouldn't be formed (max 3 teams per level)");
 
         List<Team> teams = club.getTeams();
@@ -62,8 +61,8 @@ public class ClubTest {
     @Order(3)
     @DisplayName("getTeamsTest")
     void getTeamsTest() {
-        club.formTeam(PlayerLevel.MSEN);
-        club.formTeam(PlayerLevel.MSEN);
+        club.formTeam(PlayerLevel.MSEN, world);
+        club.formTeam(PlayerLevel.MSEN, world);
 
         assertEquals(2, club.getTeams().size(), "there should be 2 teams in club");
 
@@ -77,7 +76,7 @@ public class ClubTest {
     @DisplayName("getTeamByIdTest")
     void getTeamByIdTest() {
         assertNull(club.getTeamById(UUID.randomUUID()), "there should be no team with an unknown ID");
-        club.formTeam(PlayerLevel.MSEN);
+        club.formTeam(PlayerLevel.MSEN, world);
         var teamId = club.getTeams().get(0).getId();
         assertNotNull(club.getTeamById(teamId), "team should be found by its own ID");
     }

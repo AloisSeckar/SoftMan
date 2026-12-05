@@ -1,14 +1,18 @@
 package elrh.softman.logic.managers;
 
+import elrh.softman.logic.World;
 import elrh.softman.logic.core.*;
 import elrh.softman.logic.interfaces.*;
 import java.util.HashSet;
 import java.util.UUID;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import lombok.Setter;
 
+@RequiredArgsConstructor
 public class UserManager {
 
+    private final World world;
 
     @Getter @Setter
     private Club activeClub; // = user's club
@@ -47,7 +51,7 @@ public class UserManager {
     public void setFocusedTeam(Team focusedTeam) {
         if (focusedTeam != null) {
             this.focusedTeam = focusedTeam;
-            this.focusedLeague = focusedTeam.getCurrentLeague();
+            this.focusedLeague = focusedTeam.getCurrentLeague(world);
             focusedTeamListeners.forEach(l -> l.focusedTeamChanged(focusedTeam));
         }
     }
@@ -58,7 +62,7 @@ public class UserManager {
      */
     public void refreshFocusedLeague() {
         if (focusedTeam != null) {
-            focusedLeague = focusedTeam.getCurrentLeague();
+            focusedLeague = focusedTeam.getCurrentLeague(world);
         }
     }
 

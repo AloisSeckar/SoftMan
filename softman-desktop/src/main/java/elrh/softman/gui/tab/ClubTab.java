@@ -1,11 +1,11 @@
 package elrh.softman.gui.tab;
 
+import elrh.softman.Softman;
 import elrh.softman.gui.kit.Cards;
 import elrh.softman.gui.kit.Layouts.Space;
 import elrh.softman.gui.table.LeagueStadingsTable;
 import elrh.softman.gui.tile.CalendarTile;
 import elrh.softman.gui.tile.ClubInfoTile;
-import elrh.softman.logic.AssociationManager;
 import elrh.softman.logic.core.Club;
 import elrh.softman.logic.core.Team;
 import elrh.softman.logic.interfaces.IFocusedClubListener;
@@ -52,11 +52,8 @@ public class ClubTab extends GridPane implements IFocusedClubListener, IFocusedT
         calendarTile = new CalendarTile();
         add(calendarTile, 1, 1);
 
-        infoTile.reload(AssociationManager.getInstance().getUser().getFocusedClub());
-        leagueTable.setLeague(AssociationManager.getInstance().getUser().getFocusedLeague());
-
-        AssociationManager.getInstance().getUser().registerFocusedClubListener(this);
-        AssociationManager.getInstance().getUser().registerFocusedTeamListener(this);
+        infoTile.reload(Softman.getWorld().getUser().getFocusedClub());
+        leagueTable.setLeague(Softman.getWorld().getUser().getFocusedLeague());
     }
 
     @Override
@@ -66,19 +63,19 @@ public class ClubTab extends GridPane implements IFocusedClubListener, IFocusedT
 
     @Override
     public void focusedTeamChanged(Team newlyFocusedTeam) {
-        leagueTable.setLeague(AssociationManager.getInstance().getUser().getFocusedLeague());
+        leagueTable.setLeague(Softman.getWorld().getUser().getFocusedLeague());
         setDailySchedule();
     }
 
     public void setDailySchedule() {
-        var league = AssociationManager.getInstance().getUser().getFocusedLeague();
+        var league = Softman.getWorld().getUser().getFocusedLeague();
         var leagueId = league != null ? league.getId() : null;
         calendarTile.setDailySchedule(leagueId);
         leagueTable.setLeague(league);
     }
 
     public void refresh() {
-        var user = AssociationManager.getInstance().getUser();
+        var user = Softman.getWorld().getUser();
         infoTile.reload(user.getFocusedClub());
         leagueTable.setLeague(user.getFocusedLeague());
         setDailySchedule();

@@ -29,7 +29,7 @@ This file describes the current state. Pending work, known bugs and the backlog 
 
 ## Architecture
 
-Ports & adapters around the `AssociationManager` singleton façade. Dependencies point inward to `softman-core`;
+Ports & adapters around the instance-scoped `World` façade. Dependencies point inward to `softman-core`;
 the boundary is enforced by the module POMs (no JavaFX or JDBC dependency in core).
 
 | Module | Packages | Allowed dependencies |
@@ -46,7 +46,7 @@ graph TD
     A --> C[AssociationFactory<br/>world generation]
     A --> P[SqliteGameRepository<br/>load on start / save on exit]
     B --> D[GUI frames / tabs / tiles / tables]
-    D --> E[AssociationManager<br/>central singleton façade]
+    D --> E[World<br/>instance-scoped façade]
     C --> E
     P --> E
     E --> F[ClockManager]
@@ -64,7 +64,7 @@ graph TD
 
 | Module | Package | Contents |
 | --- | --- | --- |
-| desktop | `.` | `Softman` — JavaFX `Application` entry point, game setup/teardown, theme switch and persistence |
+| desktop | `.` | `Softman` — JavaFX `Application` entry point, active `World` owner, game setup/teardown, theme switch and persistence |
 | desktop | `gui` | `MainLayout` (BorderPane root) |
 | desktop | `gui.frame` | `MenuFrame`, `FocusFrame`, `ContentFrame` (+ `Screen` enum for navigation), `ActionFrame` |
 | desktop | `gui.kit` | `Cards`, `Tables`, `Ratings`, `Icons`, `Images`, `Layouts`, `Tokens` — shared UI component and styling factories |
@@ -74,7 +74,7 @@ graph TD
 | desktop | `gui.sim` | `SimulationController`, `SimulationService` |
 | desktop | `gui.utils` | `FormatUtils`, `GUIUtils`, `InfoUtils` |
 | db | `db` | `GameDatabase` (connection + DAOs), `TableConfigs` (the whole schema), `SqliteGameRepository`, `SqliteNameSource`, `LocalDatePersister`, and the persistence-only rows `GameMeta`, `TeamPlayerRow`, `LineupSpotRow`, `BoxScoreRow` |
-| core | `logic` | `AssociationManager`, `MatchSimulator`, `Result` (a `record`) |
+| core | `logic` | `World`, `MatchSimulator`, `Result` (a `record`) |
 | core | `logic.core` | `League`, `Club`, `Team`, `Player`, `Match`, `Lineup` |
 | core | `logic.core.data` | `AbstractEntity` + plain data holders: `ClubInfo`, `LeagueInfo`, `TeamInfo`, `LineupInfo`, `MatchInfo`, `MatchPlayByPlay`, `PlayerInfo`, `PlayerAttributes`, `PlayerRecord`, `PlayerStats` |
 | core | `logic.core.stats` | `Standing`, `BoxScore` |
@@ -87,8 +87,8 @@ graph TD
 
 ### Cross-cutting patterns
 
-- **Façade** — `AssociationManager` owns the world: clubs, leagues, teams, players, matches, the clock (`ClockManager`) and user focus (`UserManager`).
-- **Singletons everywhere** — every manager, frame and tab exposes `getInstance()`. Tests bypass JavaFX through the `AssociationManager.testMode` flag.
+- **Instance-scoped `World` façade** — `World` owns clubs, leagues, teams, players, matches, the clock (`ClockManager`) and user focus (`UserManager`). Core classes receive `World` (or the value they need, such as the current year) explicitly — there are no singletons in `softman-core`. Without an `ISimulationRunner` or `IConfirmationPrompt` wired, `World` runs synchronously, so tests need no `testMode` flag.
+- **Desktop shell singletons** — `Softman` holds the active `World` and replaces it with a fresh instance on New game / Load game; GUI frames and tabs in `softman-desktop` still expose `getInstance()` and re-bind to the active `World` in `MainLayout.setUp()`.
 - **`Result` record** — `(boolean ok, String message)` returned from most mutating operations instead of exceptions; `ErrorUtils.handleException()` converts throwables into it.
 - **Domain / data split** — rich domain objects (`Player`, `Team`, …) wrap plain Lombok data holders in `logic.core.data` that extend `AbstractEntity` (only `getId()` + `equals`/`hashCode`).
 - **Ports & adapters at the edges** — core defines the ports in `logic.interfaces`. `Softman.setupGame()` wires `SqliteGameRepository` (`IGameRepository`) and `SqliteNameSource` (`INameSource`); `Softman.setupStage()` wires `SimulationController` (`ISimulationRunner`) and `InfoUtils::confirm` (`IConfirmationPrompt`). `RandomSubstitutionStrategy` is the only `ISubstitutionStrategy`.
@@ -103,7 +103,7 @@ graph TD
 
 - **Language** — Java 27 source/target; modern Java features (records, sealed types, pattern matching) are used.
 - **Naming** — Interfaces are prefixed `I` (`IGameRepository`); GUI classes are suffixed by role (`*Tab`, `*Tile`, `*Frame`, `*Table`); factories live in `utils.factory`; utility classes are named `*Utils`.
-- **Singletons** — Managers, frames and tabs expose `getInstance()`; no DI framework is used.
+- **Instance-scoped core, no DI framework** — `softman-core` has no singletons; `World` (or the needed value) is passed explicitly by constructor or method parameter. GUI frames and tabs in `softman-desktop` expose `getInstance()` and read the active `World` from `Softman.getWorld()`. No DI framework is used.
 - **Errors** — Mutating operations return `Result(ok, message)`; exceptions are converted via `ErrorUtils.handleException(source, ex)` and assertions via `ErrorUtils.raise(msg)`.
 - **Lombok** — Explicit imports only (`import lombok.*` breaks javac 27 on `var`); logging uses `@Slf4j` with the logger field renamed to `LOG` in `lombok.config`.
 - **Core purity** — `softman-core` has no JavaFX or JDBC dependencies; domain classes carry no persistence annotations (schema lives in `TableConfigs`).
@@ -213,7 +213,7 @@ Known bugs in the features below are tracked in [.creed/BACKLOG.md](./.creed/BAC
 | Multi-season progression | `recreateLeagues()` creates a fresh league and schedule each 1 January for the new year; rosters carry over unchanged |
 | Save slots | One fixed slot, `Constants.DEFAULT_GAME_ID = "career"`; no file picker, no multiple saves |
 | Career statistics | `PlayerTab` shows per-season rows by league and team, plus a total per league level and tier |
-| Standings UI | `StandingsTab` still contains temporary "MOCK Play league" / "MOCK Play round" buttons, now wired to `AssociationManager.simulateUntil()` (31 Oct) and `AssociationManager.simulateNextMatchDay()` |
+| Standings UI | `StandingsTab` still contains temporary "MOCK Play league" / "MOCK Play round" buttons, now wired to `World.simulateUntil()` (31 Oct) and `World.simulateNextMatchDay()` |
 | `MatchTab` refresh | Works, but refreshes the whole schedule after every play |
 | About dialog | `MenuFrame` item exists with an empty handler |
 
@@ -231,7 +231,7 @@ Known bugs in the features below are tracked in [.creed/BACKLOG.md](./.creed/BAC
 
 ## Tests
 
-- `softman-core` — `AbstractEntityTest`, `AssociationManagerTest` (incl. the walk-off rule), `ClockManagerTest`, `ClubTest`, `LeagueTest`, `LineupTest` (incl. substitutions), `MatchTest`, `PlayerTest`, `StatsUtilsTest` (pitch-count invariants per `PAOutcome`), `TeamTest`, `UserManagerTest`, helper `TestUtils`. Pure in-memory; no test touches a database.
+- `softman-core` — `AbstractEntityTest`, `WorldTest` (incl. the walk-off rule and multi-world isolation), `ClockManagerTest`, `ClubTest`, `LeagueTest`, `LineupTest` (incl. substitutions), `MatchTest`, `PlayerTest`, `StatsUtilsTest` (pitch-count invariants per `PAOutcome`), `TeamTest`, `UserManagerTest`, helper `TestUtils`. Pure in-memory; no test touches a database.
 - `softman-desktop` — `GuiSmokeTest` (TestFX, `Headless` glass platform, `-Dtest.glass.platform=Win` shows the window): all tabs present and render, `switchTo` navigation, every tile constructs and loads, kit components, dark theme.
 - `softman-db` — no test sources.
 

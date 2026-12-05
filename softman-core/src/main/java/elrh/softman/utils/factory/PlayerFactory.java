@@ -18,9 +18,9 @@ public class PlayerFactory {
     @Setter
     private static INameSource nameSource;
 
-    public static Player getRandomPlayer(PlayerGender gender, int birth, int number) {
+    public static Player getRandomPlayer(PlayerGender gender, int birth, int number, int currentYear) {
         var playerInfo =  new PlayerInfo(getRandomPlayerName(gender), gender, birth, number);
-        setRandomPlayerImg(playerInfo);
+        setRandomPlayerImg(playerInfo, currentYear);
 
         var player = new Player();
         player.setPlayerInfo(playerInfo);
@@ -34,8 +34,8 @@ public class PlayerFactory {
         return nameSource.getRandomFirstName(gender) + " " + nameSource.getRandomLastName();
     }
 
-    private static void setRandomPlayerImg(PlayerInfo player) {
-        if (player.getAge() > 18) {
+    private static void setRandomPlayerImg(PlayerInfo player, int currentYear) {
+        if (player.getAge(currentYear) > 18) {
             int face = new Random().nextInt(0, AVAILABLE_FACES) + 1;
             player.setImg("faces/" + player.getGender().toString() + StringUtils.leftPad(String.valueOf(face), 5, "0") + ".jpg");
         } else {

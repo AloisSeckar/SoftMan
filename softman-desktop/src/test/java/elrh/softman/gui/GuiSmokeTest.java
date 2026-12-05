@@ -33,7 +33,7 @@ import elrh.softman.gui.tile.PlayerAttributesTile;
 import elrh.softman.gui.tile.PlayerInfoTile;
 import elrh.softman.gui.tile.ScheduleRowTile;
 import elrh.softman.gui.utils.FormatUtils;
-import elrh.softman.logic.AssociationManager;
+import elrh.softman.logic.World;
 import elrh.softman.utils.Constants;
 import elrh.softman.utils.factory.AssociationFactory;
 import java.util.HashMap;
@@ -62,12 +62,10 @@ class GuiSmokeTest {
         // isolate tests from the user's real OS preferences
         Softman.setPreferences(new InMemoryPreferences());
 
-        var manager = AssociationManager.getInstance();
-        manager.reset();
-        // test mode skips the confirmation dialog and the background simulation runner
-        manager.setTestMode(true);
-        AssociationFactory.populateAssociation();
-        manager.nextDay();
+        var world = new World();
+        AssociationFactory.populateAssociation(world);
+        world.nextDay();
+        Softman.setWorld(world);
     }
 
     @Start
@@ -114,11 +112,11 @@ class GuiSmokeTest {
 
     @Test
     void allTilesConstructAndLoad() throws Throwable {
-        var manager = AssociationManager.getInstance();
-        var club = manager.getClubs(true).getFirst();
-        var league = manager.getLeagues(Constants.START_YEAR).getFirst();
-        var match = manager.getAllMatches().getFirst();
-        var player = manager.getPlayers(true).getFirst().getPlayerInfo();
+        var world = Softman.getWorld();
+        var club = world.getClubs(true).getFirst();
+        var league = world.getLeagues(Constants.START_YEAR).getFirst();
+        var match = world.getAllMatches().getFirst();
+        var player = world.getPlayers(true).getFirst().getPlayerInfo();
 
         var holder = new VBox();
         FxToolkit.setupFixture(() -> {
@@ -259,7 +257,7 @@ class GuiSmokeTest {
 
     @Test
     void teamListenersHandleNullFocus() throws Throwable {
-        var team = AssociationManager.getInstance().getUser().getFocusedTeam();
+        var team = Softman.getWorld().getUser().getFocusedTeam();
         try {
             FxToolkit.setupFixture(() -> {
                 PlayerTab.getInstance().focusedTeamChanged(null);
@@ -276,19 +274,19 @@ class GuiSmokeTest {
 
     @Test
     void setUpRefreshesFramesAfterNewGame() throws Throwable {
-        var manager = AssociationManager.getInstance();
-        var oldClub = manager.getUser().getFocusedClub();
+        var oldWorld = Softman.getWorld();
+        var oldClub = oldWorld.getUser().getFocusedClub();
 
         FxToolkit.setupFixture(() -> {
             ContentFrame.getInstance().switchTo(Screen.TEAM);
-            manager.reset();
-            AssociationFactory.populateAssociation();
-            MainLayout.getInstance().setUp();
+            Softman.newGame();
         });
         WaitForAsyncUtils.checkException();
 
-        var newClub = manager.getUser().getFocusedClub();
-        var newTeam = manager.getUser().getFocusedTeam();
+        var newWorld = Softman.getWorld();
+        var newClub = newWorld.getUser().getFocusedClub();
+        var newTeam = newWorld.getUser().getFocusedTeam();
+        assertThat(newWorld, is(not(oldWorld)));
         assertThat(newClub, is(not(oldClub)));
 
         var combos = FocusFrame.getInstance().getChildren().stream()
@@ -298,7 +296,7 @@ class GuiSmokeTest {
         assertThat(combos.get(0).getValue(), is(newClub));
         assertThat(combos.get(1).getValue(), is(newTeam));
 
-        var expectedDate = manager.getClock().getCurrentDate().format(FormatUtils.DF);
+        var expectedDate = newWorld.getClock().getCurrentDate().format(FormatUtils.DF);
         var dateDisplayed = ActionFrame.getInstance().getChildren().stream()
             .filter(Label.class::isInstance)
             .map(Label.class::cast)

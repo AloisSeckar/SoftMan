@@ -1,6 +1,5 @@
 package elrh.softman.logic.core;
 
-import elrh.softman.logic.AssociationManager;
 import elrh.softman.logic.Result;
 import elrh.softman.logic.core.data.LeagueInfo;
 import elrh.softman.logic.core.data.LineupInfo;
@@ -255,9 +254,8 @@ public class Lineup {
         return copy;
     }
 
-    public void setUp(UUID matchId, String matchStr, int seasonYear, LeagueInfo league) {
-        var team = AssociationManager.getInstance().getTeamById(lineupInfo.getTeamId());
-        copyRecordsFrom(team.getDefaultLineup());
+    public void setUp(UUID matchId, String matchStr, int seasonYear, LeagueInfo league, Lineup defaultLineup) {
+        copyRecordsFrom(defaultLineup);
 
         for (int i = 0; i < POSITION_PLAYERS; i++) {
             var lineupSpot = positionPlayers.get(i);

@@ -3,11 +3,11 @@ package elrh.softman.gui.tile;
 import static elrh.softman.logic.core.Lineup.*;
 
 import atlantafx.base.controls.Card;
+import elrh.softman.Softman;
 import elrh.softman.gui.kit.Cards;
 import elrh.softman.gui.kit.Layouts;
 import elrh.softman.gui.kit.Layouts.Space;
 import elrh.softman.gui.kit.Tokens;
-import elrh.softman.logic.AssociationManager;
 import elrh.softman.logic.core.Lineup;
 import elrh.softman.logic.core.data.PlayerInfo;
 import elrh.softman.logic.core.data.PlayerRecord;
@@ -51,7 +51,7 @@ public class LineupTile extends Card {
 
     public void fillLineup(Lineup lineup) {
         if (lineup != null) {
-            var lineupTeam = AssociationManager.getInstance().getTeamById(lineup.getLineupInfo().getTeamId());
+            var lineupTeam = Softman.getWorld().getTeamById(lineup.getLineupInfo().getTeamId());
             this.team = lineupTeam != null ? lineupTeam.getTeamInfo() : null;
             if (team != null) {
                 titleLabel.setText(lineup.getLineupInfo().getTeamName());

@@ -1,6 +1,6 @@
 package elrh.softman.utils.factory;
 
-import elrh.softman.logic.AssociationManager;
+import elrh.softman.logic.World;
 import elrh.softman.logic.core.*;
 import elrh.softman.logic.enums.PlayerLevel;
 
@@ -41,96 +41,91 @@ public class AssociationFactory {
         new ClubSpec("RHINOS", "RHI", "Kearney", "rhinos", "Iron Ridge", "#708090")
     );
 
-    public static void populateAssociation() {
-        AssociationManager manager = AssociationManager.getInstance();
+    public static void populateAssociation(World world) {
         var clubs = CLUB_SPECS.stream().map(ClubSpec::create).toList();
-        clubs.forEach(manager::registerClub);
+        clubs.forEach(world::registerClub);
 
         // create leagues for the initial year
-        createLeagues(clubs);
+        createLeagues(world, clubs);
 
         var userClub = clubs.getFirst();
 
-        manager.getUser().setActiveClub(userClub);
-        manager.getUser().setFocusedClub(userClub);
-        manager.getUser().setFocusedTeam(userClub.getTeams().getFirst());
+        world.getUser().setActiveClub(userClub);
+        world.getUser().setFocusedClub(userClub);
+        world.getUser().setFocusedTeam(userClub.getTeams().getFirst());
     }
 
     // this is being called when the association is initialized for the first time
-    public static void createLeagues(List<Club> clubs) {
-        AssociationManager manager = AssociationManager.getInstance();
-        int year = AssociationManager.getInstance().getClock().getYear();
+    public static void createLeagues(World world, List<Club> clubs) {
+        int year = world.getClock().getYear();
 
-        manager.createNewLeague("1st League Men", PlayerLevel.MSEN, 1);
-        manager.createNewLeague("2nd League Men", PlayerLevel.MSEN, 2);
-        manager.createNewLeague("3rd League Men", PlayerLevel.MSEN, 3);
+        world.createNewLeague("1st League Men", PlayerLevel.MSEN, 1);
+        world.createNewLeague("2nd League Men", PlayerLevel.MSEN, 2);
+        world.createNewLeague("3rd League Men", PlayerLevel.MSEN, 3);
         /*
-        manager.createNewLeague("1st League Women", PlayerLevel.FSEN, 1);
-        manager.createNewLeague("2nd League Women", PlayerLevel.FSEN, 2);
-        manager.createNewLeague("League Junior Boys", PlayerLevel.MU18, 1);
-        manager.createNewLeague("League Junior Girls", PlayerLevel.FU18, 1);
+        world.createNewLeague("1st League Women", PlayerLevel.FSEN, 1);
+        world.createNewLeague("2nd League Women", PlayerLevel.FSEN, 2);
+        world.createNewLeague("League Junior Boys", PlayerLevel.MU18, 1);
+        world.createNewLeague("League Junior Girls", PlayerLevel.FU18, 1);
          */
 
-        var leagueMen1 = manager.getLeagues(year).get(0);
-        var leagueMenTeams1 = createTeams(PlayerLevel.MSEN, clubs.subList(0, 10));
-        leagueMenTeams1.forEach(team -> AssociationManager.getInstance().registerTeamIntoLeague(leagueMen1.getId(), team));
-        leagueMen1.scheduleMatches();
+        var leagueMen1 = world.getLeagues(year).get(0);
+        var leagueMenTeams1 = createTeams(world, PlayerLevel.MSEN, clubs.subList(0, 10));
+        leagueMenTeams1.forEach(team -> world.registerTeamIntoLeague(leagueMen1.getId(), team));
+        leagueMen1.scheduleMatches(world);
 
         // "B" teams must be formed after 1st league teams so that the 1st league teams are the "A" teams
-        var leagueMen2 = manager.getLeagues(year).get(1);
+        var leagueMen2 = world.getLeagues(year).get(1);
         var leagueMenTeams2 = new ArrayList<Team>();
-        leagueMenTeams2.addAll(createTeams(PlayerLevel.MSEN, clubs.subList(0, 4)));
-        leagueMenTeams2.addAll(createTeams(PlayerLevel.MSEN, clubs.subList(10, 16)));
-        leagueMenTeams2.forEach(team -> AssociationManager.getInstance().registerTeamIntoLeague(leagueMen2.getId(), team));
-        leagueMen2.scheduleMatches();
+        leagueMenTeams2.addAll(createTeams(world, PlayerLevel.MSEN, clubs.subList(0, 4)));
+        leagueMenTeams2.addAll(createTeams(world, PlayerLevel.MSEN, clubs.subList(10, 16)));
+        leagueMenTeams2.forEach(team -> world.registerTeamIntoLeague(leagueMen2.getId(), team));
+        leagueMen2.scheduleMatches(world);
 
         leagueMen1.getLeagueInfo().setLeagueBelow(leagueMen2.getId());
         leagueMen2.getLeagueInfo().setLeagueAbove(leagueMen1.getId());
 
         // "A" teams of the 8 new clubs and "B" teams of clubs 5-6 (their "A" teams play in 1st league)
-        var leagueMen3 = manager.getLeagues(year).get(2);
+        var leagueMen3 = world.getLeagues(year).get(2);
         var leagueMenTeams3 = new ArrayList<Team>();
-        leagueMenTeams3.addAll(createTeams(PlayerLevel.MSEN, clubs.subList(16, 24)));
-        leagueMenTeams3.addAll(createTeams(PlayerLevel.MSEN, clubs.subList(4, 6)));
-        leagueMenTeams3.forEach(team -> AssociationManager.getInstance().registerTeamIntoLeague(leagueMen3.getId(), team));
-        leagueMen3.scheduleMatches();
+        leagueMenTeams3.addAll(createTeams(world, PlayerLevel.MSEN, clubs.subList(16, 24)));
+        leagueMenTeams3.addAll(createTeams(world, PlayerLevel.MSEN, clubs.subList(4, 6)));
+        leagueMenTeams3.forEach(team -> world.registerTeamIntoLeague(leagueMen3.getId(), team));
+        leagueMen3.scheduleMatches(world);
 
         leagueMen2.getLeagueInfo().setLeagueBelow(leagueMen3.getId());
         leagueMen3.getLeagueInfo().setLeagueAbove(leagueMen2.getId());
 
         /*
-        var leagueWomen1 = manager.getLeagues(year).get(2);
-        var leagueWomenTeams1 = createTeams(PlayerLevel.FSEN, List.of(clubs.get(0), clubs.get(1), clubs.get(2), clubs.get(3), clubs.get(4), clubs.get(5), clubs.get(8), clubs.get(9)));
-        leagueWomenTeams1.forEach(team -> AssociationManager.getInstance().registerTeamIntoLeague(leagueWomen1.getId(), team));
-        leagueWomen1.scheduleMatches();
+        var leagueWomen1 = world.getLeagues(year).get(2);
+        var leagueWomenTeams1 = createTeams(world, PlayerLevel.FSEN, List.of(clubs.get(0), clubs.get(1), clubs.get(2), clubs.get(3), clubs.get(4), clubs.get(5), clubs.get(8), clubs.get(9)));
+        leagueWomenTeams1.forEach(team -> world.registerTeamIntoLeague(leagueWomen1.getId(), team));
+        leagueWomen1.scheduleMatches(world);
 
-        var leagueWomen2 = manager.getLeagues(year).get(3);
-        var leagueWomenTeams2 = createTeams(PlayerLevel.FSEN, List.of(clubs.get(6), clubs.get(7), clubs.get(10), clubs.get(11), clubs.get(12), clubs.get(13), clubs.get(14), clubs.get(15)));
-        leagueWomenTeams2.forEach(team -> AssociationManager.getInstance().registerTeamIntoLeague(leagueWomen2.getId(), team));
-        leagueWomen2.scheduleMatches();
+        var leagueWomen2 = world.getLeagues(year).get(3);
+        var leagueWomenTeams2 = createTeams(world, PlayerLevel.FSEN, List.of(clubs.get(6), clubs.get(7), clubs.get(10), clubs.get(11), clubs.get(12), clubs.get(13), clubs.get(14), clubs.get(15)));
+        leagueWomenTeams2.forEach(team -> world.registerTeamIntoLeague(leagueWomen2.getId(), team));
+        leagueWomen2.scheduleMatches(world);
 
         leagueWomen1.getLeagueInfo().setLeagueBelow(leagueWomen2.getId());
-        leagueWomen1.getLeagueInfo().persist();
         leagueWomen2.getLeagueInfo().setLeagueAbove(leagueWomen1.getId());
-        leagueWomen2.getLeagueInfo().persist();
 
-        var leagueJuniorBoys = manager.getLeagues(year).get(4);
-        var leagueJuniorBoysTeams = createTeams(PlayerLevel.MU18, List.of(clubs.get(0), clubs.get(1), clubs.get(3), clubs.get(4), clubs.get(5), clubs.get(7)));
-        leagueJuniorBoysTeams.forEach(team -> AssociationManager.getInstance().registerTeamIntoLeague(leagueJuniorBoys.getId(), team));
-        leagueJuniorBoys.scheduleMatches();
+        var leagueJuniorBoys = world.getLeagues(year).get(4);
+        var leagueJuniorBoysTeams = createTeams(world, PlayerLevel.MU18, List.of(clubs.get(0), clubs.get(1), clubs.get(3), clubs.get(4), clubs.get(5), clubs.get(7)));
+        leagueJuniorBoysTeams.forEach(team -> world.registerTeamIntoLeague(leagueJuniorBoys.getId(), team));
+        leagueJuniorBoys.scheduleMatches(world);
 
-        var leagueJuniorGirls = manager.getLeagues(year).get(5);
-        var leagueJuniorGirlsTeams = createTeams(PlayerLevel.FU18, List.of(clubs.get(0), clubs.get(3), clubs.get(4), clubs.get(7), clubs.get(8), clubs.get(9)));
-        leagueJuniorGirlsTeams.forEach(team -> AssociationManager.getInstance().registerTeamIntoLeague(leagueJuniorGirls.getId(), team));
-        leagueJuniorGirls.scheduleMatches();
+        var leagueJuniorGirls = world.getLeagues(year).get(5);
+        var leagueJuniorGirlsTeams = createTeams(world, PlayerLevel.FU18, List.of(clubs.get(0), clubs.get(3), clubs.get(4), clubs.get(7), clubs.get(8), clubs.get(9)));
+        leagueJuniorGirlsTeams.forEach(team -> world.registerTeamIntoLeague(leagueJuniorGirls.getId(), team));
+        leagueJuniorGirls.scheduleMatches(world);
          */
     }
 
     // this is being called at the beginning of every year
-    public static void recreateLeagues() {
-        AssociationManager manager = AssociationManager.getInstance();
-        var year = manager.getClock().getYear();
-        var previousLeagues = manager.getLeagues(year - 1);
+    public static void recreateLeagues(World world) {
+        var year = world.getClock().getYear();
+        var previousLeagues = world.getLeagues(year - 1);
 
         // previous league ID -> previous league, team ID -> team, team ID -> previous league ID the team plays in next season
         var leaguesById = new HashMap<UUID, League>();
@@ -192,8 +187,8 @@ public class AssociationFactory {
         var recreated = new HashMap<UUID, League>(); // previous league ID -> new league
         previousLeagues.forEach(league -> {
             var info = league.getLeagueInfo();
-            manager.createNewLeague(info.getLeagueName(), info.getLevel(), info.getTier());
-            recreated.put(league.getId(), manager.getLeagues(year).getLast());
+            world.createNewLeague(info.getLeagueName(), info.getLevel(), info.getTier());
+            recreated.put(league.getId(), world.getLeagues(year).getLast());
         });
         previousLeagues.forEach(league -> {
             var info = league.getLeagueInfo();
@@ -203,18 +198,18 @@ public class AssociationFactory {
         });
 
         // register teams into their new leagues and create new schedules
-        teamById.forEach((teamId, team) -> manager.registerTeamIntoLeague(recreated.get(destination.get(teamId)).getId(), team));
-        recreated.values().forEach(League::scheduleMatches);
+        teamById.forEach((teamId, team) -> world.registerTeamIntoLeague(recreated.get(destination.get(teamId)).getId(), team));
+        recreated.values().forEach(league -> league.scheduleMatches(world));
 
         // Club.isActive() compares the registration year, so clubs taking part in the new season must be renewed
         teamById.values().stream()
             .map(team -> team.getTeamInfo().getClubInfo().getClubId())
             .distinct()
-            .map(manager::getClubById)
+            .map(world::getClubById)
             .filter(Objects::nonNull)
-            .forEach(manager::registerClub);
+            .forEach(world::registerClub);
 
-        manager.getUser().refreshFocusedLeague();
+        world.getUser().refreshFocusedLeague();
     }
 
     private static int leagueDepth(League league, Map<UUID, League> leaguesById) {
@@ -248,10 +243,10 @@ public class AssociationFactory {
         return recreated.get(previousLeagueId).getId();
     }
 
-    private static ArrayList<Team> createTeams(PlayerLevel level, List<Club> participants) {
+    private static ArrayList<Team> createTeams(World world, PlayerLevel level, List<Club> participants) {
         ArrayList<Team> ret = new ArrayList<>();
         participants.forEach(club -> {
-            var result = club.formTeam(level);
+            var result = club.formTeam(level, world);
             if (result.ok()) {
                 var newTeam = club.getTeamById(UUID.fromString(result.message()));
                 ret.add(newTeam);

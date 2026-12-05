@@ -1,5 +1,6 @@
 package elrh.softman.gui.tab;
 
+import elrh.softman.Softman;
 import elrh.softman.gui.kit.Cards;
 import elrh.softman.gui.kit.Layouts;
 import elrh.softman.gui.kit.Layouts.Space;
@@ -7,7 +8,6 @@ import elrh.softman.gui.kit.Tokens;
 import elrh.softman.gui.table.TeamPlayersTable;
 import elrh.softman.gui.tile.PlayerInfoTile;
 import elrh.softman.gui.utils.GUIUtils;
-import elrh.softman.logic.AssociationManager;
 import elrh.softman.logic.core.Club;
 import elrh.softman.logic.core.Team;
 import elrh.softman.logic.interfaces.IFocusedClubListener;
@@ -58,13 +58,10 @@ public class TeamTab extends GridPane implements IFocusedTeamListener, IFocusedC
         add(playerInfo, 1, 1);
         playersTable.setPlayerInfo(playerInfo);
 
-        var user = AssociationManager.getInstance().getUser();
+        var user = Softman.getWorld().getUser();
 
         focusedClubChanged(user.getFocusedClub());
         focusedTeamChanged(user.getFocusedTeam());
-
-        user.registerFocusedClubListener(this);
-        user.registerFocusedTeamListener(this);
     }
 
     @Override

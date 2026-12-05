@@ -1,16 +1,13 @@
 package elrh.softman.gui.frame;
 
 import elrh.softman.Softman;
-import elrh.softman.gui.MainLayout;
 import elrh.softman.gui.kit.Icons;
 import elrh.softman.gui.kit.Images;
 import elrh.softman.gui.kit.Layouts.Space;
 import elrh.softman.gui.kit.Tokens;
 import elrh.softman.gui.utils.GUIUtils;
 import elrh.softman.gui.utils.InfoUtils;
-import elrh.softman.logic.AssociationManager;
 import elrh.softman.utils.Constants;
-import elrh.softman.utils.factory.AssociationFactory;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
 import javafx.scene.control.Menu;
@@ -43,22 +40,18 @@ public class MenuFrame extends HBox {
 
         var newGame = item("New game", Feather.FILE_PLUS, () -> {
             if (InfoUtils.confirm("Start a new game? Unsaved progress will be lost.")) {
-                AssociationManager.getInstance().reset();
-                AssociationFactory.populateAssociation();
-                MainLayout.getInstance().setUp();
+                Softman.newGame();
             }
         });
 
         var loadGame = item("Load game", Feather.FOLDER, () -> {
-            var world = AssociationManager.getInstance();
-            if (!world.hasSaveFile(Constants.DEFAULT_GAME_ID)) {
+            if (!Softman.getWorld().hasSaveFile(Constants.DEFAULT_GAME_ID)) {
                 InfoUtils.showMessage("No saved game found.");
                 return;
             }
             if (InfoUtils.confirm("Load the last saved game? Unsaved progress will be lost.")) {
-                var result = world.loadGame(Constants.DEFAULT_GAME_ID);
+                var result = Softman.loadGame();
                 if (result.ok()) {
-                    MainLayout.getInstance().setUp();
                     InfoUtils.showMessage("Game loaded.");
                 } else {
                     InfoUtils.showMessage("Load failed: " + result.message());
@@ -67,7 +60,7 @@ public class MenuFrame extends HBox {
         });
 
         var saveGame = item("Save game", Feather.SAVE, () -> {
-            var result = AssociationManager.getInstance().saveGame(Constants.DEFAULT_GAME_ID);
+            var result = Softman.saveGame();
             InfoUtils.showMessage(result.ok() ? "Game saved." : "Save failed: " + result.message());
         });
 

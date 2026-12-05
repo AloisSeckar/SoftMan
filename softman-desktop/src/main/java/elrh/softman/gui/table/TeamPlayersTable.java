@@ -1,5 +1,6 @@
 package elrh.softman.gui.table;
 
+import elrh.softman.Softman;
 import elrh.softman.gui.kit.Layouts;
 import elrh.softman.gui.kit.Tables;
 import elrh.softman.gui.tab.PlayerTab;
@@ -29,7 +30,7 @@ public class TeamPlayersTable extends VBox {
         table.getColumns().setAll(List.of(
             Tables.column("#", PlayerInfo::getNumber).centered().width(3).build(),
             Tables.column("Name", PlayerInfo::getName).width(14).build(),
-            Tables.column("Age", PlayerInfo::getAge).centered().width(4).build(),
+            Tables.column("Age", (PlayerInfo p) -> p.getAge(Softman.getWorld().getClock().getYear())).centered().width(4).build(),
             rating("Overall", PlayerAttributes::getTotal),
             rating("Batting", PlayerAttributes::getBattingSkill),
             rating("Pitching", PlayerAttributes::getPitchingSkill),

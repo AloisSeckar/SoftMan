@@ -1,8 +1,8 @@
 package elrh.softman.logic.core;
 
+import elrh.softman.logic.World;
 import elrh.softman.logic.core.data.PlayerAttributes;
 import elrh.softman.logic.core.data.PlayerInfo;
-import elrh.softman.logic.AssociationManager;
 import elrh.softman.logic.core.data.PlayerStats;
 import elrh.softman.logic.enums.PlayerLevel;
 import java.util.ArrayList;
@@ -33,12 +33,12 @@ public class Player {
         return playerInfo.getPlayerId();
     }
 
-    public boolean isActive() {
-        return getPlayerInfo().getRegistered() == AssociationManager.getInstance().getClock().getYear();
+    public boolean isActive(int year) {
+        return getPlayerInfo().getRegistered() == year;
     }
 
-    public void register() {
-        AssociationManager.getInstance().registerPlayer(this);
+    public void register(World world) {
+        world.registerPlayer(this);
     }
 
     // years with at least one played game, ascending

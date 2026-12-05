@@ -18,16 +18,15 @@ Entries marked **ARCHITECTURE.md:** name the sections to update once the item is
 
 Carried over from the archived [2026-architecture-changes.md](../docs/archive/2026-architecture-changes.md) (headless core for a future async multiplayer server). Rationale and the "what not to do now" list live there.
 
- 1. **Instance-scoped `World` instead of singletons** — `AssociationManager` becomes a `World` passed explicitly (clock, leagues, clubs, players, RNG); delete `testMode` (exists only to bypass JavaFX in tests). Conflicts with the current `getInstance()` convention — decide before starting. **ARCHITECTURE.md:** Cross-cutting patterns (Façade, Singletons everywhere), Conventions (Singletons).
- 2. **Seeded, injected RNG** — one `RandomGenerator` per world, seeded from a stored long; remove the `new Random()` calls in `MatchSimulator`, `SimUtils`, `StatsUtils`, `PlayerAttributes`, `Team`, `RandomSubstitutionStrategy` and the factories. Enables replays from `(seed, matchId)`. Also replaces the shared static `Random` instances that contend across `ForkJoinPool` workers: each simulator gets its own generator. **ARCHITECTURE.md:** Cross-cutting patterns (new RNG bullet), Match simulation model; add the "no `new Random()`, use the world RNG" rule to Conventions.
- 3. **`MatchSimulator` / `SimUtils` / `StatsUtils` tests** — deterministic once the RNG is seeded. **ARCHITECTURE.md:** Tests.
- 4. **Explicit tick in core** — a pure `advanceTo(date)` returning results; `SimulationService` becomes a thin wrapper instead of `AssociationManager` delegating to `ISimulationRunner` (or `plainAdvanceToNextDay` in test mode). Matchday stays data, not "the user clicked Next Day".
- 5. **Commands in, events out** — sealed `Command` records (`SetLineup`, advance time, …) validated by core; `LineupTab` currently builds a `Lineup` and sets it directly. Simulation emits events instead of text lines through `IMatchReporter`. **ARCHITECTURE.md:** Cross-cutting patterns (Ports & adapters), Match simulation model; add the "GUI changes game state only through commands" rule to Conventions.
- 6. **Orders + deadline model** — orders accumulate, the tick resolves them; AI managers are just another order source.
- 7. **Identity and ownership** — a `ManagerId` that teams reference; split "who am I" (`activeClub`) from "what am I looking at" (`focusedClub`/`focusedTeam`) in `UserManager`; authorization checks in core.
- 8. **Reconsider OrmLite (optional)** — slowly maintained; plain JDBC + records or JDBI 3 are the candidates. Now a `softman-db`-only change behind `IGameRepository`. **ARCHITECTURE.md:** Tech Stack (Persistence row), module table (`softman-db` row), Package map (`db` row), Persisted tables.
- 9. **JPMS (optional)** — `module-info.java` per module; fixes the "unnamed module" JavaFX warning. **ARCHITECTURE.md:** Tech Stack (Language row), module table, Conventions.
-10. **Manager pillars** — training, transfer market, finances; build on top of the items above. **ARCHITECTURE.md:** Feature Status.
+1. **Seeded, injected RNG** — one `RandomGenerator` per world, seeded from a stored long; remove the `new Random()` calls in `MatchSimulator`, `SimUtils`, `StatsUtils`, `PlayerAttributes`, `Team`, `RandomSubstitutionStrategy` and the factories. Enables replays from `(seed, matchId)`. Also replaces the shared static `Random` instances that contend across `ForkJoinPool` workers: each simulator gets its own generator. **ARCHITECTURE.md:** Cross-cutting patterns (new RNG bullet), Match simulation model; add the "no `new Random()`, use the world RNG" rule to Conventions.
+2. **`MatchSimulator` / `SimUtils` / `StatsUtils` tests** — deterministic once the RNG is seeded. **ARCHITECTURE.md:** Tests.
+3. **Explicit tick in core** — a pure `advanceTo(date)` returning results; `SimulationService` becomes a thin wrapper instead of `World` delegating to `ISimulationRunner` (or `plainAdvanceToNextDay` when no runner is wired). Matchday stays data, not "the user clicked Next Day".
+4. **Commands in, events out** — sealed `Command` records (`SetLineup`, advance time, …) validated by core; `LineupTab` currently builds a `Lineup` and sets it directly. Simulation emits events instead of text lines through `IMatchReporter`. **ARCHITECTURE.md:** Cross-cutting patterns (Ports & adapters), Match simulation model; add the "GUI changes game state only through commands" rule to Conventions.
+5. **Orders + deadline model** — orders accumulate, the tick resolves them; AI managers are just another order source.
+6. **Identity and ownership** — a `ManagerId` that teams reference; split "who am I" (`activeClub`) from "what am I looking at" (`focusedClub`/`focusedTeam`) in `UserManager`; authorization checks in core.
+7. **Reconsider OrmLite (optional)** — slowly maintained; plain JDBC + records or JDBI 3 are the candidates. Now a `softman-db`-only change behind `IGameRepository`. **ARCHITECTURE.md:** Tech Stack (Persistence row), module table (`softman-db` row), Package map (`db` row), Persisted tables.
+8. **JPMS (optional)** — `module-info.java` per module; fixes the "unnamed module" JavaFX warning. **ARCHITECTURE.md:** Tech Stack (Language row), module table, Conventions.
+9. **Manager pillars** — training, transfer market, finances; build on top of the items above. **ARCHITECTURE.md:** Feature Status.
 
 ## Match substitutions
 
@@ -82,6 +81,7 @@ Carried over from the archived [2026-architecture-changes.md](../docs/archive/20
 12. **StatsUtils naming** — `StatsUtils`: rename the method if it stays in this class.
 13. **Fatigue by playtime** — `StatsUtils`: base fatigue on actual playtime.
 14. **`checkDefense` weak points** — `Lineup.checkDefense`: (a) an empty batting spot is skipped silently, a missing position shows only as "Nobody plays X"; (b) returns only the first error; (c) does not check that one player occupies two spots; (d) `MatchSimulator.ensureDefense` calls `markDefenseChecked()` after `settleDefense()` without re-checking, so a still-invalid lineup is treated as checked and a missing position later yields a null pitcher or fielder; (e) allocates an `EnumMap` on every call.
+15. **Unused `Player.register(World)`** — `Player.register(World)` has no callers; remove it.
 
 ## Logging
 
@@ -89,5 +89,5 @@ Carried over from the archived [2026-architecture-changes.md](../docs/archive/20
 
 ## Tests
 
-1. **Player factory in tests** — `AssociationManagerTest`: use a player factory method.
-2. **Untested methods** — `AssociationManagerTest`: test the listed methods that have no tests yet.
+1. **Player factory in tests** — `WorldTest`: use a player factory method.
+2. **Untested methods** — `WorldTest`: test the listed methods that have no tests yet.

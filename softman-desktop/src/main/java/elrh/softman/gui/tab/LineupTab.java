@@ -1,6 +1,7 @@
 package elrh.softman.gui.tab;
 
 import atlantafx.base.theme.Styles;
+import elrh.softman.Softman;
 import elrh.softman.gui.kit.Icons;
 import elrh.softman.gui.kit.Layouts;
 import elrh.softman.gui.kit.Layouts.Space;
@@ -8,7 +9,6 @@ import elrh.softman.gui.kit.Tokens;
 import elrh.softman.gui.tile.DefenseTile;
 import elrh.softman.gui.tile.LineupTile;
 import elrh.softman.gui.utils.GUIUtils;
-import elrh.softman.logic.AssociationManager;
 import elrh.softman.logic.core.Club;
 import elrh.softman.logic.core.Lineup;
 import elrh.softman.logic.core.Team;
@@ -69,13 +69,10 @@ public class LineupTab extends GridPane implements IFocusedTeamListener, IFocuse
         defenseTile = new DefenseTile();
         add(Layouts.grow(defenseTile), 1, 1);
 
-        var user = AssociationManager.getInstance().getUser();
+        var user = Softman.getWorld().getUser();
 
         focusedClubChanged(user.getFocusedClub());
         focusedTeamChanged(user.getFocusedTeam());
-
-        user.registerFocusedClubListener(this);
-        user.registerFocusedTeamListener(this);
     }
 
     @Override
@@ -97,7 +94,7 @@ public class LineupTab extends GridPane implements IFocusedTeamListener, IFocuse
         lineupTile.fillLineup(newlyFocusedTeam.getDefaultLineup());
         showDefense(newlyFocusedTeam.getDefaultLineup());
 
-        var readOnly = !AssociationManager.getInstance().getUser().userManagesTeam(newlyFocusedTeam.getId());
+        var readOnly = !Softman.getWorld().getUser().userManagesTeam(newlyFocusedTeam.getId());
         lineupTile.setReadOnly(readOnly);
         saveButton.setDisable(readOnly);
     }
@@ -106,7 +103,7 @@ public class LineupTab extends GridPane implements IFocusedTeamListener, IFocuse
         String check = lineupTile.checkLineup();
         if (StringUtils.isBlank(check)) {
             Lineup lineup = lineupTile.getLineup();
-            AssociationManager.getInstance().getUser().getFocusedTeam().setLineup(lineup);
+            Softman.getWorld().getUser().getFocusedTeam().setLineup(lineup);
             showDefense(lineup);
         } else {
             var alert = new Alert(Alert.AlertType.WARNING);

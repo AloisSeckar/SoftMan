@@ -1,6 +1,7 @@
 package elrh.softman.gui.frame;
 
 import atlantafx.base.theme.Styles;
+import elrh.softman.Softman;
 import elrh.softman.gui.kit.Icons;
 import elrh.softman.gui.kit.Layouts;
 import elrh.softman.gui.kit.Layouts.Space;
@@ -12,7 +13,6 @@ import elrh.softman.gui.tab.PlayerTab;
 import elrh.softman.gui.tab.StandingsTab;
 import elrh.softman.gui.tab.TeamTab;
 import elrh.softman.gui.tab.TrainingTab;
-import elrh.softman.logic.AssociationManager;
 import elrh.softman.utils.Utils;
 import java.util.EnumMap;
 import java.util.Map;
@@ -73,10 +73,28 @@ public class ContentFrame extends TabPane {
     }
 
     public void setUp() {
+        var world = Softman.getWorld();
+        var user = world.getUser();
+        user.registerFocusedClubListener(ClubTab.getInstance());
+        user.registerFocusedTeamListener(ClubTab.getInstance());
+        user.registerFocusedClubListener(LineupTab.getInstance());
+        user.registerFocusedTeamListener(LineupTab.getInstance());
+        user.registerFocusedTeamListener(PlayerTab.getInstance());
+        user.registerFocusedTeamListener(StandingsTab.getInstance());
+        user.registerFocusedClubListener(TeamTab.getInstance());
+        user.registerFocusedTeamListener(TeamTab.getInstance());
+
+        if (user.getFocusedClub() != null) {
+            user.setFocusedClub(user.getFocusedClub());
+        }
+        if (user.getFocusedTeam() != null) {
+            user.setFocusedTeam(user.getFocusedTeam());
+        }
+
         ClubTab.getInstance().refresh();
         StandingsTab.getInstance().refresh();
 
-        var testMatches = AssociationManager.getInstance().getDailyMatchesForUser();
+        var testMatches = world.getDailyMatchesForUser();
         var match = Utils.getFirstItem(testMatches);
         if (match != null) {
             MatchTab.getInstance().setMatch(match);

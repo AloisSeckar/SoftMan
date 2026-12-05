@@ -1,5 +1,6 @@
 package elrh.softman.gui.tab;
 
+import elrh.softman.Softman;
 import elrh.softman.gui.kit.Cards;
 import elrh.softman.gui.kit.Icons;
 import elrh.softman.gui.kit.Layouts;
@@ -7,7 +8,6 @@ import elrh.softman.gui.kit.Layouts.Space;
 import elrh.softman.gui.kit.Tokens;
 import elrh.softman.gui.table.LeagueStadingsTable;
 import elrh.softman.gui.utils.InfoUtils;
-import elrh.softman.logic.AssociationManager;
 import elrh.softman.logic.core.Team;
 import elrh.softman.logic.interfaces.IFocusedTeamListener;
 import java.time.LocalDate;
@@ -63,8 +63,6 @@ public class StandingsTab extends GridPane implements IFocusedTeamListener {
         standingsCard.setMaxHeight(Region.USE_PREF_SIZE);
         GridPane.setValignment(standingsCard, VPos.TOP);
         add(standingsCard, 1, 0);
-
-        AssociationManager.getInstance().getUser().registerFocusedTeamListener(this);
     }
 
     @Override
@@ -74,17 +72,17 @@ public class StandingsTab extends GridPane implements IFocusedTeamListener {
 
     /** Reloads the standings table for the league of the user's focused team. */
     public void refresh() {
-        leagueTable.setLeague(AssociationManager.getInstance().getUser().getFocusedLeague());
+        leagueTable.setLeague(Softman.getWorld().getUser().getFocusedLeague());
     }
 
     private void mockLeague() {
-        var manager = AssociationManager.getInstance();
-        var seasonEnd = LocalDate.of(manager.getClock().getYear(), 10, 31);
-        manager.simulateUntil(seasonEnd);
+        var world = Softman.getWorld();
+        var seasonEnd = LocalDate.of(world.getClock().getYear(), 10, 31);
+        world.simulateUntil(seasonEnd);
     }
 
     private void mockRound() {
-        var result = AssociationManager.getInstance().simulateNextMatchDay();
+        var result = Softman.getWorld().simulateNextMatchDay();
         if (result != null && !result.ok()) {
             InfoUtils.showMessage(result.message());
         }

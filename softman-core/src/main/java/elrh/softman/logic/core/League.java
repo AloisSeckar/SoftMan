@@ -1,7 +1,7 @@
 package elrh.softman.logic.core;
 
-import elrh.softman.logic.AssociationManager;
 import elrh.softman.logic.Result;
+import elrh.softman.logic.World;
 import elrh.softman.utils.Constants;
 import elrh.softman.logic.core.data.LeagueInfo;
 import elrh.softman.logic.core.data.MatchInfo;
@@ -74,7 +74,7 @@ public class League {
         }
     }
 
-    public Result scheduleMatches() {
+    public Result scheduleMatches(World world) {
         try {
             var matchNumberBase = leagueInfo.getMatchNumber();
             var matchesPerRound = teams.size() / 2;
@@ -114,7 +114,7 @@ public class League {
                         info.getLeagueRound());
                     matches.put(match.getId(), match);
                     indexMatchByDay(match);
-                    AssociationManager.getInstance().addCurrentMatch(match);
+                    world.addCurrentMatch(match);
                 }
                 shiftTeams();
                 roundDate = roundDate.plusDays(7);

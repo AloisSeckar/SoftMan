@@ -8,7 +8,9 @@ import elrh.softman.db.SqliteGameRepository;
 import elrh.softman.gui.MainLayout;
 import elrh.softman.gui.sim.SimulationController;
 import elrh.softman.gui.utils.InfoUtils;
-import elrh.softman.logic.AssociationManager;
+import elrh.softman.logic.Result;
+import elrh.softman.logic.World;
+import elrh.softman.logic.interfaces.IGameRepository;
 import elrh.softman.utils.Constants;
 import elrh.softman.utils.factory.AssociationFactory;
 import elrh.softman.utils.factory.PlayerFactory;
@@ -25,6 +27,54 @@ import javafx.stage.WindowEvent;
 public class Softman extends Application {
     
     private static Stage primaryStage;
+    private static World world;
+    private static IGameRepository gameRepository;
+    private static ProgressIndicator spinner;
+
+    /** Returns the active game world for the desktop client. */
+    public static World getWorld() {
+        return world;
+    }
+
+    /** Replaces the active game world (used by startup, game transitions, and GUI tests). */
+    public static void setWorld(World newWorld) {
+        world = Objects.requireNonNull(newWorld);
+    }
+
+    /** Starts a fresh game in a new World instance and refreshes the UI. */
+    public static void newGame() {
+        var fresh = new World();
+        wireWorld(fresh);
+        AssociationFactory.populateAssociation(fresh);
+        world = fresh;
+        MainLayout.getInstance().setUp();
+    }
+
+    /**
+     * Loads the saved game into a fresh World instance and switches to it on success.
+     *
+     * @return result of the load operation; on failure the current world remains untouched
+     */
+    public static Result loadGame() {
+        var fresh = new World();
+        fresh.setGameRepository(gameRepository);
+        var result = fresh.loadGame(Constants.DEFAULT_GAME_ID);
+        if (result.ok()) {
+            wireWorld(fresh);
+            world = fresh;
+            MainLayout.getInstance().setUp();
+        }
+        return result;
+    }
+
+    /**
+     * Saves the active world to the default save slot.
+     *
+     * @return result of the save operation
+     */
+    public static Result saveGame() {
+        return world.saveGame(Constants.DEFAULT_GAME_ID);
+    }
 
     @Override
     public void start(Stage primaryStage) {
@@ -68,7 +118,7 @@ public class Softman extends Application {
 
     ////////////////////////////////////////////////////////////////////////////
     private void setupStage() {
-        var spinner = new ProgressIndicator();
+        spinner = new ProgressIndicator();
         spinner.setVisible(false);
 
         var wrappingLayout = new StackPane(MainLayout.getInstance(), spinner);
@@ -76,8 +126,7 @@ public class Softman extends Application {
         var scene = new Scene(wrappingLayout, 0, 0);
         applyTheme(scene);
 
-        AssociationManager.getInstance().setSimulationRunner(new SimulationController(spinner));
-        AssociationManager.getInstance().setConfirmationPrompt(InfoUtils::confirm);
+        wireWorld(world);
         MainLayout.getInstance().setUp();
         
         primaryStage.setTitle("SOFTMAN 0.1");
@@ -146,22 +195,35 @@ public class Softman extends Application {
         Application.setUserAgentStylesheet(theme.getUserAgentStylesheet());
     }
 
+    private static void wireWorld(World target) {
+        target.setGameRepository(gameRepository);
+        target.setConfirmationPrompt(InfoUtils::confirm);
+        if (spinner != null) {
+            target.setSimulationRunner(new SimulationController(target, spinner));
+        }
+    }
+
     private static SqliteNameSource nameSource;
 
     private static void setupGame() {
         nameSource = new SqliteNameSource();
         PlayerFactory.setNameSource(nameSource);
+        gameRepository = new SqliteGameRepository();
 
-        var world = AssociationManager.getInstance();
-        world.setGameRepository(new SqliteGameRepository());
-        if (world.hasSaveFile(Constants.DEFAULT_GAME_ID) && world.loadGame(Constants.DEFAULT_GAME_ID).ok()) {
+        var fresh = new World();
+        fresh.setGameRepository(gameRepository);
+        if (fresh.hasSaveFile(Constants.DEFAULT_GAME_ID) && fresh.loadGame(Constants.DEFAULT_GAME_ID).ok()) {
+            world = fresh;
             return;
         }
-        AssociationFactory.populateAssociation();
+        AssociationFactory.populateAssociation(fresh);
+        world = fresh;
     }
     
     private static void tearDownGame() {
-        AssociationManager.getInstance().saveGame(Constants.DEFAULT_GAME_ID);
+        if (world != null) {
+            world.saveGame(Constants.DEFAULT_GAME_ID);
+        }
         if (nameSource != null) {
             nameSource.close();
         }

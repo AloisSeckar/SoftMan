@@ -8,6 +8,11 @@ Group entries under `## YYYY-MM-DD` headings with the newest day at the top (imm
 
 <!-- ↑↑↑ agentcreed ↑↑↑ -->
 
+## 2026-12-05
+
+- Replaced the `AssociationManager` singleton with an instance-scoped `World` in `softman-core` and deleted `testMode` (`World` runs synchronously when no `ISimulationRunner` is wired). GUI frames/tabs in `softman-desktop` remain singletons for now.
+- `Softman` owns the active `World` and creates a fresh instance on startup, New game, and Load game (leaving the current world untouched if load fails); `ContentFrame.setUp()` re-registers tab focus listeners on the new `World.getUser()`.
+
 ## 2026-12-02
 
 - `Match.toString()` prints a compact header (id, teams, date) instead of the Lombok dump of the whole play-by-play list, which was slowing per-match logging on the `ForkJoinPool` workers.

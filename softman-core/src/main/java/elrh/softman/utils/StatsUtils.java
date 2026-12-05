@@ -1,6 +1,6 @@
 package elrh.softman.utils;
 
-import elrh.softman.logic.AssociationManager;
+import elrh.softman.logic.World;
 import elrh.softman.logic.core.Lineup;
 import elrh.softman.logic.core.data.PlayerRecord;
 import elrh.softman.logic.core.data.PlayerStats;
@@ -29,7 +29,7 @@ public class StatsUtils {
         LEFT_FIELD, CENTER_FIELD, RIGHT_FIELD
     );
 
-    public static void saveStats(Lineup lineup) {
+    public static void saveStats(World world, Lineup lineup) {
         // several records of one player share the same stats object
         var saved = Collections.newSetFromMap(new IdentityHashMap<PlayerStats, Boolean>());
         for (int i = 0; i < Lineup.POSITION_PLAYERS; i++) {
@@ -40,7 +40,7 @@ public class StatsUtils {
                     if (!saved.add(stats)) {
                         return;
                     }
-                    var player = AssociationManager.getInstance().getPlayerById(data.getPlayer().getPlayerId());
+                    var player = world.getPlayerById(data.getPlayer().getPlayerId());
                     player.getStats().add(stats);
                     player.increaseFatigue(ActivityType.MATCH);
                 });

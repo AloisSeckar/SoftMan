@@ -6,6 +6,7 @@ import elrh.softman.logic.core.data.PlayerInfo;
 import elrh.softman.logic.core.data.PlayerRecord;
 import elrh.softman.logic.enums.PlayerGender;
 import elrh.softman.logic.enums.PlayerPosition;
+import elrh.softman.utils.Constants;
 import elrh.softman.utils.factory.PlayerFactory;
 import static elrh.softman.test.utils.TestUtils.ELEMENT_NAME;
 import org.junit.jupiter.api.*;
@@ -15,8 +16,8 @@ import static org.hamcrest.CoreMatchers.containsString;
 
 public class LineupTest {
 
-    private final PlayerInfo player1 = PlayerFactory.getRandomPlayer(PlayerGender.M, 2022, 1).getPlayerInfo();
-    private final PlayerInfo player2 = PlayerFactory.getRandomPlayer(PlayerGender.M, 2022, 2).getPlayerInfo();
+    private final PlayerInfo player1 = PlayerFactory.getRandomPlayer(PlayerGender.M, 2022, 1, Constants.START_YEAR).getPlayerInfo();
+    private final PlayerInfo player2 = PlayerFactory.getRandomPlayer(PlayerGender.M, 2022, 2, Constants.START_YEAR).getPlayerInfo();
 
     private final PlayerRecord playerRecord1 = new PlayerRecord(player1, PlayerPosition.PITCHER);
     private final PlayerRecord playerRecord2 = new PlayerRecord(player2, PlayerPosition.CATCHER);
@@ -158,7 +159,7 @@ public class LineupTest {
         var positions = PlayerPosition.getAvailablePositions(false, false);
         var starters = new PlayerInfo[positions.size()];
         for (int i = 0; i < positions.size(); i++) {
-            starters[i] = PlayerFactory.getRandomPlayer(PlayerGender.M, 2022, i + 10).getPlayerInfo();
+            starters[i] = PlayerFactory.getRandomPlayer(PlayerGender.M, 2022, i + 10, Constants.START_YEAR).getPlayerInfo();
             lineup.initPositionPlayer(i + 1, new PlayerRecord(starters[i], positions.get(i)));
         }
         return starters;
