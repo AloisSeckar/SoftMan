@@ -79,7 +79,7 @@ graph TD
 | core | `logic.core.data` | `AbstractEntity` + plain data holders: `ClubInfo`, `LeagueInfo`, `TeamInfo`, `LineupInfo`, `MatchInfo`, `MatchPlayByPlay`, `PlayerInfo`, `PlayerAttributes`, `PlayerRecord`, `PlayerStats` |
 | core | `logic.core.stats` | `Standing`, `BoxScore` |
 | core | `logic.managers` | `ClockManager`, `UserManager` |
-| core | `logic.enums` | `PlayerPosition`, `PlayerLevel`, `PlayerGender`, `MatchStatus`, `StatsType`, `ActivityType` |
+| core | `logic.enums` | `PlayerPosition`, `PlayerLevel`, `PlayerGender`, `MatchStatus`, `StatsType`, `ActivityType`, `PAOutcome` |
 | core | `logic.interfaces` | `IFocusedClubListener`, `IFocusedTeamListener`, `ISimulationRunner`, `IMatchReporter`, `IConfirmationPrompt`, `IGameRepository`, `INameSource`, `ISubstitutionStrategy` |
 | core | `logic.strategy` | `RandomSubstitutionStrategy` |
 | core | `utils` | `Constants`, `ErrorUtils`, `SimUtils`, `StatsUtils`, `Utils` |
@@ -231,11 +231,11 @@ Known bugs in the features below are tracked in [.creed/BACKLOG.md](./.creed/BAC
 
 ## Tests
 
-- `softman-core` — `AbstractEntityTest`, `AssociationManagerTest` (incl. the walk-off rule), `ClockManagerTest`, `ClubTest`, `LeagueTest`, `LineupTest` (incl. substitutions), `MatchTest`, `PlayerTest`, `TeamTest`, `UserManagerTest`, helper `TestUtils`. Pure in-memory; no test touches a database.
+- `softman-core` — `AbstractEntityTest`, `AssociationManagerTest` (incl. the walk-off rule), `ClockManagerTest`, `ClubTest`, `LeagueTest`, `LineupTest` (incl. substitutions), `MatchTest`, `PlayerTest`, `StatsUtilsTest` (pitch-count invariants per `PAOutcome`), `TeamTest`, `UserManagerTest`, helper `TestUtils`. Pure in-memory; no test touches a database.
 - `softman-desktop` — `GuiSmokeTest` (TestFX, `Headless` glass platform, `-Dtest.glass.platform=Win` shows the window): all tabs present and render, `switchTo` navigation, every tile constructs and loads, kit components, dark theme.
 - `softman-db` — no test sources.
 
-**Not covered:** the persistence layer including the save/load round-trip, `MatchSimulator` and the `SimUtils` probability model (only the walk-off rule is checked statistically), `StatsUtils` computations, GUI behaviour beyond smoke rendering, `SimulationService` concurrency.
+**Not covered:** the persistence layer including the save/load round-trip, `MatchSimulator` and the `SimUtils` probability model (only the walk-off rule is checked statistically), most `StatsUtils` computations, GUI behaviour beyond smoke rendering, `SimulationService` concurrency.
 
 ## Repository Layout and Resources
 

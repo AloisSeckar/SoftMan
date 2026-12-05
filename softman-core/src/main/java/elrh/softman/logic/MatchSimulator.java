@@ -5,6 +5,7 @@ import elrh.softman.logic.core.data.PlayerInfo;
 import elrh.softman.logic.core.data.PlayerRecord;
 import elrh.softman.logic.core.data.MatchPlayByPlay;
 import elrh.softman.logic.core.Match;
+import elrh.softman.logic.enums.PAOutcome;
 import elrh.softman.logic.enums.PlayerPosition;
 import static elrh.softman.logic.enums.MatchStatus.*;
 import static elrh.softman.logic.enums.PlayerPosition.*;
@@ -439,7 +440,7 @@ public class MatchSimulator {
         appendText(String.format("%s STRUCK OUT %s TO %s\n", batter, stance, pitcher));
 
         StatsUtils.incK(batter);
-        StatsUtils.handleFinishedBF(pitcher, true, 0, 3);
+        StatsUtils.handleFinishedBF(pitcher, PAOutcome.STRIKEOUT);
         pitcher.getStats().inc(PK);
         StatsUtils.incFielding(fieldingLineup, CATCHER, FPO);
         StatsUtils.incIP(fieldingLineup);
@@ -458,7 +459,7 @@ public class MatchSimulator {
         } else {
             batter.getStats().inc(BHP);
         }
-        StatsUtils.handleFinishedBF(pitcher, false, walked ? 4 : 1, 0);
+        StatsUtils.handleFinishedBF(pitcher, walked ? PAOutcome.WALK : PAOutcome.HIT_BY_PITCH);
 
         //if (base1 != null && base2 != null && base3 != null) {
         //    batter.getStats().inc(BRB);
@@ -474,7 +475,7 @@ public class MatchSimulator {
 
         if (SimUtils.P_H.equals(playOutcome)) {
             StatsUtils.incH(batter);
-            StatsUtils.handleFinishedBF(pitcher, true, 0, 0);
+            StatsUtils.handleFinishedBF(pitcher, PAOutcome.IN_PLAY);
             pitcher.getStats().inc(PH);
 
             String hitString;
@@ -531,7 +532,7 @@ public class MatchSimulator {
 
             if (SimUtils.F_O.equals(fieldingOutcome)) {
                 StatsUtils.incAB(batter);
-                StatsUtils.handleFinishedBF(pitcher, true, 0, 0);
+                StatsUtils.handleFinishedBF(pitcher, PAOutcome.IN_PLAY);
                 fielder.getStats().inc(FPO);
                 StatsUtils.incIP(fieldingLineup);
 
@@ -540,7 +541,7 @@ public class MatchSimulator {
 
             } else {
                 StatsUtils.incAB(batter);
-                StatsUtils.handleFinishedBF(pitcher, true, 0, 0);
+                StatsUtils.handleFinishedBF(pitcher, PAOutcome.IN_PLAY);
                 fielder.getStats().inc(FE);
 
                 handleAdvances(1, false);

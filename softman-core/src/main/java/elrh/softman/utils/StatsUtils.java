@@ -5,6 +5,7 @@ import elrh.softman.logic.core.Lineup;
 import elrh.softman.logic.core.data.PlayerRecord;
 import elrh.softman.logic.core.data.PlayerStats;
 import elrh.softman.logic.enums.ActivityType;
+import elrh.softman.logic.enums.PAOutcome;
 import elrh.softman.logic.enums.PlayerPosition;
 import static elrh.softman.logic.enums.PlayerPosition.*;
 import elrh.softman.logic.enums.StatsType;
@@ -14,9 +15,13 @@ import java.util.Collections;
 import java.util.EnumSet;
 import java.util.IdentityHashMap;
 import java.util.Random;
+import java.util.random.RandomGenerator;
 import org.apache.commons.lang3.StringUtils;
 
 public class StatsUtils {
+
+    private static final double FOUL_PROBABILITY = 0.35;
+    private static final Random RANDOM = new Random();
 
     private static final EnumSet<PlayerPosition> FIELDING_POSITIONS = EnumSet.of(
         PITCHER, CATCHER,
@@ -156,17 +161,40 @@ public class StatsUtils {
         }
     }
 
-    public static void handleFinishedBF(PlayerRecord pitcher, boolean isAB, int minBalls, int minStrikes) {
-        if (pitcher != null) {
-            pitcher.getStats().inc(PBF);
-            if (isAB) {
-                pitcher.getStats().inc(PAB);
-            }
-            var random = new Random();
-            var pitches = Math.min(minBalls + minStrikes + random.nextInt(8), 1);
-            var balls = minBalls + random.nextInt(Math.max(4 - minBalls, 1));
-            incNP(pitcher, pitches, pitches - balls);
+    /**
+     * Records a finished batter faced, optional at-bat, and simulated pitch and strike counts for the pitcher.
+     *
+     * @param pitcher pitcher who faced the batter (ignored if null)
+     * @param outcome plate appearance outcome determining valid ball and strike ranges
+     */
+    public static void handleFinishedBF(PlayerRecord pitcher, PAOutcome outcome) {
+        handleFinishedBF(pitcher, outcome, RANDOM);
+    }
+
+    /**
+     * Records a finished batter faced, optional at-bat, and simulated pitch and strike counts using the given RNG.
+     *
+     * @param pitcher pitcher who faced the batter (ignored if null)
+     * @param outcome plate appearance outcome determining valid ball and strike ranges
+     * @param random  random generator for ball, strike, and foul-ball rolls
+     */
+    public static void handleFinishedBF(PlayerRecord pitcher, PAOutcome outcome, RandomGenerator random) {
+        if (pitcher == null || outcome == null) {
+            return;
         }
+        pitcher.getStats().inc(PBF);
+        if (outcome.isAtBat()) {
+            pitcher.getStats().inc(PAB);
+        }
+        int balls = random.nextInt(outcome.getMinBalls(), outcome.getMaxBalls() + 1);
+        int strikes = random.nextInt(outcome.getMinStrikes(), outcome.getMaxBaseStrikes() + 1);
+        if (strikes == outcome.getMaxBaseStrikes()) {
+            // two-strike counts can be extended indefinitely by foul balls
+            while (random.nextDouble() < FOUL_PROBABILITY) {
+                strikes++;
+            }
+        }
+        incNP(pitcher, balls + strikes, strikes);
     }
 
     private static void incNP(PlayerRecord pitcher, int pitches, int strikes) {
