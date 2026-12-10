@@ -5,6 +5,7 @@ import elrh.softman.logic.World;
 
 import static elrh.softman.logic.enums.PlayerPosition.*;
 import java.util.*;
+import java.util.random.RandomGenerator;
 import elrh.softman.logic.core.data.PlayerRecord;
 import elrh.softman.logic.core.data.PlayerInfo;
 import elrh.softman.logic.core.data.TeamInfo;
@@ -117,8 +118,7 @@ public class Team {
         return ret;
     }
 
-    public void randomizeLineup() {
-        var rand = new Random();
+    public void randomizeLineup(RandomGenerator rand) {
         var useDP = rand.nextBoolean();
         
         var availablePlayers = new ArrayList<>(players);

@@ -1,7 +1,7 @@
 package elrh.softman.logic.core.data;
 
-import java.util.Random;
 import java.util.UUID;
+import java.util.random.RandomGenerator;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -44,25 +44,28 @@ public class PlayerAttributes extends AbstractEntity {
 
     private int fatigue;
 
-    public PlayerAttributes() {
-        Random rand = new Random();
-        this.battingPower = rand.nextInt(100) + 1;
-        this.swingControl = rand.nextInt(100) + 1;
-        this.pitchEvaluation = rand.nextInt(100) + 1;
-        this.pitchingSpeed = rand.nextInt(100) + 1;
-        this.ballControl = rand.nextInt(100) + 1;
-        this.pitchVariety = rand.nextInt(100) + 1;
-        this.fieldingReach = rand.nextInt(100) + 1;
-        this.gloveControl = rand.nextInt(100) + 1;
-        this.throwControl = rand.nextInt(100) + 1;
-        this.strength = rand.nextInt(100) + 1;
-        this.speed = rand.nextInt(100) + 1;
-        this.endurance = rand.nextInt(100) + 1;
-        this.recovery = rand.nextInt(100) + 1;
-        this.talent = rand.nextInt(100) + 1;
-        this.dedication = rand.nextInt(100) + 1;
-        this.luck = rand.nextInt(100) + 1;
+    // rolls a new player; the no-arg constructor is for ORMLite, whose fields come from the save file
+    public PlayerAttributes(RandomGenerator random) {
+        this.battingPower = random.nextInt(100) + 1;
+        this.swingControl = random.nextInt(100) + 1;
+        this.pitchEvaluation = random.nextInt(100) + 1;
+        this.pitchingSpeed = random.nextInt(100) + 1;
+        this.ballControl = random.nextInt(100) + 1;
+        this.pitchVariety = random.nextInt(100) + 1;
+        this.fieldingReach = random.nextInt(100) + 1;
+        this.gloveControl = random.nextInt(100) + 1;
+        this.throwControl = random.nextInt(100) + 1;
+        this.strength = random.nextInt(100) + 1;
+        this.speed = random.nextInt(100) + 1;
+        this.endurance = random.nextInt(100) + 1;
+        this.recovery = random.nextInt(100) + 1;
+        this.talent = random.nextInt(100) + 1;
+        this.dedication = random.nextInt(100) + 1;
+        this.luck = random.nextInt(100) + 1;
         this.fatigue = 0;
+    }
+
+    public PlayerAttributes() {
     }
 
     public int getBattingSkill() {

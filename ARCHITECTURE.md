@@ -95,6 +95,7 @@ graph TD
 - **Snapshot persistence** — `SqliteGameRepository` saves/loads the whole world in one transaction, guarded by `GameMeta.SCHEMA_VERSION`; nothing touches the database during simulation.
 - **Schema lives outside the domain** — OrmLite `DatabaseTableConfig`s are built by hand in `softman-db/TableConfigs`, so no persistence annotations leak into core.
 - **UUID identity** — every entity is keyed by `UUID`; managers hold `LinkedHashMap<UUID, …>` to keep insertion order stable.
+- **Seeded RNG** — `World` owns one `RandomGenerator` (`SplittableRandom`) seeded from a stored `long` (`World.getSeed()`, `World()` draws it with `SecureRandom`, `restoreSeed` on load). Per-match generators come from `World.getMatchRandom(matchId)`, derived from the world seed and match ID. Generators are passed explicitly into simulation and factory code.
 - **Observer** — `UserManager` broadcasts focused-club/focused-team changes to registered tabs (`IFocusedClubListener` / `IFocusedTeamListener`).
 - **GUI kit** — screens are composed from `gui.kit` factories on AtlantaFX `NordLight`/`NordDark` (starts light on first run, runtime toggle via Settings → Dark Theme / Light Theme, persisted via `java.util.prefs.Preferences`); tab navigation goes through `ContentFrame.switchTo(Screen)`. Every tab sits in a fit-to-size `ScrollPane` (scrollbars only below the content's min size); `MainLayout` carries `sm-compact`, a tighter control density.
 - **Two databases** — read-only `softman.db` (name pools, seeded from `names.sql`) and the save file `sav/game-<id>.db` — a single slot today, `sav/game-career.db`.
@@ -107,6 +108,7 @@ graph TD
 - **Errors** — Mutating operations return `Result(ok, message)`; exceptions are converted via `ErrorUtils.handleException(source, ex)` and assertions via `ErrorUtils.raise(msg)`.
 - **Lombok** — Explicit imports only (`import lombok.*` breaks javac 27 on `var`); logging uses `@Slf4j` with the logger field renamed to `LOG` in `lombok.config`.
 - **Core purity** — `softman-core` has no JavaFX or JDBC dependencies; domain classes carry no persistence annotations (schema lives in `TableConfigs`).
+- **Randomness** — no `new Random()` or `Math.random()` in `softman-core`; take the world RNG (`World.getRandom()`) or the per-match generator (`World.getMatchRandom(matchId)`) as a parameter.
 - **GUI** — Plain Java with no FXML; UI is built via `gui.kit`, hex colours live only in the `.root` token block of `softman.css`, `sm-` prefixed style classes are mirrored in `Tokens`, and layout avoids pixel positioning (history: [docs/archive/2026-javafx-gui-update.md](./docs/archive/2026-javafx-gui-update.md)).
 - **Tests** — JUnit Jupiter + Hamcrest matchers; GUI is covered by a TestFX smoke test (see Tests).
 - **Working directory** — Runtime paths (`softman.db`, `sav/`, `log/`) resolve relative to the repo root; surefire and `javafx-maven-plugin` set `workingDirectory` to `${project.basedir}/..`.
@@ -154,7 +156,7 @@ Derived: `battingSkill`, `pitchingSkill`, `fieldingSkill`, `physicalSkill`, `tot
 `softman_player_stats`, `softman_standing`, `softman_team_player`, `softman_lineup_spot`,
 `softman_box_score`, `softman_game_meta`.
 
-The last four have no domain counterpart — they are join/snapshot rows (`TeamPlayerRow`, `LineupSpotRow`, `BoxScoreRow`) plus save-file metadata (`GameMeta`: schema version, save date, clock dates, user focus).
+The last four have no domain counterpart — they are join/snapshot rows (`TeamPlayerRow`, `LineupSpotRow`, `BoxScoreRow`) plus save-file metadata (`GameMeta`: schema version, save date, clock dates, user focus, world seed).
 
 ## Game Flow
 
@@ -182,6 +184,7 @@ Entry points: `Softman` (JavaFX `Application`), `AssociationFactory.populateAsso
 - Box score, hits, errors, and full batting/pitching/fielding stat lines are produced by `StatsUtils.saveStats()` into the in-memory model.
 - Play-by-play is always collected into `Match.playByPlay`, including auto-simulated matches; `MatchTab` renders it with `Match.getPlayByPlayText()` on each refresh. The stats printout is computed on demand from the match lineups (`StatsUtils.getLineupStatsText`) and appended to `getPlayByPlayText()` of finished matches; matches saved earlier keep it as a play-by-play entry.
 - In-game substitutions: an `ISubstitutionStrategy` (currently `RandomSubstitutionStrategy`) decides for AI teams and for the user's team during auto-simulation; otherwise the user substitutes manually. Defense is re-settled automatically if a lineup becomes invalid.
+- Randomness: every roll uses the generator passed in (per-match from `World.getMatchRandom`, or the world RNG for factories). `StatsUtils` mutates player fatigue during simulation, so re-simulating the same players does not reproduce results.
 - Fatigue increases per `ActivityType` after a match and recovers each new day.
 
 ## Feature Status
@@ -231,7 +234,7 @@ Known bugs in the features below are tracked in [.creed/BACKLOG.md](./.creed/BAC
 
 ## Tests
 
-- `softman-core` — `AbstractEntityTest`, `WorldTest` (incl. the walk-off rule and multi-world isolation), `ClockManagerTest`, `ClubTest`, `LeagueTest`, `LineupTest` (incl. substitutions), `MatchTest`, `PlayerTest`, `StatsUtilsTest` (pitch-count invariants per `PAOutcome`), `TeamTest`, `UserManagerTest`, helper `TestUtils`. Pure in-memory; no test touches a database.
+- `softman-core` — `AbstractEntityTest`, `WorldTest` (incl. the walk-off rule and multi-world isolation), `ClockManagerTest`, `ClubTest`, `LeagueTest`, `LineupTest` (incl. substitutions), `MatchTest`, `PlayerTest`, `SeededRandomTest` (same seed and match ID give the same sequence, restored seed, `SimUtils` outcomes replay), `StatsUtilsTest` (pitch-count invariants per `PAOutcome`), `TeamTest`, `UserManagerTest`, helper `TestUtils` (`getTestRandom()` uses a fixed seed). Pure in-memory; no test touches a database.
 - `softman-desktop` — `GuiSmokeTest` (TestFX, `Headless` glass platform, `-Dtest.glass.platform=Win` shows the window): all tabs present and render, `switchTo` navigation, every tile constructs and loads, kit components, dark theme.
 - `softman-db` — no test sources.
 

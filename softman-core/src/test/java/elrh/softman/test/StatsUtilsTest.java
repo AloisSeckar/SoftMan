@@ -3,7 +3,7 @@ package elrh.softman.test;
 import elrh.softman.logic.core.data.PlayerRecord;
 import elrh.softman.logic.enums.PAOutcome;
 import elrh.softman.utils.StatsUtils;
-import java.util.Random;
+import java.util.SplittableRandom;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
@@ -36,7 +36,7 @@ public class StatsUtilsTest {
 
     private void assertOutcomeInvariants(
             PAOutcome outcome, int expectedAB, int minBalls, int maxBalls, int minStrikes, int maxBaseStrikes) {
-        var random = new Random(42L);
+        var random = new SplittableRandom(42L);
         boolean sawFoulExtension = false;
 
         for (int i = 0; i < 500; i++) {
@@ -62,9 +62,9 @@ public class StatsUtilsTest {
     @Test
     @DisplayName("handleFinishedBFNullGuardsTest")
     void handleFinishedBFNullGuardsTest() {
-        assertDoesNotThrow(() -> StatsUtils.handleFinishedBF(null, PAOutcome.STRIKEOUT));
+        assertDoesNotThrow(() -> StatsUtils.handleFinishedBF(null, PAOutcome.STRIKEOUT, new SplittableRandom(42L)));
         var pitcher = new PlayerRecord();
-        assertDoesNotThrow(() -> StatsUtils.handleFinishedBF(pitcher, null));
+        assertDoesNotThrow(() -> StatsUtils.handleFinishedBF(pitcher, null, new SplittableRandom(42L)));
         assertEquals(0, pitcher.getStats().getPBF());
         assertEquals(0, pitcher.getStats().getPNP());
     }

@@ -15,8 +15,8 @@ import elrh.softman.logic.core.data.PlayerAttributes;
 import elrh.softman.logic.interfaces.ISubstitutionStrategy;
 import elrh.softman.logic.strategy.RandomSubstitutionStrategy;
 import elrh.softman.utils.*;
-import java.util.Random;
 import java.util.UUID;
+import java.util.random.RandomGenerator;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
@@ -24,19 +24,18 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class MatchSimulator {
 
-    private static final Random random = new Random();
-
     // the user substitutes for this team, the strategy only takes over during auto-simulation
     @Setter
     private UUID managedTeamId;
 
     @Setter
-    private ISubstitutionStrategy substitutionStrategy = new RandomSubstitutionStrategy();
+    private ISubstitutionStrategy substitutionStrategy;
 
     private boolean autoSimulation = false;
 
     private final World world;
     private final Match match;
+    private final RandomGenerator random;
 
     private final BoxScore boxScore;
     private final Lineup awayLineup;
@@ -67,6 +66,8 @@ public class MatchSimulator {
     public MatchSimulator(World world, Match match) {
         this.world = world;
         this.match = match;
+        this.random = world.getMatchRandom(match.getId());
+        this.substitutionStrategy = new RandomSubstitutionStrategy(random);
         awayLineup = match.getAwayLineup();
         homeLineup = match.getHomeLineup();
         boxScore = match.getBoxScore();
@@ -111,7 +112,7 @@ public class MatchSimulator {
                 var pitchQuality = pitcherAttr.getPitchingSkill() + random.nextInt(100);
                 var hitQuality = batterAttr.getBattingSkill() + random.nextInt(100);
                 var qualityFactor = hitQuality - pitchQuality;
-                var pitchOutcome = SimUtils.getPseudoRandomPitchOutcome(qualityFactor);
+                var pitchOutcome = SimUtils.getPseudoRandomPitchOutcome(qualityFactor, random);
 
 
                 appendText(String.format("%d vs. %d => q: %d => %s\n", hitQuality, pitchQuality, qualityFactor, pitchOutcome));
@@ -444,7 +445,7 @@ public class MatchSimulator {
         appendText(String.format("%s STRUCK OUT %s TO %s\n", batter, stance, pitcher));
 
         StatsUtils.incK(batter);
-        StatsUtils.handleFinishedBF(pitcher, PAOutcome.STRIKEOUT);
+        StatsUtils.handleFinishedBF(pitcher, PAOutcome.STRIKEOUT, random);
         pitcher.getStats().inc(PK);
         StatsUtils.incFielding(fieldingLineup, CATCHER, FPO);
         StatsUtils.incIP(fieldingLineup);
@@ -463,7 +464,7 @@ public class MatchSimulator {
         } else {
             batter.getStats().inc(BHP);
         }
-        StatsUtils.handleFinishedBF(pitcher, walked ? PAOutcome.WALK : PAOutcome.HIT_BY_PITCH);
+        StatsUtils.handleFinishedBF(pitcher, walked ? PAOutcome.WALK : PAOutcome.HIT_BY_PITCH, random);
 
         //if (base1 != null && base2 != null && base3 != null) {
         //    batter.getStats().inc(BRB);
@@ -474,16 +475,16 @@ public class MatchSimulator {
     }
 
     private void handleP(int qualityFactor) {
-        var playOutcome = SimUtils.getPseudoRandomPlayOutcome(qualityFactor);
+        var playOutcome = SimUtils.getPseudoRandomPlayOutcome(qualityFactor, random);
         appendText(String.format("in play: %s\n", playOutcome));
 
         if (SimUtils.P_H.equals(playOutcome)) {
             StatsUtils.incH(batter);
-            StatsUtils.handleFinishedBF(pitcher, PAOutcome.IN_PLAY);
+            StatsUtils.handleFinishedBF(pitcher, PAOutcome.IN_PLAY, random);
             pitcher.getStats().inc(PH);
 
             String hitString;
-            int bases = SimUtils.getPseudoRandomTotalBases(qualityFactor);
+            int bases = SimUtils.getPseudoRandomTotalBases(qualityFactor, random);
             int walkOffRuns = getWalkOffRuns(bases);
             if (walkOffRuns > 0) {
                 int credited = Math.min(bases, getWalkOffBases(walkOffRuns));
@@ -525,18 +526,18 @@ public class MatchSimulator {
         } else {
 
 
-            var fielder = fieldingLineup.getCurrentPositionPlayer(SimUtils.getRandomPosition());
+            var fielder = fieldingLineup.getCurrentPositionPlayer(SimUtils.getRandomPosition(random));
             var fielderAttr = fielder.getPlayer().getAttributes();
             appendText("FIELDER: " + fielder + " (" + fielderAttr.getFieldingSkill() + ")\n");
             int fieldingQuality = fielderAttr.getFieldingSkill() + random.nextInt(100);
             var fieldingFactor = fieldingQuality - qualityFactor;
-            var fieldingOutcome = SimUtils.getPseudoRandomFieldingOutcome(fieldingFactor);
+            var fieldingOutcome = SimUtils.getPseudoRandomFieldingOutcome(fieldingFactor, random);
 
             appendText(fieldingQuality + " vs. " + qualityFactor + " => f: " + fieldingFactor + " => " + fieldingOutcome + "\n");
 
             if (SimUtils.F_O.equals(fieldingOutcome)) {
                 StatsUtils.incAB(batter);
-                StatsUtils.handleFinishedBF(pitcher, PAOutcome.IN_PLAY);
+                StatsUtils.handleFinishedBF(pitcher, PAOutcome.IN_PLAY, random);
                 fielder.getStats().inc(FPO);
                 StatsUtils.incIP(fieldingLineup);
 
@@ -545,7 +546,7 @@ public class MatchSimulator {
 
             } else {
                 StatsUtils.incAB(batter);
-                StatsUtils.handleFinishedBF(pitcher, PAOutcome.IN_PLAY);
+                StatsUtils.handleFinishedBF(pitcher, PAOutcome.IN_PLAY, random);
                 fielder.getStats().inc(FE);
 
                 handleAdvances(1, false);

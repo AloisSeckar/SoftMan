@@ -6,7 +6,7 @@ import elrh.softman.logic.core.Team;
 import elrh.softman.logic.enums.PlayerLevel;
 import elrh.softman.utils.Constants;
 import java.util.ArrayList;
-import java.util.Random;
+import java.util.random.RandomGenerator;
 
 public class TeamFactory {
 
@@ -15,31 +15,31 @@ public class TeamFactory {
         var team = new Team(level, name, club);
         var currentYear = world.getClock().getYear();
 
-        var rand = new Random();
+        var random = world.getRandom();
         var usedNumbers = new ArrayList<>();
         for (int i = 0; i < 20; i++) {
             int number;
             do {
-                number = rand.nextInt(99) + 1;
+                number = random.nextInt(99) + 1;
             } while (usedNumbers.contains(number));
             usedNumbers.add(number);
 
-            var player = PlayerFactory.getRandomPlayer(level.getGender(), getRandomBirth(level), number, currentYear);
+            var player = PlayerFactory.getRandomPlayer(level.getGender(), getRandomBirth(level, random), number, currentYear, random);
             world.registerPlayer(player);
 
             team.addPlayer(player.getPlayerInfo(), currentYear);
         }
 
-        team.randomizeLineup();
+        team.randomizeLineup(random);
 
         return team;
     }
 
-    private static int getRandomBirth(PlayerLevel level) {
+    private static int getRandomBirth(PlayerLevel level, RandomGenerator random) {
         if (level == PlayerLevel.MSEN || level == PlayerLevel.FSEN) {
-            return Constants.START_YEAR - 16 - new Random().nextInt(25);
+            return Constants.START_YEAR - 16 - random.nextInt(25);
         } else {
-            return Constants.START_YEAR - 12 - new Random().nextInt(6);
+            return Constants.START_YEAR - 12 - random.nextInt(6);
         }
     }
 

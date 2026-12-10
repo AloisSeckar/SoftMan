@@ -4,11 +4,11 @@ import elrh.softman.logic.MatchSimulator;
 import elrh.softman.logic.core.Lineup;
 import elrh.softman.logic.enums.PlayerPosition;
 import elrh.softman.logic.interfaces.ISubstitutionStrategy;
-import java.util.Random;
+import java.util.random.RandomGenerator;
 
 public class RandomSubstitutionStrategy implements ISubstitutionStrategy {
 
-    private static final Random random = new Random();
+    private final RandomGenerator random;
 
     private static final int FIRST_INNING = 3;
 
@@ -18,6 +18,10 @@ public class RandomSubstitutionStrategy implements ISubstitutionStrategy {
     private static final int DEFENSE_HALF_START_ODDS = 6;
     private static final int DEFENSE_ODDS = 40;
     private static final int REPLACE_UNSETTLED_ODDS = 2;
+
+    public RandomSubstitutionStrategy(RandomGenerator random) {
+        this.random = random;
+    }
 
     @Override
     public void evaluate(MatchSimulator sim, Lineup lineup) {
@@ -83,7 +87,7 @@ public class RandomSubstitutionStrategy implements ISubstitutionStrategy {
         return allowed.getFirst();
     }
 
-    private static boolean chance(int odds) {
+    private boolean chance(int odds) {
         return random.nextInt(odds) == 0;
     }
 

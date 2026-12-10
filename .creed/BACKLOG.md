@@ -18,15 +18,14 @@ Entries marked **ARCHITECTURE.md:** name the sections to update once the item is
 
 Carried over from the archived [2026-architecture-changes.md](../docs/archive/2026-architecture-changes.md) (headless core for a future async multiplayer server). Rationale and the "what not to do now" list live there.
 
-1. **Seeded, injected RNG** — one `RandomGenerator` per world, seeded from a stored long; remove the `new Random()` calls in `MatchSimulator`, `SimUtils`, `StatsUtils`, `PlayerAttributes`, `Team`, `RandomSubstitutionStrategy` and the factories. Enables replays from `(seed, matchId)`. Also replaces the shared static `Random` instances that contend across `ForkJoinPool` workers: each simulator gets its own generator. **ARCHITECTURE.md:** Cross-cutting patterns (new RNG bullet), Match simulation model; add the "no `new Random()`, use the world RNG" rule to Conventions.
-2. **`MatchSimulator` / `SimUtils` / `StatsUtils` tests** — deterministic once the RNG is seeded. **ARCHITECTURE.md:** Tests.
-3. **Explicit tick in core** — a pure `advanceTo(date)` returning results; `SimulationService` becomes a thin wrapper instead of `World` delegating to `ISimulationRunner` (or `plainAdvanceToNextDay` when no runner is wired). Matchday stays data, not "the user clicked Next Day".
-4. **Commands in, events out** — sealed `Command` records (`SetLineup`, advance time, …) validated by core; `LineupTab` currently builds a `Lineup` and sets it directly. Simulation emits events instead of text lines through `IMatchReporter`. **ARCHITECTURE.md:** Cross-cutting patterns (Ports & adapters), Match simulation model; add the "GUI changes game state only through commands" rule to Conventions.
-5. **Orders + deadline model** — orders accumulate, the tick resolves them; AI managers are just another order source.
-6. **Identity and ownership** — a `ManagerId` that teams reference; split "who am I" (`activeClub`) from "what am I looking at" (`focusedClub`/`focusedTeam`) in `UserManager`; authorization checks in core.
-7. **Reconsider OrmLite (optional)** — slowly maintained; plain JDBC + records or JDBI 3 are the candidates. Now a `softman-db`-only change behind `IGameRepository`. **ARCHITECTURE.md:** Tech Stack (Persistence row), module table (`softman-db` row), Package map (`db` row), Persisted tables.
-8. **JPMS (optional)** — `module-info.java` per module; fixes the "unnamed module" JavaFX warning. **ARCHITECTURE.md:** Tech Stack (Language row), module table, Conventions.
-9. **Manager pillars** — training, transfer market, finances; build on top of the items above. **ARCHITECTURE.md:** Feature Status.
+1. **Explicit tick in core** — a pure `advanceTo(date)` returning results; `SimulationService` becomes a thin wrapper instead of `World` delegating to `ISimulationRunner` (or `plainAdvanceToNextDay` when no runner is wired). Matchday stays data, not "the user clicked Next Day".
+2. **Commands in, events out** — sealed `Command` records (`SetLineup`, advance time, …) validated by core; `LineupTab` currently builds a `Lineup` and sets it directly. Simulation emits events instead of text lines through `IMatchReporter`. **ARCHITECTURE.md:** Cross-cutting patterns (Ports & adapters), Match simulation model; add the "GUI changes game state only through commands" rule to Conventions.
+3. **Orders + deadline model** — orders accumulate, the tick resolves them; AI managers are just another order source.
+4. **Identity and ownership** — a `ManagerId` that teams reference; split "who am I" (`activeClub`) from "what am I looking at" (`focusedClub`/`focusedTeam`) in `UserManager`; authorization checks in core.
+5. **Reconsider OrmLite (optional)** — slowly maintained; plain JDBC + records or JDBI 3 are the candidates. Now a `softman-db`-only change behind `IGameRepository`. **ARCHITECTURE.md:** Tech Stack (Persistence row), module table (`softman-db` row), Package map (`db` row), Persisted tables.
+6. **JPMS (optional)** — `module-info.java` per module; fixes the "unnamed module" JavaFX warning. **ARCHITECTURE.md:** Tech Stack (Language row), module table, Conventions.
+7. **Manager pillars** — training, transfer market, finances; build on top of the items above. **ARCHITECTURE.md:** Feature Status.
+8. **Seeded player names** — `SqliteNameSource` picks names with SQL `ORDER BY RANDOM()`, so names differ between runs even with the world seed fixed. Pick names through the world RNG (core-side) to make new worlds fully reproducible. **ARCHITECTURE.md:** Persistence/Ports & adapters if the port changes.
 
 ## Match substitutions
 

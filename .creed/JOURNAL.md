@@ -8,6 +8,12 @@ Group entries under `## YYYY-MM-DD` headings with the newest day at the top (imm
 
 <!-- ↑↑↑ agentcreed ↑↑↑ -->
 
+## 2026-12-10
+
+- World RNG is a seeded `SplittableRandom` injected explicitly; each match gets its own generator derived from (world seed, matchId) via SplitMix mixing, so simulators no longer share static `Random` instances.
+- World seed is persisted in `GameMeta` (`worldSeed`) and `SCHEMA_VERSION` bumped to 5. Schema-4 saves fail to load with an SQL error (load does not recreate tables) and are replaced on the next save.
+- Full `MatchSimulator` replay test skipped: `StatsUtils` mutates player fatigue during simulation, so re-simulating the same players changes results. Tests cover `SimUtils` outcomes instead.
+
 ## 2026-12-05
 
 - Replaced the `AssociationManager` singleton with an instance-scoped `World` in `softman-core` and deleted `testMode` (`World` runs synchronously when no `ISimulationRunner` is wired). GUI frames/tabs in `softman-desktop` remain singletons for now.

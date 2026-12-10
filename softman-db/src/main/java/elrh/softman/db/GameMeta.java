@@ -9,8 +9,9 @@ import lombok.NoArgsConstructor;
 @Data @NoArgsConstructor
 public class GameMeta {
 
+    // 5: world seed is stored so simulations replay from the saved seed
     // 4: player stats lines carry leagueLevel and leagueTier
-    static final int SCHEMA_VERSION = 4;
+    static final int SCHEMA_VERSION = 5;
 
     private UUID gameMetaId = UUID.randomUUID();
 
@@ -29,5 +30,7 @@ public class GameMeta {
     private UUID focusedClubId;
 
     private UUID focusedTeamId;
+
+    private long worldSeed;
 
 }

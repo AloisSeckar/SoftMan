@@ -23,10 +23,11 @@ public class TeamTest {
         var teamFSEN = new Team(PlayerLevel.FSEN, ELEMENT_NAME, club);
         var teamFU12 = new Team(PlayerLevel.FU12, ELEMENT_NAME, club);
 
-        var playerMSEN = PlayerFactory.getRandomPlayer(PlayerGender.M, AGE_30, 1, Constants.START_YEAR).getPlayerInfo();
-        var playerMJUN = PlayerFactory.getRandomPlayer(PlayerGender.M, AGE_10, 2, Constants.START_YEAR).getPlayerInfo();
-        var playerFSEN = PlayerFactory.getRandomPlayer(PlayerGender.F, AGE_30, 3, Constants.START_YEAR).getPlayerInfo();
-        var playerFJUN = PlayerFactory.getRandomPlayer(PlayerGender.F, AGE_10, 4, Constants.START_YEAR).getPlayerInfo();
+        var random = TestUtils.getTestRandom();
+        var playerMSEN = PlayerFactory.getRandomPlayer(PlayerGender.M, AGE_30, 1, Constants.START_YEAR, random).getPlayerInfo();
+        var playerMJUN = PlayerFactory.getRandomPlayer(PlayerGender.M, AGE_10, 2, Constants.START_YEAR, random).getPlayerInfo();
+        var playerFSEN = PlayerFactory.getRandomPlayer(PlayerGender.F, AGE_30, 3, Constants.START_YEAR, random).getPlayerInfo();
+        var playerFJUN = PlayerFactory.getRandomPlayer(PlayerGender.F, AGE_10, 4, Constants.START_YEAR, random).getPlayerInfo();
 
         var result = teamMSEN.addPlayer(playerMSEN, Constants.START_YEAR);
         assertTrue(result.ok(), "Senior M player should be added into senior M team");

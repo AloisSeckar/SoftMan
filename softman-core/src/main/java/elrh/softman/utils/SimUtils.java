@@ -2,7 +2,7 @@ package elrh.softman.utils;
 
 import elrh.softman.logic.enums.PlayerPosition;
 
-import java.util.Random;
+import java.util.random.RandomGenerator;
 
 public class SimUtils {
 
@@ -16,9 +16,7 @@ public class SimUtils {
     public static final String F_O = "out";
     public static final String F_E = "error";
 
-    private static final Random random = new Random();
-
-    public static String getPseudoRandomPitchOutcome(int qualityFactor) {
+    public static String getPseudoRandomPitchOutcome(int qualityFactor, RandomGenerator random) {
         var rand = random.nextInt();
         if (qualityFactor < -100) {
             return O_K;
@@ -67,7 +65,7 @@ public class SimUtils {
         }
     }
 
-    public static String getPseudoRandomPlayOutcome(int qualityFactor) {
+    public static String getPseudoRandomPlayOutcome(int qualityFactor, RandomGenerator random) {
         var rand = random.nextInt();
         if (qualityFactor < -50) {
             return rand % 5 == 0 ? P_H : P_F;
@@ -84,7 +82,7 @@ public class SimUtils {
         }
     }
 
-    public static int getPseudoRandomTotalBases(int qualityFactor) {
+    public static int getPseudoRandomTotalBases(int qualityFactor, RandomGenerator random) {
         var rand = random.nextInt();
         if (qualityFactor < -50) {
             return -1;
@@ -131,7 +129,7 @@ public class SimUtils {
         }
     }
 
-    public static String getPseudoRandomFieldingOutcome(int qualityFactor) {
+    public static String getPseudoRandomFieldingOutcome(int qualityFactor, RandomGenerator random) {
         var rand = random.nextInt();
         if (qualityFactor < -50) {
             return rand % 4 == 0 ? F_O : F_E;
@@ -148,7 +146,7 @@ public class SimUtils {
         }
     }
 
-    public static PlayerPosition getRandomPosition() {
+    public static PlayerPosition getRandomPosition(RandomGenerator random) {
         return switch (random.nextInt(9) + 1) {
             case 2 -> PlayerPosition.CATCHER;
             case 3 -> PlayerPosition.FIRST_BASE;

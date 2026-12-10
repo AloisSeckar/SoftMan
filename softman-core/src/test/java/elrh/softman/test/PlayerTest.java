@@ -7,6 +7,7 @@ import elrh.softman.logic.enums.PlayerGender;
 import elrh.softman.logic.enums.PlayerLevel;
 import elrh.softman.utils.Constants;
 import elrh.softman.utils.factory.PlayerFactory;
+import elrh.softman.test.utils.TestUtils;
 import java.util.List;
 import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -18,7 +19,7 @@ public class PlayerTest {
 
     @BeforeEach
     void setUp() {
-        player = PlayerFactory.getRandomPlayer(PlayerGender.M, 2000, 1, Constants.START_YEAR);
+        player = PlayerFactory.getRandomPlayer(PlayerGender.M, 2000, 1, Constants.START_YEAR, TestUtils.getTestRandom());
     }
 
     @Test

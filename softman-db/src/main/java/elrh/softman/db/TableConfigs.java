@@ -104,7 +104,7 @@ final class TableConfigs {
 
     static final DatabaseTableConfig<GameMeta> GAME_META = config(GameMeta.class, "softman_game_meta",
         id("gameMetaId"),
-        col("schemaVersion"), col("gameId"),
+        col("schemaVersion"), col("gameId"), col("worldSeed"),
         localDate("savedAt"), localDate("currentDate"), localDate("viewDate"),
         uuid("activeClubId"), uuid("focusedClubId"), uuid("focusedTeamId"));
 

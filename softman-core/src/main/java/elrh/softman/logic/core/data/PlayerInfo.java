@@ -2,6 +2,7 @@ package elrh.softman.logic.core.data;
 
 import elrh.softman.logic.enums.PlayerGender;
 import java.util.UUID;
+import java.util.random.RandomGenerator;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -25,7 +26,7 @@ public class PlayerInfo extends AbstractEntity implements Comparable<PlayerInfo>
 
     private PlayerAttributes attributes;
 
-    public PlayerInfo(String name, PlayerGender gender, int birth, int number) {
+    public PlayerInfo(String name, PlayerGender gender, int birth, int number, RandomGenerator random) {
         this.name = name;
         this.gender = gender;
 
@@ -37,7 +38,7 @@ public class PlayerInfo extends AbstractEntity implements Comparable<PlayerInfo>
 
         this.birth = birth;
         this.number = number;
-        this.attributes = new PlayerAttributes();
+        this.attributes = new PlayerAttributes(random);
     }
 
     @Override

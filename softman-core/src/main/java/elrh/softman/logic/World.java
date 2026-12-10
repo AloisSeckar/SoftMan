@@ -9,9 +9,11 @@ import elrh.softman.logic.interfaces.IConfirmationPrompt;
 import elrh.softman.logic.interfaces.IGameRepository;
 import elrh.softman.logic.interfaces.ISimulationRunner;
 import elrh.softman.utils.*;
+import java.security.SecureRandom;
 import java.time.LocalDate;
 import java.util.*;
 import java.util.function.Consumer;
+import java.util.random.RandomGenerator;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
@@ -31,6 +33,12 @@ public class World {
     private final Map<UUID, Team> currentTeams = new LinkedHashMap<>();
     private final Map<UUID, Match> currentMatches = new LinkedHashMap<>();
 
+    // persisted with the save; the world generator is for world generation only, simulations use getMatchRandom()
+    @Getter
+    private long seed;
+    @Getter
+    private RandomGenerator random;
+
     @Setter
     private ISimulationRunner simulationRunner;
 
@@ -41,6 +49,16 @@ public class World {
     private IGameRepository gameRepository;
 
     public World() {
+        this(new SecureRandom().nextLong());
+    }
+
+    public World(long seed) {
+        restoreSeed(seed);
+    }
+
+    public void restoreSeed(long seed) {
+        this.seed = seed;
+        this.random = new SplittableRandom(seed);
     }
 
     public void reset() {
@@ -51,6 +69,24 @@ public class World {
         currentTeams.clear();
         registeredPlayers.clear();
         currentMatches.clear();
+    }
+
+    /**
+     * Returns a generator for one match, derived from the world seed and the match ID.
+     *
+     * @param matchId ID of the match to simulate
+     * @return generator that gives the same results for the same seed and match, in any simulation order
+     */
+    public RandomGenerator getMatchRandom(UUID matchId) {
+        long lower = mix(seed ^ matchId.getMostSignificantBits());
+        return new SplittableRandom(mix(lower ^ matchId.getLeastSignificantBits()));
+    }
+
+    // SplitMix64 finalizer, spreads similar inputs over the full long range
+    private static long mix(long value) {
+        long z = (value ^ (value >>> 30)) * 0xBF58476D1CE4E5B9L;
+        z = (z ^ (z >>> 27)) * 0x94D049BB133111EBL;
+        return z ^ (z >>> 31);
     }
 
     public boolean hasSaveFile(String gameId) {

@@ -107,9 +107,9 @@ public class WorldTest {
     @Test
     @DisplayName("registerAndGetPlayerTest")
     void registerAndGetPlayerTest() {
-        var newPlayer1 = PlayerFactory.getRandomPlayer(PlayerGender.M, 2000, 1, Constants.START_YEAR);
+        var newPlayer1 = PlayerFactory.getRandomPlayer(PlayerGender.M, 2000, 1, Constants.START_YEAR, world.getRandom());
         newPlayer1.getPlayerInfo().setName(ELEMENT_NAME);
-        var newPlayer2 = PlayerFactory.getRandomPlayer(PlayerGender.M, 2000, 2, Constants.START_YEAR);
+        var newPlayer2 = PlayerFactory.getRandomPlayer(PlayerGender.M, 2000, 2, Constants.START_YEAR, world.getRandom());
         newPlayer2.getPlayerInfo().setName(ELEMENT_NAME);
 
         result = world.registerPlayer(newPlayer1);

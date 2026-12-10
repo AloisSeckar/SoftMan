@@ -7,7 +7,7 @@ import elrh.softman.logic.interfaces.INameSource;
 import lombok.Setter;
 import org.apache.commons.lang3.StringUtils;
 
-import java.util.Random;
+import java.util.random.RandomGenerator;
 
 public class PlayerFactory {
 
@@ -18,9 +18,9 @@ public class PlayerFactory {
     @Setter
     private static INameSource nameSource;
 
-    public static Player getRandomPlayer(PlayerGender gender, int birth, int number, int currentYear) {
-        var playerInfo =  new PlayerInfo(getRandomPlayerName(gender), gender, birth, number);
-        setRandomPlayerImg(playerInfo, currentYear);
+    public static Player getRandomPlayer(PlayerGender gender, int birth, int number, int currentYear, RandomGenerator random) {
+        var playerInfo =  new PlayerInfo(getRandomPlayerName(gender), gender, birth, number, random);
+        setRandomPlayerImg(playerInfo, currentYear, random);
 
         var player = new Player();
         player.setPlayerInfo(playerInfo);
@@ -34,9 +34,9 @@ public class PlayerFactory {
         return nameSource.getRandomFirstName(gender) + " " + nameSource.getRandomLastName();
     }
 
-    private static void setRandomPlayerImg(PlayerInfo player, int currentYear) {
+    private static void setRandomPlayerImg(PlayerInfo player, int currentYear, RandomGenerator random) {
         if (player.getAge(currentYear) > 18) {
-            int face = new Random().nextInt(0, AVAILABLE_FACES) + 1;
+            int face = random.nextInt(0, AVAILABLE_FACES) + 1;
             player.setImg("faces/" + player.getGender().toString() + StringUtils.leftPad(String.valueOf(face), 5, "0") + ".jpg");
         } else {
             if (player.getGender() == PlayerGender.F) {

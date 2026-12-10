@@ -14,14 +14,12 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.IdentityHashMap;
-import java.util.Random;
 import java.util.random.RandomGenerator;
 import org.apache.commons.lang3.StringUtils;
 
 public class StatsUtils {
 
     private static final double FOUL_PROBABILITY = 0.35;
-    private static final Random RANDOM = new Random();
 
     private static final EnumSet<PlayerPosition> FIELDING_POSITIONS = EnumSet.of(
         PITCHER, CATCHER,
@@ -159,16 +157,6 @@ public class StatsUtils {
         if (fielder != null) {
             fielder.getStats().inc(stat);
         }
-    }
-
-    /**
-     * Records a finished batter faced, optional at-bat, and simulated pitch and strike counts for the pitcher.
-     *
-     * @param pitcher pitcher who faced the batter (ignored if null)
-     * @param outcome plate appearance outcome determining valid ball and strike ranges
-     */
-    public static void handleFinishedBF(PlayerRecord pitcher, PAOutcome outcome) {
-        handleFinishedBF(pitcher, outcome, RANDOM);
     }
 
     /**

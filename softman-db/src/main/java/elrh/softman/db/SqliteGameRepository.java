@@ -52,6 +52,7 @@ public class SqliteGameRepository implements IGameRepository {
                     meta.getSchemaVersion(), GameMeta.SCHEMA_VERSION));
             }
             world.reset();
+            world.restoreSeed(meta.getWorldSeed());
             readWorld(db, meta, world);
             LOG.info("Game '{}' loaded", gameId);
             return Constants.RESULT_OK;
@@ -104,6 +105,7 @@ public class SqliteGameRepository implements IGameRepository {
 
         var meta = new GameMeta();
         meta.setGameId(gameId);
+        meta.setWorldSeed(world.getSeed());
         meta.setSavedAt(LocalDate.now());
         meta.setCurrentDate(world.getClock().getCurrentDate());
         meta.setViewDate(world.getClock().getViewDate());
