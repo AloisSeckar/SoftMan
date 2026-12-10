@@ -201,7 +201,7 @@ Known bugs in the features below are tracked in [.creed/BACKLOG.md](./.creed/BAC
 - Batting / pitching / fielding statistics tracking, AVG / SLG / ERA / IP / FLD computation, per-match, per-season (league and team rows) and per-league-tier totals.
 - League standings with promotion/relegation ordering helpers.
 - Player fatigue gain and daily recovery.
-- Lineup editor with validation (no duplicate starters/positions), persisted per team.
+- Lineup editor with starter validation (no duplicate players or positions), persisted per team.
 - Defensive field visualisation, player rating bars, roster tables, daily calendar/schedule.
 - Time control: next day, simulate-until-date, simulate single inning, day/round browsing, spinner + background simulation.
 - **Save / load** — the entire world (clubs, leagues, teams, players, lineups, matches, box scores, play-by-play, standings, clock and user focus) round-trips through `SqliteGameRepository` in a single transaction. Auto-load on start, auto-save on exit, plus Game → New game / Load game / Save game (all refresh the UI via `MainLayout.setUp()`).
@@ -255,7 +255,7 @@ SoftMan/
 ├── docs/                   # archive/ (2026-javafx-gui-update.md, 2026-architecture-changes.md), screenshots/old
 ├── .github/instructions/   # gui.instructions.md (applies to softman-desktop/**)
 ├── .agents/skills/         # AgentCreed skills
-├── .creed/                 # BACKLOG.md (pending work, known bugs), SUGGESTIONS.md (agent instruction findings)
+├── .creed/                 # BACKLOG.md (pending work, known bugs), SUGGESTIONS.md (agent instruction findings), JOURNAL.md (decisions and lessons)
 ├── sav/, log/              # runtime output, gitignored
 └── */target/               # build output
 ```

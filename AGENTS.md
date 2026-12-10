@@ -90,7 +90,7 @@ Skip `docs\archive` folder when performing `creed-scan` or `creed-check` skill.
 
 ## GUI work
 
-Rules for `softman-desktop/**` are in [.github/instructions/gui.instructions.md](./.github/instructions/gui.instructions.md). If implementation changes, the file can be updated as part of the task.
+Rules for `softman-desktop/**` are in [.github/instructions/gui.instructions.md](./.github/instructions/gui.instructions.md). If implementation changes, the file can be updated as part of the task. This is an intentional override of the AgentCreed rule against editing instruction files; it ends when the rules move into `ARCHITECTURE.md` (see [BACKLOG.md](./.creed/BACKLOG.md) item 12).
 
 The [docs/archive/2026-javafx-gui-update.md](./docs/archive/2026-javafx-gui-update.md) file is background only — its versions are
 historical; `ARCHITECTURE.md` holds the current stack.

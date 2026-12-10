@@ -63,6 +63,8 @@ Carried over from the archived [2026-architecture-changes.md](../docs/archive/20
  8. **Simulation service placement** — `SimulationService`: decide whether this logic belongs elsewhere (maybe a separate UI action).
  9. **Confirmation before going live** — `Softman`: enable exit confirmation before going live.
 10. **Full screen before going live** — `Softman`: switch to full screen before going live.
+11. **Table class name typo** — `LeagueStadingsTable`: rename to `LeagueStandingsTable`.
+12. **Move GUI rules into ARCHITECTURE.md** — move `gui.instructions.md` (applies to `softman-desktop/**`) into the Conventions section, then remove the intentional GUI exception from `AGENTS.md` (GUI work section). **ARCHITECTURE.md:** Conventions; **AGENTS.md:** GUI work section.
 
 ## Core model
 
