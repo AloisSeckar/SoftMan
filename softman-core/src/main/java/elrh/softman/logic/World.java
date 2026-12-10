@@ -7,10 +7,11 @@ import elrh.softman.logic.managers.ClockManager;
 import elrh.softman.logic.managers.UserManager;
 import elrh.softman.logic.interfaces.IConfirmationPrompt;
 import elrh.softman.logic.interfaces.IGameRepository;
-import elrh.softman.logic.interfaces.ISimulationRunner;
 import elrh.softman.utils.*;
+import elrh.softman.utils.factory.AssociationFactory;
 import java.security.SecureRandom;
 import java.time.LocalDate;
+import java.time.MonthDay;
 import java.util.*;
 import java.util.function.Consumer;
 import java.util.random.RandomGenerator;
@@ -38,9 +39,6 @@ public class World {
     private long seed;
     @Getter
     private RandomGenerator random;
-
-    @Setter
-    private ISimulationRunner simulationRunner;
 
     @Setter
     private IConfirmationPrompt confirmationPrompt;
@@ -289,54 +287,63 @@ public class World {
         return matchDate.compareTo(clock.getCurrentDate()) == 0;
     }
 
-    public Result nextDay() {
+    /**
+     * Checks that the current day can end, asking the user when matches are still unfinished.
+     *
+     * @return ok when the day may advance, otherwise a failed result
+     */
+    public Result confirmNextDay() {
         try {
             if (isDayFinished() || confirmDayFinished()) {
-                if (simulationRunner == null) {
-                    plainAdvanceToNextDay();
-                    return Constants.RESULT_OK;
-                } else {
-                    return simulationRunner.simulateUntil(clock.getCurrentDate().plusDays(1));
-                }
-            } else {
-                return new Result(false, "Day not completed yet");
-            }
-        } catch (Exception ex) {
-            return ErrorUtils.handleException("World.nextDay", ex);
-        }
-    }
-
-    public Result simulateUntil(LocalDate until) {
-        try {
-            if (simulationRunner == null) {
-                while (until.isAfter(clock.getCurrentDate())) {
-                    plainAdvanceToNextDay();
-                }
                 return Constants.RESULT_OK;
-            } else {
-                return simulationRunner.simulateUntil(until);
             }
+            return new Result(false, "Day not completed yet");
         } catch (Exception ex) {
-            return ErrorUtils.handleException("World.simulateUntil", ex);
+            return ErrorUtils.handleException("World.confirmNextDay", ex);
         }
     }
 
     /**
-     * Simulates all days up to and including the first upcoming day with unfinished matches.
+     * Finds the first day from today on that still has unfinished matches.
      *
-     * @return result of the simulation, or a failed result when no upcoming matches remain
+     * @return the match day, or empty when no upcoming matches remain
      */
-    public Result simulateNextMatchDay() {
+    public Optional<LocalDate> findNextMatchDay() {
         var today = clock.getCurrentDate();
-        var nextMatchDay = currentMatches.values().stream()
+        return currentMatches.values().stream()
                 .filter(match -> !match.isFinished())
                 .map(match -> match.getMatchInfo().getMatchDay())
                 .filter(day -> day != null && !day.isBefore(today))
                 .min(LocalDate::compareTo);
-        if (nextMatchDay.isEmpty()) {
-            return new Result(false, "No upcoming matches to simulate");
+    }
+
+    /**
+     * Advances the clock day by day up to the given date, simulating every unfinished match on each day.
+     *
+     * @param until date to advance to; the clock stays put when the date is not after the current one
+     * @return the outcome with day and match counts; not ok when any match failed
+     */
+    public AdvanceResult advanceTo(LocalDate until) {
+        var from = clock.getCurrentDate();
+        var days = 0;
+        var simulated = 0;
+        var failed = 0;
+        try {
+            while (until.isAfter(clock.getCurrentDate())) {
+                var day = advanceOneDay();
+                days++;
+                simulated += day.simulated();
+                failed += day.failed();
+            }
+        } catch (Exception ex) {
+            var result = ErrorUtils.handleException("World.advanceTo", ex);
+            return new AdvanceResult(result, from, clock.getCurrentDate(), days, simulated, failed);
         }
-        return simulateUntil(nextMatchDay.get().plusDays(1));
+        var message = "Advanced " + days + " day(s), simulated " + simulated + " match(es)";
+        if (failed > 0) {
+            message += ", " + failed + " failed";
+        }
+        return new AdvanceResult(new Result(failed == 0, message), from, clock.getCurrentDate(), days, simulated, failed);
     }
 
     ////////////////////////////////////////////////////////////////////////////
@@ -366,15 +373,22 @@ public class World {
         }
     }
 
-    private void plainAdvanceToNextDay() {
-        getDailyMatches().values().forEach(matches -> matches.forEach(match -> {
-            if (!match.isFinished()) {
-                var sim = new MatchSimulator(this, match);
-                sim.simulateMatch();
-            }
-        }));
+    // plays the day's matches, then ticks the clock and applies the daily updates
+    private DayMatchSimulation.Tally advanceOneDay() {
+        var dailyMatches = new ArrayList<Match>();
+        getDailyMatches().values().forEach(dailyMatches::addAll);
+        var tally = DayMatchSimulation.run(this, dailyMatches);
+        if (tally.failed() > 0) {
+            LOG.warn("{} match(es) on {} were not simulated", tally.failed(), clock.getCurrentDate());
+        }
         clock.plusDays(1);
         clock.adjustViewDay();
+        forEachActivePlayer(Player::decreaseFatigue);
+        if (MonthDay.from(clock.getCurrentDate()).equals(MonthDay.of(1, 1))) {
+            AssociationFactory.recreateLeagues(this);
+        }
+        LOG.debug("NEW DAY: {}", clock.getCurrentDate());
+        return tally;
     }
 }
 

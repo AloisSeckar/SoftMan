@@ -10,6 +10,10 @@ Group entries under `## YYYY-MM-DD` headings with the newest day at the top (imm
 
 ## 2026-12-10
 
+- Explicit day tick moved into core: `World.advanceTo(date)` returns `AdvanceResult`; `ISimulationRunner` removed, `SimulationService` is a thin wrapper.
+- Fatigue recovery and league recreation now also run on the no-GUI path; the two day loops had diverged.
+- Decision: creed-dev large-scope pause is skipped in this project (user request, prototype phase); see AGENTS.md.
+
 - World RNG is a seeded `SplittableRandom` injected explicitly; each match gets its own generator derived from (world seed, matchId) via SplitMix mixing, so simulators no longer share static `Random` instances.
 - World seed is persisted in `GameMeta` (`worldSeed`) and `SCHEMA_VERSION` bumped to 5. Schema-4 saves fail to load with an SQL error (load does not recreate tables) and are replaced on the next save.
 - Full `MatchSimulator` replay test skipped: `StatsUtils` mutates player fatigue during simulation, so re-simulating the same players changes results. Tests cover `SimUtils` outcomes instead.

@@ -18,14 +18,13 @@ Entries marked **ARCHITECTURE.md:** name the sections to update once the item is
 
 Carried over from the archived [2026-architecture-changes.md](../docs/archive/2026-architecture-changes.md) (headless core for a future async multiplayer server). Rationale and the "what not to do now" list live there.
 
-1. **Explicit tick in core** — a pure `advanceTo(date)` returning results; `SimulationService` becomes a thin wrapper instead of `World` delegating to `ISimulationRunner` (or `plainAdvanceToNextDay` when no runner is wired). Matchday stays data, not "the user clicked Next Day".
-2. **Commands in, events out** — sealed `Command` records (`SetLineup`, advance time, …) validated by core; `LineupTab` currently builds a `Lineup` and sets it directly. Simulation emits events instead of text lines through `IMatchReporter`. **ARCHITECTURE.md:** Cross-cutting patterns (Ports & adapters), Match simulation model; add the "GUI changes game state only through commands" rule to Conventions.
-3. **Orders + deadline model** — orders accumulate, the tick resolves them; AI managers are just another order source.
-4. **Identity and ownership** — a `ManagerId` that teams reference; split "who am I" (`activeClub`) from "what am I looking at" (`focusedClub`/`focusedTeam`) in `UserManager`; authorization checks in core.
-5. **Reconsider OrmLite (optional)** — slowly maintained; plain JDBC + records or JDBI 3 are the candidates. Now a `softman-db`-only change behind `IGameRepository`. **ARCHITECTURE.md:** Tech Stack (Persistence row), module table (`softman-db` row), Package map (`db` row), Persisted tables.
-6. **JPMS (optional)** — `module-info.java` per module; fixes the "unnamed module" JavaFX warning. **ARCHITECTURE.md:** Tech Stack (Language row), module table, Conventions.
-7. **Manager pillars** — training, transfer market, finances; build on top of the items above. **ARCHITECTURE.md:** Feature Status.
-8. **Seeded player names** — `SqliteNameSource` picks names with SQL `ORDER BY RANDOM()`, so names differ between runs even with the world seed fixed. Pick names through the world RNG (core-side) to make new worlds fully reproducible. **ARCHITECTURE.md:** Persistence/Ports & adapters if the port changes.
+1. **Commands in, events out** — sealed `Command` records (`SetLineup`, advance time, …) validated by core; `LineupTab` currently builds a `Lineup` and sets it directly. Simulation emits events instead of text lines through `IMatchReporter`. **ARCHITECTURE.md:** Cross-cutting patterns (Ports & adapters), Match simulation model; add the "GUI changes game state only through commands" rule to Conventions.
+2. **Orders + deadline model** — orders accumulate, the tick resolves them; AI managers are just another order source.
+3. **Identity and ownership** — a `ManagerId` that teams reference; split "who am I" (`activeClub`) from "what am I looking at" (`focusedClub`/`focusedTeam`) in `UserManager`; authorization checks in core.
+4. **Reconsider OrmLite (optional)** — slowly maintained; plain JDBC + records or JDBI 3 are the candidates. Now a `softman-db`-only change behind `IGameRepository`. **ARCHITECTURE.md:** Tech Stack (Persistence row), module table (`softman-db` row), Package map (`db` row), Persisted tables.
+5. **JPMS (optional)** — `module-info.java` per module; fixes the "unnamed module" JavaFX warning. **ARCHITECTURE.md:** Tech Stack (Language row), module table, Conventions.
+6. **Manager pillars** — training, transfer market, finances; build on top of the items above. **ARCHITECTURE.md:** Feature Status.
+7. **Seeded player names** — `SqliteNameSource` picks names with SQL `ORDER BY RANDOM()`, so names differ between runs even with the world seed fixed. Pick names through the world RNG (core-side) to make new worlds fully reproducible. **ARCHITECTURE.md:** Persistence/Ports & adapters if the port changes.
 
 ## Match substitutions
 
@@ -65,6 +64,7 @@ Carried over from the archived [2026-architecture-changes.md](../docs/archive/20
 10. **Full screen before going live** — `Softman`: switch to full screen before going live.
 11. **Table class name typo** — `LeagueStadingsTable`: rename to `LeagueStandingsTable`.
 12. **Move GUI rules into ARCHITECTURE.md** — move `gui.instructions.md` (applies to `softman-desktop/**`) into the Conventions section, then remove the intentional GUI exception from `AGENTS.md` (GUI work section). **ARCHITECTURE.md:** Conventions; **AGENTS.md:** GUI work section.
+13. **Silent declined next day** — `SimulationController.nextDay`: declining the confirmation for an unfinished day gives no feedback; show the message like the other simulation actions.
 
 ## Core model
 

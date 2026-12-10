@@ -30,10 +30,16 @@ public class Softman extends Application {
     private static World world;
     private static IGameRepository gameRepository;
     private static ProgressIndicator spinner;
+    private static SimulationController simulation;
 
     /** Returns the active game world for the desktop client. */
     public static World getWorld() {
         return world;
+    }
+
+    /** Returns the controller that advances time for the active world in the background. */
+    public static SimulationController getSimulation() {
+        return simulation;
     }
 
     /** Replaces the active game world (used by startup, game transitions, and GUI tests). */
@@ -120,6 +126,7 @@ public class Softman extends Application {
     private void setupStage() {
         spinner = new ProgressIndicator();
         spinner.setVisible(false);
+        simulation = new SimulationController(spinner);
 
         var wrappingLayout = new StackPane(MainLayout.getInstance(), spinner);
 
@@ -198,9 +205,6 @@ public class Softman extends Application {
     private static void wireWorld(World target) {
         target.setGameRepository(gameRepository);
         target.setConfirmationPrompt(InfoUtils::confirm);
-        if (spinner != null) {
-            target.setSimulationRunner(new SimulationController(target, spinner));
-        }
     }
 
     private static SqliteNameSource nameSource;

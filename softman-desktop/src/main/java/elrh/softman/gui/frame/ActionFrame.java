@@ -47,7 +47,7 @@ public class ActionFrame extends HBox {
 
         var nextDayButton = new Button("Next day", Icons.of(Feather.CHEVRONS_RIGHT));
         nextDayButton.getStyleClass().add(Styles.ACCENT);
-        nextDayButton.setOnAction(e -> Softman.getWorld().nextDay());
+        nextDayButton.setOnAction(e -> Softman.getSimulation().nextDay());
 
         getChildren().addAll(Icons.of(Feather.CALENDAR), dateCaption, dateValueLabel,
             Layouts.spacer(), simUntilPicker, simUntilButton, nextDayButton);
@@ -67,7 +67,7 @@ public class ActionFrame extends HBox {
         var alert = new Alert(Alert.AlertType.CONFIRMATION, "Simulate until selected date?", ButtonType.YES, ButtonType.NO, ButtonType.CANCEL);
         alert.showAndWait();
         if (alert.getResult() == ButtonType.YES) {
-            Softman.getWorld().simulateUntil(simUntilPicker.getValue());
+            Softman.getSimulation().advance(simUntilPicker.getValue());
         }
     }
 }

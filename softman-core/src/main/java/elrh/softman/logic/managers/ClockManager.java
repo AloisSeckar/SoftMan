@@ -37,6 +37,10 @@ public class ClockManager {
         currentDate = currentDate.plusDays(days);
     }
 
+    public LocalDate getNextDate() {
+        return currentDate.plusDays(1);
+    }
+
     public int getYear() {
         return currentDate.getYear();
     }

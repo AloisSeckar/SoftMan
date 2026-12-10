@@ -78,13 +78,15 @@ public class StandingsTab extends GridPane implements IFocusedTeamListener {
     private void mockLeague() {
         var world = Softman.getWorld();
         var seasonEnd = LocalDate.of(world.getClock().getYear(), 10, 31);
-        world.simulateUntil(seasonEnd);
+        Softman.getSimulation().advance(seasonEnd);
     }
 
     private void mockRound() {
-        var result = Softman.getWorld().simulateNextMatchDay();
-        if (result != null && !result.ok()) {
-            InfoUtils.showMessage(result.message());
+        var nextMatchDay = Softman.getWorld().findNextMatchDay();
+        if (nextMatchDay.isPresent()) {
+            Softman.getSimulation().advance(nextMatchDay.get().plusDays(1));
+        } else {
+            InfoUtils.showMessage("No upcoming matches to simulate");
         }
     }
 }

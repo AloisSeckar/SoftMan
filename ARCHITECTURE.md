@@ -52,7 +52,7 @@ graph TD
     E --> F[ClockManager]
     E --> G[UserManager]
     E --> H[League / Club / Team / Player / Match / Lineup]
-    E --> I[ISimulationRunner → SimulationController → SimulationService<br/>JavaFX Service + ForkJoinPool]
+    E --> I[SimulationController → SimulationService<br/>JavaFX Service calls World.advanceTo]
     I --> J[MatchSimulator]
     J --> K[SimUtils / StatsUtils]
     P --> L[GameDatabase → OrmLite DAOs<br/>schema in TableConfigs]
@@ -74,24 +74,24 @@ graph TD
 | desktop | `gui.sim` | `SimulationController`, `SimulationService` |
 | desktop | `gui.utils` | `FormatUtils`, `GUIUtils`, `InfoUtils` |
 | db | `db` | `GameDatabase` (connection + DAOs), `TableConfigs` (the whole schema), `SqliteGameRepository`, `SqliteNameSource`, `LocalDatePersister`, and the persistence-only rows `GameMeta`, `TeamPlayerRow`, `LineupSpotRow`, `BoxScoreRow` |
-| core | `logic` | `World`, `MatchSimulator`, `Result` (a `record`) |
+| core | `logic` | `World`, `MatchSimulator`, `AdvanceResult`, `DayMatchSimulation`, `Result` (a `record`) |
 | core | `logic.core` | `League`, `Club`, `Team`, `Player`, `Match`, `Lineup` |
 | core | `logic.core.data` | `AbstractEntity` + plain data holders: `ClubInfo`, `LeagueInfo`, `TeamInfo`, `LineupInfo`, `MatchInfo`, `MatchPlayByPlay`, `PlayerInfo`, `PlayerAttributes`, `PlayerRecord`, `PlayerStats` |
 | core | `logic.core.stats` | `Standing`, `BoxScore` |
 | core | `logic.managers` | `ClockManager`, `UserManager` |
 | core | `logic.enums` | `PlayerPosition`, `PlayerLevel`, `PlayerGender`, `MatchStatus`, `StatsType`, `ActivityType`, `PAOutcome` |
-| core | `logic.interfaces` | `IFocusedClubListener`, `IFocusedTeamListener`, `ISimulationRunner`, `IMatchReporter`, `IConfirmationPrompt`, `IGameRepository`, `INameSource`, `ISubstitutionStrategy` |
+| core | `logic.interfaces` | `IFocusedClubListener`, `IFocusedTeamListener`, `IMatchReporter`, `IConfirmationPrompt`, `IGameRepository`, `INameSource`, `ISubstitutionStrategy` |
 | core | `logic.strategy` | `RandomSubstitutionStrategy` |
 | core | `utils` | `Constants`, `ErrorUtils`, `SimUtils`, `StatsUtils`, `Utils` |
 | core | `utils.factory` | `AssociationFactory`, `ClubFactory`, `TeamFactory`, `PlayerFactory` |
 
 ### Cross-cutting patterns
 
-- **Instance-scoped `World` façade** — `World` owns clubs, leagues, teams, players, matches, the clock (`ClockManager`) and user focus (`UserManager`). Core classes receive `World` (or the value they need, such as the current year) explicitly — there are no singletons in `softman-core`. Without an `ISimulationRunner` or `IConfirmationPrompt` wired, `World` runs synchronously, so tests need no `testMode` flag.
+- **Instance-scoped `World` façade** — `World` owns clubs, leagues, teams, players, matches, the clock (`ClockManager`) and user focus (`UserManager`). Core classes receive `World` (or the value they need, such as the current year) explicitly — there are no singletons in `softman-core`. `World.advanceTo(date)` runs the explicit day tick synchronously and returns an `AdvanceResult`; `confirmNextDay()` asks the `IConfirmationPrompt` when the current day is unfinished, so tests need no `testMode` flag.
 - **Desktop shell singletons** — `Softman` holds the active `World` and replaces it with a fresh instance on New game / Load game; GUI frames and tabs in `softman-desktop` still expose `getInstance()` and re-bind to the active `World` in `MainLayout.setUp()`.
-- **`Result` record** — `(boolean ok, String message)` returned from most mutating operations instead of exceptions; `ErrorUtils.handleException()` converts throwables into it.
+- **`Result` record** — `(boolean ok, String message)` returned from most mutating operations instead of exceptions; `ErrorUtils.handleException()` converts throwables into it. `World.advanceTo()` returns an `AdvanceResult` that wraps a `Result` with the day and match counts.
 - **Domain / data split** — rich domain objects (`Player`, `Team`, …) wrap plain Lombok data holders in `logic.core.data` that extend `AbstractEntity` (only `getId()` + `equals`/`hashCode`).
-- **Ports & adapters at the edges** — core defines the ports in `logic.interfaces`. `Softman.setupGame()` wires `SqliteGameRepository` (`IGameRepository`) and `SqliteNameSource` (`INameSource`); `Softman.setupStage()` wires `SimulationController` (`ISimulationRunner`) and `InfoUtils::confirm` (`IConfirmationPrompt`). `RandomSubstitutionStrategy` is the only `ISubstitutionStrategy`.
+- **Ports & adapters at the edges** — core defines the ports in `logic.interfaces`. `Softman.setupGame()` wires `SqliteGameRepository` (`IGameRepository`) and `SqliteNameSource` (`INameSource`); `Softman.setupStage()` creates `SimulationController` and wires `InfoUtils::confirm` (`IConfirmationPrompt`). `RandomSubstitutionStrategy` is the only `ISubstitutionStrategy`.
 - **Snapshot persistence** — `SqliteGameRepository` saves/loads the whole world in one transaction, guarded by `GameMeta.SCHEMA_VERSION`; nothing touches the database during simulation.
 - **Schema lives outside the domain** — OrmLite `DatabaseTableConfig`s are built by hand in `softman-db/TableConfigs`, so no persistence annotations leak into core.
 - **UUID identity** — every entity is keyed by `UUID`; managers hold `LinkedHashMap<UUID, …>` to keep insertion order stable.
@@ -164,8 +164,8 @@ Entry points: `Softman` (JavaFX `Application`), `AssociationFactory.populateAsso
 
 1. `Softman.setupGame()` → installs `SqliteNameSource` and `SqliteGameRepository`, then **loads `sav/game-career.db` if it exists**; world generation runs only when there is no save file or the load fails.
 2. `AssociationFactory.populateAssociation()` → registers 24 hardcoded clubs, creates three men's leagues: "1st League Men" (10 "A" teams from the first 10 clubs), "2nd League Men" ("B" teams of the first 4 clubs plus "A" teams of clubs 11-16) and "3rd League Men" ("A" teams of clubs 17-24 plus "B" teams of clubs 5-6). Each team gets 20 random players and each league schedules its season. Forces the user onto `CLUB01`, which plays "A" in 1st league and "B" in 2nd league. Women and junior leagues remain commented out.
-3. `Softman.setupStage()` wires the simulation runner and confirmation prompt, then `MainLayout.setUp()` builds the UI. The game starts on the initial or loaded date.
-4. User advances time with **Next day** / **Simulate until** in `ActionFrame` → `SimulationController` → `SimulationService` (JavaFX `Service` + `ForkJoinPool` parallel match simulation) → progress spinner.
+3. `Softman.setupStage()` creates `SimulationController` and wires the confirmation prompt, then `MainLayout.setUp()` builds the UI. The game starts on the initial or loaded date.
+4. User advances time with **Next day** / **Simulate until** in `ActionFrame` → `SimulationController` → `SimulationService` (JavaFX `Service` calling `World.advanceTo(date)`; each day's matches are simulated in parallel by `DayMatchSimulation` on `ForkJoinPool`) → progress spinner.
 5. Matches can also be played in `MatchTab` — *Play game* (one play per click), *Simulate inning*, *Simulate game* — with manual substitutions / position changes for the user's team. `ScheduleRowTile` rows offer simulate / play / view icon buttons.
 6. Closing the window by any route (title bar, Esc key, or Game → Exit via `Softman.requestClose()`) passes through the stage's close-request handler (`Softman.onCloseRequest`, where the quit confirmation belongs; currently disabled) and ends in `Softman.stop()` → `saveGame("career")`, which writes the whole world in one transaction.
 
@@ -216,7 +216,7 @@ Known bugs in the features below are tracked in [.creed/BACKLOG.md](./.creed/BAC
 | Multi-season progression | `recreateLeagues()` creates a fresh league and schedule each 1 January for the new year; rosters carry over unchanged |
 | Save slots | One fixed slot, `Constants.DEFAULT_GAME_ID = "career"`; no file picker, no multiple saves |
 | Career statistics | `PlayerTab` shows per-season rows by league and team, plus a total per league level and tier |
-| Standings UI | `StandingsTab` still contains temporary "MOCK Play league" / "MOCK Play round" buttons, now wired to `World.simulateUntil()` (31 Oct) and `World.simulateNextMatchDay()` |
+| Standings UI | `StandingsTab` still contains temporary "MOCK Play league" / "MOCK Play round" buttons, now wired to `SimulationController.advance()` (31 Oct) and to the day after the next match day from `World.findNextMatchDay()` |
 | `MatchTab` refresh | Works, but refreshes the whole schedule after every play |
 | About dialog | `MenuFrame` item exists with an empty handler |
 

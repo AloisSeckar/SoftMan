@@ -176,7 +176,7 @@ public class WorldTest {
 
         var match = world.getLeagues(Constants.START_YEAR).get(0).getMatchesForRound(1).get(0);
         assertTrue(world.isTodayMatch(match), "test match should be played today");
-        result = world.nextDay();
+        result = world.advanceTo(world.getClock().getNextDate()).result();
         assertFalse(world.isTodayMatch(match), "test match should be played yesterday");
     }
 
@@ -188,7 +188,7 @@ public class WorldTest {
         var match = world.getLeagues(Constants.START_YEAR).get(0).getMatchesForRound(1).get(0);
         assertTrue(match.isScheduled(), "match should be scheduled");
 
-        result = world.nextDay();
+        result = world.advanceTo(world.getClock().getNextDate()).result();
         assertTrue(result.ok(), "advancing to next day should be successful");
         assertEquals(LocalDate.of(Constants.START_YEAR, 4, 2), world.getClock().getCurrentDate(), "date should be 02.04." + Constants.START_YEAR);
 
@@ -205,7 +205,7 @@ public class WorldTest {
         for (int i = 0; i < 7; i++) {
             world.getClock().nextViewDay();
         }
-        result = world.nextDay();
+        result = world.advanceTo(world.getClock().getNextDate()).result();
         assertTrue(result.ok(), "advancing to next day should be successful");
         assertTrue(match.isScheduled(), "match on the viewed date must not be simulated before its day");
     }
@@ -365,7 +365,7 @@ public class WorldTest {
         var match4 = world.getLeagues(Constants.START_YEAR).get(0).getMatchesForRound(4).get(0);
 
         var date1 = LocalDate.of(Constants.START_YEAR, 4, 10);
-        result = world.simulateUntil(date1);
+        result = world.advanceTo(date1).result();
         assertEquals(date1, world.getClock().getCurrentDate(), "date should be 10.04." + Constants.START_YEAR);
 
         assertFalse(match1.isScheduled(), "1st match shouldn't be scheduled");
@@ -379,7 +379,7 @@ public class WorldTest {
         assertFalse(match4.isFinished(), "4th match shouldn't be finished yet");
 
         var date2 = LocalDate.of(Constants.START_YEAR, 4, 30);
-        result = world.simulateUntil(date2);
+        result = world.advanceTo(date2).result();
         assertEquals(date2, world.getClock().getCurrentDate(), "date should be 30.04." + Constants.START_YEAR);
 
         assertFalse(match3.isScheduled(), "3rd match shouldn't be scheduled");
@@ -399,27 +399,75 @@ public class WorldTest {
         var match3 = league.getMatchesForRound(3).get(0);
 
         // current date is a match day (01.04) -> plays it and advances to 02.04
-        result = world.simulateNextMatchDay();
+        result = advanceToNextMatchDay();
         assertTrue(result.ok(), "simulating first match day should succeed");
         assertEquals(LocalDate.of(Constants.START_YEAR, 4, 2), world.getClock().getCurrentDate());
         assertTrue(match1.isFinished(), "1st round match should be finished");
         assertTrue(match2.isScheduled(), "2nd round match should still be scheduled");
 
         // current date is an off day (02.04) -> advances through 08.04 to 09.04
-        result = world.simulateNextMatchDay();
+        result = advanceToNextMatchDay();
         assertTrue(result.ok(), "simulating next upcoming match day should succeed");
         assertEquals(LocalDate.of(Constants.START_YEAR, 4, 9), world.getClock().getCurrentDate());
         assertTrue(match2.isFinished(), "2nd round match should be finished");
         assertTrue(match3.isScheduled(), "3rd round match should still be scheduled");
 
-        // after simulating until 31 October, all matches are finished and no upcoming match day remains
-        result = world.simulateUntil(LocalDate.of(Constants.START_YEAR, 10, 31));
-        assertTrue(result.ok(), "simulating until 31 October should succeed");
+        // after advancing until 31 October, all matches are finished and no upcoming match day remains
+        result = world.advanceTo(LocalDate.of(Constants.START_YEAR, 10, 31)).result();
+        assertTrue(result.ok(), "advancing until 31 October should succeed");
         assertEquals(LocalDate.of(Constants.START_YEAR, 10, 31), world.getClock().getCurrentDate());
         assertTrue(world.getAllMatches().stream().allMatch(Match::isFinished), "all season matches should be finished");
+        assertTrue(world.findNextMatchDay().isEmpty(), "no upcoming match day should remain");
 
-        result = world.simulateNextMatchDay();
+        result = advanceToNextMatchDay();
         assertFalse(result.ok(), "simulating next match day when none remain should return failed result");
+    }
+
+    // mirrors the GUI: advances to the day after the next unfinished match day
+    private Result advanceToNextMatchDay() {
+        var nextMatchDay = world.findNextMatchDay();
+        if (nextMatchDay.isEmpty()) {
+            return new Result(false, "No upcoming matches to simulate");
+        }
+        return world.advanceTo(nextMatchDay.get().plusDays(1)).result();
+    }
+
+    @Test
+    @DisplayName("advanceToReportsCountsTest")
+    void advanceToReportsCountsTest() {
+        initMatches();
+        var start = world.getClock().getCurrentDate();
+
+        var outcome = world.advanceTo(start.plusDays(3));
+        assertTrue(outcome.ok(), "advancing over the first match day should succeed");
+        assertEquals(start, outcome.fromDate(), "from date should be the start date");
+        assertEquals(start.plusDays(3), outcome.toDate(), "to date should be three days later");
+        assertEquals(3, outcome.daysAdvanced(), "three days should be advanced");
+        assertEquals(0, outcome.matchesFailed(), "no match should fail");
+        assertTrue(outcome.matchesSimulated() > 0, "the first round match should be simulated");
+    }
+
+    @Test
+    @DisplayName("advanceToEarlierDateIsNoOpTest")
+    void advanceToEarlierDateIsNoOpTest() {
+        initMatches();
+        var today = world.getClock().getCurrentDate();
+
+        var outcome = world.advanceTo(today.minusDays(1));
+        assertTrue(outcome.ok(), "advancing to a past date should succeed without work");
+        assertEquals(0, outcome.daysAdvanced(), "no day should be advanced");
+        assertEquals(today, world.getClock().getCurrentDate(), "date should stay the same");
+    }
+
+    @Test
+    @DisplayName("confirmNextDayDeclinedTest")
+    void confirmNextDayDeclinedTest() {
+        initMatches();
+        world.setConfirmationPrompt(question -> false);
+
+        var check = world.confirmNextDay();
+        assertFalse(check.ok(), "declined confirmation should block the next day");
+        assertEquals("Day not completed yet", check.message(), "message should explain the block");
     }
 
     @Test

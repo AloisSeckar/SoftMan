@@ -64,7 +64,7 @@ class GuiSmokeTest {
 
         var world = new World();
         AssociationFactory.populateAssociation(world);
-        world.nextDay();
+        world.advanceTo(world.getClock().getNextDate());
         Softman.setWorld(world);
     }
 
