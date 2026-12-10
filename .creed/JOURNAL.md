@@ -17,6 +17,10 @@ Group entries under `## YYYY-MM-DD` headings with the newest day at the top (imm
 - World RNG is a seeded `SplittableRandom` injected explicitly; each match gets its own generator derived from (world seed, matchId) via SplitMix mixing, so simulators no longer share static `Random` instances.
 - World seed is persisted in `GameMeta` (`worldSeed`) and `SCHEMA_VERSION` bumped to 5. Schema-4 saves fail to load with an SQL error (load does not recreate tables) and are replaced on the next save.
 - Full `MatchSimulator` replay test skipped: `StatsUtils` mutates player fatigue during simulation, so re-simulating the same players changes results. Tests cover `SimUtils` outcomes instead.
+- Commands in, events out: GUI changes game state only through `World.execute(Command)`; `CommandHandler` validates (team ownership, complete lineup, match not finished, defense set before a play) and owns the live `MatchSimulator` per match, so in-progress state survives UI reloads within a session (not persisted).
+- Play-by-play rows store the event kind (`eventType`) next to the rendered text; `SCHEMA_VERSION` bumped to 6. Schema-5 saves fail to load and are replaced on the next save. Reloaded events keep kind and text only, not structured payloads.
+- `IMatchReporter` removed; `BoxScore.getBoxScoreText()` returns the text instead of pushing it to a reporter.
+- In-match commands reject finished matches, which guards against background-simulated matches being changed from the GUI.
 
 ## 2026-12-05
 

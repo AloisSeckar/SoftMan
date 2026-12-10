@@ -2,6 +2,8 @@ package elrh.softman.logic;
 
 import elrh.softman.logic.core.*;
 import elrh.softman.logic.core.data.LeagueInfo;
+import elrh.softman.logic.commands.Command;
+import elrh.softman.logic.commands.CommandHandler;
 import elrh.softman.logic.enums.PlayerLevel;
 import elrh.softman.logic.managers.ClockManager;
 import elrh.softman.logic.managers.UserManager;
@@ -33,6 +35,9 @@ public class World {
     private final Map<UUID, Player> registeredPlayers = new LinkedHashMap<>();
     private final Map<UUID, Team> currentTeams = new LinkedHashMap<>();
     private final Map<UUID, Match> currentMatches = new LinkedHashMap<>();
+
+    // the only way the GUI changes game state; validates requests and keeps live match simulators
+    private final CommandHandler commands = new CommandHandler(this);
 
     // persisted with the save; the world generator is for world generation only, simulations use getMatchRandom()
     @Getter
@@ -67,6 +72,28 @@ public class World {
         currentTeams.clear();
         registeredPlayers.clear();
         currentMatches.clear();
+        commands.reset();
+    }
+
+    /**
+     * Validates and executes a command that changes game state.
+     *
+     * @param command requested change
+     * @return outcome of the command, with a message for the user when it is rejected
+     */
+    public Result execute(Command command) {
+        return commands.execute(command);
+    }
+
+    /**
+     * Returns the simulator that holds the in-progress state of a match for this session.
+     *
+     * @param matchId ID of a registered match
+     * @return live simulator, or {@code null} when the match is not registered
+     */
+    public MatchSimulator getLiveSimulator(UUID matchId) {
+        var match = getMatchById(matchId);
+        return match == null ? null : commands.getLiveSimulator(match);
     }
 
     /**

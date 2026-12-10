@@ -13,13 +13,13 @@ import elrh.softman.gui.tile.LineupTile;
 import elrh.softman.gui.tile.MatchHeaderTile;
 import elrh.softman.gui.utils.InfoUtils;
 import elrh.softman.logic.Result;
+import elrh.softman.logic.commands.Command;
 import elrh.softman.logic.core.Lineup;
 import elrh.softman.logic.core.Match;
 import elrh.softman.logic.MatchSimulator;
 import elrh.softman.logic.core.data.PlayerInfo;
 import elrh.softman.logic.core.data.PlayerRecord;
 import elrh.softman.logic.enums.PlayerPosition;
-import elrh.softman.utils.ErrorUtils;
 import java.util.ArrayList;
 import java.util.List;
 import javafx.application.Platform;
@@ -137,12 +137,11 @@ public class MatchTab extends BorderPane {
     }
 
     public void setMatch(Match match) {
-        // keep the simulator of the displayed match, it holds the game state (inning, outs, runners)
+        // the live simulator is owned by the session, it holds the game state (inning, outs, runners)
         if (this.match != match || sim == null) {
             this.match = match;
-            this.sim = new MatchSimulator(Softman.getWorld(), match);
+            this.sim = Softman.getWorld().getLiveSimulator(match.getId());
             managedLineup = findManagedLineup();
-            sim.setManagedTeamId(managedLineup != null ? managedLineup.getLineupInfo().getTeamId() : null);
         }
         matchHeaderTile.setMatch(match);
 
@@ -150,33 +149,16 @@ public class MatchTab extends BorderPane {
     }
 
     private void playMatch() {
-        if (sim != null) {
-            if (defenseReady()) {
-                sim.simulatePlay();
-                refreshMatch();
-            }
-        } else {
-            ErrorUtils.raise("Match simulator cannot be NULL");
-        }
+        handleResult(Softman.getWorld().execute(new Command.PlayMatch(match.getId(), Command.PlayMatch.Scope.PLAY)));
     }
 
     // during auto-simulation the substitution strategy settles the defense
     private void simulateMatch() {
-        if (sim != null) {
-            sim.simulateMatch();
-            refreshMatch();
-        } else {
-            ErrorUtils.raise("Match simulator cannot be NULL");
-        }
+        handleResult(Softman.getWorld().execute(new Command.PlayMatch(match.getId(), Command.PlayMatch.Scope.MATCH)));
     }
 
     private void simulateInning() {
-        if (sim != null) {
-            sim.simulateInning();
-            refreshMatch();
-        } else {
-            ErrorUtils.raise("Match simulator cannot be NULL");
-        }
+        handleResult(Softman.getWorld().execute(new Command.PlayMatch(match.getId(), Command.PlayMatch.Scope.INNING)));
     }
 
     private void refreshMatch() {
@@ -213,18 +195,6 @@ public class MatchTab extends BorderPane {
             return match.getHomeLineup();
         }
         return null;
-    }
-
-    // PH/PR must be settled before the team takes the field; unsettled ones at game end don't matter
-    private boolean defenseReady() {
-        if (managedLineup != null) {
-            var check = sim.checkDefense(managedLineup);
-            if (!check.ok()) {
-                InfoUtils.showMessage("Set up your defense first: " + check.message());
-                return false;
-            }
-        }
-        return true;
     }
 
     private void refreshSubstitutions() {
@@ -292,15 +262,19 @@ public class MatchTab extends BorderPane {
 
     private void substitute() {
         var item = spotCB.getValue();
-        if (item != null) {
-            handleResult(sim.substitute(managedLineup, item.batOrder(), replacementCB.getValue(), positionCB.getValue()));
+        if (item != null && managedLineup != null) {
+            var teamId = managedLineup.getLineupInfo().getTeamId();
+            handleResult(Softman.getWorld().execute(new Command.Substitute(match.getId(), teamId, item.batOrder(),
+                replacementCB.getValue(), positionCB.getValue())));
         }
     }
 
     private void changePosition() {
         var item = spotCB.getValue();
-        if (item != null) {
-            handleResult(sim.changePosition(managedLineup, item.batOrder(), positionCB.getValue()));
+        if (item != null && managedLineup != null) {
+            var teamId = managedLineup.getLineupInfo().getTeamId();
+            handleResult(Softman.getWorld().execute(new Command.ChangePosition(match.getId(), teamId, item.batOrder(),
+                positionCB.getValue())));
         }
     }
 

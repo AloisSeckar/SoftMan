@@ -12,10 +12,10 @@ import elrh.softman.gui.kit.Tokens;
 import elrh.softman.gui.tab.ClubTab;
 import elrh.softman.gui.tab.MatchTab;
 import elrh.softman.gui.utils.GUIUtils;
-import elrh.softman.logic.MatchSimulator;
+import elrh.softman.gui.utils.InfoUtils;
+import elrh.softman.logic.commands.Command;
 import elrh.softman.logic.core.Match;
 import elrh.softman.logic.core.stats.BoxScore;
-import elrh.softman.utils.ErrorUtils;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -36,7 +36,6 @@ public class ScheduleRowTile extends HBox {
     private final Button playButton = Icons.button(Feather.PLAY, "Play match");
 
     private Match match;
-    private MatchSimulator sim;
 
     public ScheduleRowTile() {
         super(Space.M.getPx());
@@ -81,8 +80,6 @@ public class ScheduleRowTile extends HBox {
             simButton.setDisable(!todayMatch);
             playButton.setDisable(!todayMatch);
 
-            sim = new MatchSimulator(world, match);
-
             var awayInfo = match.getAwayLineup().getLineupInfo();
             awayImage.setImage(GUIUtils.getImageOrDefault(awayInfo.getTeamLogo()));
             awayLabel.setText(awayInfo.getTeamName());
@@ -108,19 +105,15 @@ public class ScheduleRowTile extends HBox {
                     playButton.setDisable(true);
                 }
             }
-
-        } else {
-            sim = null;
         }
     }
 
     private void simulateMatch() {
-        if (sim != null) {
-            sim.simulateMatch();
-            ClubTab.getInstance().refreshSchedule();
-        } else {
-            ErrorUtils.raise("Match simulator cannot be NULL");
+        var result = Softman.getWorld().execute(new Command.PlayMatch(match.getId(), Command.PlayMatch.Scope.MATCH));
+        if (!result.ok()) {
+            InfoUtils.showMessage(result.message());
         }
+        ClubTab.getInstance().refreshSchedule();
     }
 
     private void viewMatch() {

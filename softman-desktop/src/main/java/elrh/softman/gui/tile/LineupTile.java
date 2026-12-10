@@ -10,11 +10,8 @@ import elrh.softman.gui.kit.Layouts.Space;
 import elrh.softman.gui.kit.Tokens;
 import elrh.softman.logic.core.Lineup;
 import elrh.softman.logic.core.data.PlayerInfo;
-import elrh.softman.logic.core.data.PlayerRecord;
 import elrh.softman.logic.core.data.TeamInfo;
-import elrh.softman.logic.enums.PlayerPosition;
 import elrh.softman.utils.ErrorUtils;
-import java.util.ArrayList;
 import java.util.Arrays;
 import javafx.collections.FXCollections;
 import javafx.scene.control.Label;
@@ -75,36 +72,6 @@ public class LineupTile extends Card {
     public void setReadOnly(boolean readOnly) {
         Arrays.stream(positionPlayersRows).forEach(row -> row.setReadOnly(readOnly));
         Arrays.stream(substitutesRows).forEach(row -> row.setReadOnly(readOnly));
-    }
-
-    public String checkLineup() {
-        var checkedLineup = new ArrayList<PlayerRecord>(POSITION_PLAYERS);
-        for (int i = 0; i < POSITION_PLAYERS; i++) {
-
-            var currentSelection = positionPlayersRows[i].getCurrentSelection();
-
-            if (i < 9) {
-                if (currentSelection.getPlayer() == null || currentSelection.getPosition() == null) {
-                    return "Positions 1-9 must be filled";
-                }
-            }
-
-            for (var rowToCheck : checkedLineup) {
-                PlayerInfo playerToCheck = rowToCheck.getPlayer();
-                if (playerToCheck != null && playerToCheck.equals(currentSelection.getPlayer())) {
-                    return String.format("%s is already filled", playerToCheck.getName());
-                }
-
-                PlayerPosition positionToCheck = rowToCheck.getPosition();
-                if (positionToCheck != null && positionToCheck.equals(currentSelection.getPosition())) {
-                    return String.format("%s is already filled", positionToCheck.name());
-                }
-            }
-
-            checkedLineup.add(currentSelection);
-        }
-
-        return null;
     }
 
     public Lineup getLineup() {

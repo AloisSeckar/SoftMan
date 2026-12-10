@@ -5,6 +5,7 @@ import elrh.softman.logic.core.data.PlayerInfo;
 import elrh.softman.logic.core.data.PlayerRecord;
 import elrh.softman.logic.core.data.MatchPlayByPlay;
 import elrh.softman.logic.core.Match;
+import elrh.softman.logic.events.MatchEvent;
 import elrh.softman.logic.enums.PAOutcome;
 import elrh.softman.logic.enums.PlayerPosition;
 import static elrh.softman.logic.enums.MatchStatus.*;
@@ -115,7 +116,7 @@ public class MatchSimulator {
                 var pitchOutcome = SimUtils.getPseudoRandomPitchOutcome(qualityFactor, random);
 
 
-                appendText(String.format("%d vs. %d => q: %d => %s\n", hitQuality, pitchQuality, qualityFactor, pitchOutcome));
+                emit(new MatchEvent.Pitch(hitQuality, pitchQuality, qualityFactor, pitchOutcome));
 
                 switch (pitchOutcome) {
                     case SimUtils.O_K -> handleK();
@@ -180,8 +181,8 @@ public class MatchSimulator {
             } else if (replaced == base3) {
                 base3 = entering;
             }
-            appendText(String.format("SUBSTITUTION: %s (%s) FOR %s (%s)\n",
-                entering, entering.getPosition(), replaced, replaced.getPosition()));
+            emit(new MatchEvent.Substitution(String.valueOf(entering), String.valueOf(entering.getPosition()),
+                String.valueOf(replaced), String.valueOf(replaced.getPosition())));
         }
         return result;
     }
@@ -196,7 +197,7 @@ public class MatchSimulator {
         var result = lineup.changePosition(batOrder, position);
         if (result.ok()) {
             var current = lineup.getCurrentBatter(batOrder);
-            appendText(String.format("DEFENSIVE CHANGE: %s MOVES TO %s\n", current, current.getPosition()));
+            emit(new MatchEvent.DefensiveChange(String.valueOf(current), String.valueOf(current.getPosition())));
         }
         return result;
     }
@@ -225,20 +226,16 @@ public class MatchSimulator {
 
         match.getMatchInfo().setStatus(ACTIVE);
 
-        appendText(String.format("\n\nGAME BETWEEN %s AND %s\n",
-            awayLineup.getLineupInfo().getTeamName(),
-            homeLineup.getLineupInfo().getTeamName()));
+        emit(new MatchEvent.GameStart(awayLineup.getLineupInfo().getTeamName(), homeLineup.getLineupInfo().getTeamName()));
     }
 
     private void setUpInning() {
+        emit(new MatchEvent.HalfInningStart(inning, top));
         if (top) {
-            appendText(String.format("\n\nINNING %d\n", inning));
-            appendText("\n\nTOP\n");
             battingLineup = awayLineup;
             fieldingLineup = homeLineup;
             match.getMatchInfo().setHomeTeamFinishedBatting(false);
         } else {
-            appendText("\n\nBOTTOM\n");
             battingLineup = homeLineup;
             fieldingLineup = awayLineup;
             match.getMatchInfo().setHomeTeamFinishedBatting(true);
@@ -256,12 +253,12 @@ public class MatchSimulator {
 
         pitcher = fieldingLineup.getCurrentPositionPlayer(PITCHER);
         pitcherAttr = pitcher.getPlayer().getAttributes();
-        appendText(String.format("PITCHER: %s (%d)\n", pitcher, pitcherAttr.getPitchingSkill()));
+        emit(new MatchEvent.PitcherUp(String.valueOf(pitcher), pitcherAttr.getPitchingSkill()));
 
         batter = battingLineup.getCurrentBatter(top ? awayBatter : homeBatter);
         if (batter != null) {
             batterAttr = batter.getPlayer().getAttributes();
-            appendText(String.format("BATTER: %s (%d)\n", batter, batterAttr.getBattingSkill()));
+            emit(new MatchEvent.BatterUp(String.valueOf(batter), batterAttr.getBattingSkill()));
         }
     }
 
@@ -297,7 +294,7 @@ public class MatchSimulator {
 
     private void wrapUpMatch() {
         boxScore.trimIfNeeded(inning);
-        appendText("\n\nGAME OVER\n\n");
+        emit(new MatchEvent.GameOver());
         match.getMatchInfo().setStatus(FINISHED);
 
         StatsUtils.saveStats(world, awayLineup);
@@ -419,22 +416,18 @@ public class MatchSimulator {
     }
 
     private void getScore() {
-        appendText(String.format("\n\n%s: %d\n",
-            awayLineup.getLineupInfo().getTeamName(),
-            boxScore.getTotalPoints(true)));
-        appendText(String.format("%s: %d\n",
-            homeLineup.getLineupInfo().getTeamName(),
-            boxScore.getTotalPoints(false)));
+        emit(new MatchEvent.InningScore(awayLineup.getLineupInfo().getTeamName(), boxScore.getTotalPoints(true),
+            homeLineup.getLineupInfo().getTeamName(), boxScore.getTotalPoints(false)));
     }
 
     
-    private void appendText(String text) {
-        var pbp = new MatchPlayByPlay(match.getMatchInfo().getMatchId(), match.getPlayByPlay().size() + 1, text);
+    private void emit(MatchEvent event) {
+        var pbp = new MatchPlayByPlay(match.getMatchInfo().getMatchId(), match.getPlayByPlay().size() + 1, event);
         match.getPlayByPlay().add(pbp);
     }
 
     private void handleNoBatter() {
-        appendText("Batting spot not filled => OUT\n");
+        emit(new MatchEvent.NoBatter());
         StatsUtils.incFielding(fieldingLineup, CATCHER, FPO);
         StatsUtils.incIP(fieldingLineup);
         outs++;
@@ -442,7 +435,7 @@ public class MatchSimulator {
 
     private void handleK() {
         var stance = random.nextInt() % 3 == 0 ? "looking" : "swinging";
-        appendText(String.format("%s STRUCK OUT %s TO %s\n", batter, stance, pitcher));
+        emit(new MatchEvent.Strikeout(String.valueOf(batter), stance, String.valueOf(pitcher)));
 
         StatsUtils.incK(batter);
         StatsUtils.handleFinishedBF(pitcher, PAOutcome.STRIKEOUT, random);
@@ -456,7 +449,7 @@ public class MatchSimulator {
 
     private void handleW() {
         boolean walked  = random.nextInt() % 5 != 0;
-        appendText(String.format("%s %s\n", batter, walked ? "WALKED" : "HIT BY PITCH"));
+        emit(new MatchEvent.Walk(String.valueOf(batter), walked));
 
         batter.getStats().inc(BPA);
         if (walked) {
@@ -476,7 +469,7 @@ public class MatchSimulator {
 
     private void handleP(int qualityFactor) {
         var playOutcome = SimUtils.getPseudoRandomPlayOutcome(qualityFactor, random);
-        appendText(String.format("in play: %s\n", playOutcome));
+        emit(new MatchEvent.InPlay(playOutcome));
 
         if (SimUtils.P_H.equals(playOutcome)) {
             StatsUtils.incH(batter);
@@ -489,7 +482,7 @@ public class MatchSimulator {
             if (walkOffRuns > 0) {
                 int credited = Math.min(bases, getWalkOffBases(walkOffRuns));
                 if (credited < bases) {
-                    appendText(String.format("WALK-OFF: hit for %d bases credited as %d\n", bases, credited));
+                    emit(new MatchEvent.WalkOff(bases, credited));
                     bases = credited;
                 }
             }
@@ -522,18 +515,18 @@ public class MatchSimulator {
                     base1 = batter;
                 }
             }
-            appendText(batter + " HITS " + hitString + "\n");
+            emit(new MatchEvent.Hit(String.valueOf(batter), hitString));
         } else {
 
 
             var fielder = fieldingLineup.getCurrentPositionPlayer(SimUtils.getRandomPosition(random));
             var fielderAttr = fielder.getPlayer().getAttributes();
-            appendText("FIELDER: " + fielder + " (" + fielderAttr.getFieldingSkill() + ")\n");
+            emit(new MatchEvent.Fielder(String.valueOf(fielder), fielderAttr.getFieldingSkill()));
             int fieldingQuality = fielderAttr.getFieldingSkill() + random.nextInt(100);
             var fieldingFactor = fieldingQuality - qualityFactor;
             var fieldingOutcome = SimUtils.getPseudoRandomFieldingOutcome(fieldingFactor, random);
 
-            appendText(fieldingQuality + " vs. " + qualityFactor + " => f: " + fieldingFactor + " => " + fieldingOutcome + "\n");
+            emit(new MatchEvent.FieldingPlay(fieldingQuality, qualityFactor, fieldingFactor, fieldingOutcome));
 
             if (SimUtils.F_O.equals(fieldingOutcome)) {
                 StatsUtils.incAB(batter);
@@ -592,7 +585,7 @@ public class MatchSimulator {
 
     private void scoreRun(PlayerRecord runner) {
         runner.getStats().inc(BR);
-        appendText(runner + " SCORED\n");
+        emit(new MatchEvent.RunScored(String.valueOf(runner)));
 
         batter.getStats().inc(BRB);
         pitcher.getStats().inc(PR);
@@ -620,7 +613,7 @@ public class MatchSimulator {
         }
         if (!fieldingLineup.checkDefense().ok()) {
             fieldingLineup.settleDefense().forEach(record ->
-                appendText(String.format("DEFENSIVE CHANGE: %s MOVES TO %s\n", record, record.getPosition())));
+                emit(new MatchEvent.DefensiveChange(String.valueOf(record), String.valueOf(record.getPosition()))));
         }
         fieldingLineup.markDefenseChecked();
     }

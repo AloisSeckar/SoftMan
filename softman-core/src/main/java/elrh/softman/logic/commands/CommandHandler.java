@@ -1,0 +1,167 @@
+package elrh.softman.logic.commands;
+
+import elrh.softman.logic.MatchSimulator;
+import elrh.softman.logic.Result;
+import elrh.softman.logic.World;
+import elrh.softman.logic.core.Lineup;
+import elrh.softman.logic.core.Match;
+import elrh.softman.utils.Constants;
+import elrh.softman.utils.ErrorUtils;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Validates and executes {@link Command}s. Every request is checked here, so the GUI cannot bypass the rules.
+ * Also owns the live {@link MatchSimulator} of each match, so in-progress state survives UI reloads within a session.
+ */
+public class CommandHandler {
+
+    private final World world;
+    private final Map<UUID, MatchSimulator> liveSimulators = new HashMap<>();
+
+    public CommandHandler(World world) {
+        this.world = world;
+    }
+
+    public void reset() {
+        liveSimulators.clear();
+    }
+
+    public Result execute(Command command) {
+        try {
+            return switch (command) {
+                case Command.SetLineup cmd -> setLineup(cmd);
+                case Command.Substitute cmd -> substitute(cmd);
+                case Command.ChangePosition cmd -> changePosition(cmd);
+                case Command.PlayMatch cmd -> playMatch(cmd);
+            };
+        } catch (Exception ex) {
+            return ErrorUtils.handleException("CommandHandler.execute", ex);
+        }
+    }
+
+    /**
+     * Returns the simulator holding the in-progress state of a match, created on first use.
+     *
+     * @param match match to simulate
+     * @return simulator bound to this session
+     */
+    public MatchSimulator getLiveSimulator(Match match) {
+        return liveSimulators.computeIfAbsent(match.getId(), id -> {
+            var sim = new MatchSimulator(world, match);
+            sim.setManagedTeamId(managedTeamId(match));
+            return sim;
+        });
+    }
+
+    private Result setLineup(Command.SetLineup cmd) {
+        var team = world.getTeamById(cmd.teamId());
+        if (team == null) {
+            return new Result(false, String.format("Team %s not found", cmd.teamId()));
+        }
+        if (!world.getUser().userManagesTeam(cmd.teamId())) {
+            return new Result(false, "Only the lineup of your own team can be changed");
+        }
+        var lineup = cmd.lineup();
+        if (lineup == null || !cmd.teamId().equals(lineup.getLineupInfo().getTeamId())) {
+            return new Result(false, "Lineup does not belong to the team");
+        }
+        var check = lineup.checkComplete();
+        if (!check.ok()) {
+            return check;
+        }
+        team.setLineup(lineup);
+        return Constants.RESULT_OK;
+    }
+
+    private Result substitute(Command.Substitute cmd) {
+        var found = findManagedLineup(cmd.matchId(), cmd.teamId());
+        if (!found.ok()) {
+            return found.result();
+        }
+        return getLiveSimulator(found.match()).substitute(found.lineup(), cmd.batOrder(), cmd.player(), cmd.defensivePosition());
+    }
+
+    private Result changePosition(Command.ChangePosition cmd) {
+        var found = findManagedLineup(cmd.matchId(), cmd.teamId());
+        if (!found.ok()) {
+            return found.result();
+        }
+        return getLiveSimulator(found.match()).changePosition(found.lineup(), cmd.batOrder(), cmd.position());
+    }
+
+    private Result playMatch(Command.PlayMatch cmd) {
+        var match = world.getMatchById(cmd.matchId());
+        if (match == null) {
+            return new Result(false, String.format("Match %s not found", cmd.matchId()));
+        }
+        if (!world.isTodayMatch(match)) {
+            return new Result(false, "Only today's matches can be simulated");
+        }
+        if (match.isFinished()) {
+            return new Result(false, "Match is already finished");
+        }
+        var sim = getLiveSimulator(match);
+        if (cmd.scope() == Command.PlayMatch.Scope.PLAY) {
+            // PH/PR must be settled before the managed team takes the field; unsettled ones at game end don't matter
+            var managed = managedLineup(match);
+            if (managed != null) {
+                var check = sim.checkDefense(managed);
+                if (!check.ok()) {
+                    return new Result(false, "Set up your defense first: " + check.message());
+                }
+            }
+        }
+        switch (cmd.scope()) {
+            case PLAY -> sim.simulatePlay();
+            case INNING -> sim.simulateInning();
+            case MATCH -> sim.simulateMatch();
+        }
+        return Constants.RESULT_OK;
+    }
+
+    private record ManagedLineup(Result result, Match match, Lineup lineup) {
+        boolean ok() {
+            return result.ok();
+        }
+    }
+
+    private ManagedLineup findManagedLineup(UUID matchId, UUID teamId) {
+        var match = world.getMatchById(matchId);
+        if (match == null) {
+            return new ManagedLineup(new Result(false, String.format("Match %s not found", matchId)), null, null);
+        }
+        if (match.isFinished()) {
+            return new ManagedLineup(new Result(false, "Match is already finished"), null, null);
+        }
+        if (!world.getUser().userManagesTeam(teamId)) {
+            return new ManagedLineup(new Result(false, "Only your own team can be changed during a match"), null, null);
+        }
+        if (teamId.equals(match.getAwayLineup().getLineupInfo().getTeamId())) {
+            return new ManagedLineup(Constants.RESULT_OK, match, match.getAwayLineup());
+        }
+        if (teamId.equals(match.getHomeLineup().getLineupInfo().getTeamId())) {
+            return new ManagedLineup(Constants.RESULT_OK, match, match.getHomeLineup());
+        }
+        return new ManagedLineup(new Result(false, "Team is not playing this match"), null, null);
+    }
+
+    private UUID managedTeamId(Match match) {
+        var user = world.getUser();
+        var awayId = match.getAwayLineup().getLineupInfo().getTeamId();
+        var homeId = match.getHomeLineup().getLineupInfo().getTeamId();
+        if (user.userManagesTeam(awayId)) {
+            return awayId;
+        }
+        return user.userManagesTeam(homeId) ? homeId : null;
+    }
+
+    private Lineup managedLineup(Match match) {
+        var teamId = managedTeamId(match);
+        if (teamId == null) {
+            return null;
+        }
+        return teamId.equals(match.getAwayLineup().getLineupInfo().getTeamId()) ? match.getAwayLineup() : match.getHomeLineup();
+    }
+}

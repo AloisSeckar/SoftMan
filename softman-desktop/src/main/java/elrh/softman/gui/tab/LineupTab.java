@@ -9,6 +9,7 @@ import elrh.softman.gui.kit.Tokens;
 import elrh.softman.gui.tile.DefenseTile;
 import elrh.softman.gui.tile.LineupTile;
 import elrh.softman.gui.utils.GUIUtils;
+import elrh.softman.logic.commands.Command;
 import elrh.softman.logic.core.Club;
 import elrh.softman.logic.core.Lineup;
 import elrh.softman.logic.core.Team;
@@ -21,7 +22,6 @@ import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
-import org.apache.commons.lang3.StringUtils;
 import org.kordamp.ikonli.feather.Feather;
 
 public class LineupTab extends GridPane implements IFocusedTeamListener, IFocusedClubListener {
@@ -100,14 +100,14 @@ public class LineupTab extends GridPane implements IFocusedTeamListener, IFocuse
     }
 
     private void saveLineup() {
-        String check = lineupTile.checkLineup();
-        if (StringUtils.isBlank(check)) {
-            Lineup lineup = lineupTile.getLineup();
-            Softman.getWorld().getUser().getFocusedTeam().setLineup(lineup);
+        var team = Softman.getWorld().getUser().getFocusedTeam();
+        var lineup = lineupTile.getLineup();
+        var result = Softman.getWorld().execute(new Command.SetLineup(team.getId(), lineup));
+        if (result.ok()) {
             showDefense(lineup);
         } else {
             var alert = new Alert(Alert.AlertType.WARNING);
-            alert.setContentText(check);
+            alert.setContentText(result.message());
             alert.showAndWait();
         }
     }

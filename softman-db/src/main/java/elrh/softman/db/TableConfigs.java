@@ -77,7 +77,7 @@ final class TableConfigs {
 
     static final DatabaseTableConfig<MatchPlayByPlay> MATCH_PLAY_BY_PLAY = config(MatchPlayByPlay.class, "softman_match_pbp",
         id("matchPlayByPlayId"),
-        uuid("matchId"), col("ord"), col("play"));
+        uuid("matchId"), col("ord"), col("eventType"), col("play"));
 
     static final DatabaseTableConfig<PlayerRecord> PLAYER_RECORD = config(PlayerRecord.class, "softman_player_record",
         id("playerRecordId"),

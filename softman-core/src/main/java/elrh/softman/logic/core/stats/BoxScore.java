@@ -1,7 +1,6 @@
 package elrh.softman.logic.core.stats;
 
 import elrh.softman.utils.Constants;
-import elrh.softman.logic.interfaces.IMatchReporter;
 import java.util.Arrays;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -108,7 +107,7 @@ public class BoxScore {
         }
     }
 
-    public void printBoxScore(IMatchReporter reporter) {
+    public String getBoxScoreText() {
         StringBuilder lineSeparator = new StringBuilder();
         lineSeparator.append("---------");
         lineSeparator.append("-----".repeat(awayPoints.length));
@@ -141,7 +140,7 @@ public class BoxScore {
         sb.append(pad(homeErrors)).append(" | \n");
         sb.append(lineSeparator);
 
-        reporter.report(sb + "\n");
+        return sb + "\n";
     }
 
     private int sumPoints(int[] innings) {

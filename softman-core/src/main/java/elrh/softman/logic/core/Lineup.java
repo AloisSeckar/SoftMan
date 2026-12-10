@@ -175,6 +175,30 @@ public class Lineup {
         return Constants.RESULT_OK;
     }
 
+    // lineup a team can be saved with: spots 1-9 filled, no player or position used twice (spot 10 is optional, DP)
+    public Result checkComplete() {
+        var players = new ArrayList<PlayerInfo>();
+        var positions = new ArrayList<PlayerPosition>();
+        for (int i = 1; i <= POSITION_PLAYERS; i++) {
+            var current = getCurrentBatter(i);
+            if (current == null || current.getPlayer() == null || current.getPosition() == null) {
+                if (i < POSITION_PLAYERS) {
+                    return new Result(false, "Positions 1-9 must be filled");
+                }
+                continue;
+            }
+            if (players.contains(current.getPlayer())) {
+                return new Result(false, String.format("%s is already filled", current.getPlayer().getName()));
+            }
+            if (positions.contains(current.getPosition())) {
+                return new Result(false, String.format("%s is already filled", current.getPosition().name()));
+            }
+            players.add(current.getPlayer());
+            positions.add(current.getPosition());
+        }
+        return Constants.RESULT_OK;
+    }
+
     // fallback for AI and full simulation: unsettled or duplicated players take the uncovered positions
     public List<PlayerRecord> settleDefense() {
         var changed = new ArrayList<PlayerRecord>();

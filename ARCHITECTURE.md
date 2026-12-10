@@ -75,18 +75,21 @@ graph TD
 | desktop | `gui.utils` | `FormatUtils`, `GUIUtils`, `InfoUtils` |
 | db | `db` | `GameDatabase` (connection + DAOs), `TableConfigs` (the whole schema), `SqliteGameRepository`, `SqliteNameSource`, `LocalDatePersister`, and the persistence-only rows `GameMeta`, `TeamPlayerRow`, `LineupSpotRow`, `BoxScoreRow` |
 | core | `logic` | `World`, `MatchSimulator`, `AdvanceResult`, `DayMatchSimulation`, `Result` (a `record`) |
+| core | `logic.commands` | `Command` (sealed records the GUI sends: `SetLineup`, `Substitute`, `ChangePosition`, `PlayMatch`), `CommandHandler` (validates and executes them, owns the live `MatchSimulator` of each match) |
+| core | `logic.events` | `MatchEvent` (sealed typed match events, each rendering its play-by-play text) |
 | core | `logic.core` | `League`, `Club`, `Team`, `Player`, `Match`, `Lineup` |
 | core | `logic.core.data` | `AbstractEntity` + plain data holders: `ClubInfo`, `LeagueInfo`, `TeamInfo`, `LineupInfo`, `MatchInfo`, `MatchPlayByPlay`, `PlayerInfo`, `PlayerAttributes`, `PlayerRecord`, `PlayerStats` |
 | core | `logic.core.stats` | `Standing`, `BoxScore` |
 | core | `logic.managers` | `ClockManager`, `UserManager` |
 | core | `logic.enums` | `PlayerPosition`, `PlayerLevel`, `PlayerGender`, `MatchStatus`, `StatsType`, `ActivityType`, `PAOutcome` |
-| core | `logic.interfaces` | `IFocusedClubListener`, `IFocusedTeamListener`, `IMatchReporter`, `IConfirmationPrompt`, `IGameRepository`, `INameSource`, `ISubstitutionStrategy` |
+| core | `logic.interfaces` | `IFocusedClubListener`, `IFocusedTeamListener`, `IConfirmationPrompt`, `IGameRepository`, `INameSource`, `ISubstitutionStrategy` |
 | core | `logic.strategy` | `RandomSubstitutionStrategy` |
 | core | `utils` | `Constants`, `ErrorUtils`, `SimUtils`, `StatsUtils`, `Utils` |
 | core | `utils.factory` | `AssociationFactory`, `ClubFactory`, `TeamFactory`, `PlayerFactory` |
 
 ### Cross-cutting patterns
 
+- **Commands in, events out** — the GUI changes game state only through `World.execute(Command)`. `CommandHandler` validates each command (ownership of the team, complete lineup, match not finished, defense set before a play) and returns a `Result`; `World.getLiveSimulator(matchId)` returns the simulator holding the in-progress state for the session. `MatchSimulator` reports every play as a `MatchEvent` (stored in `MatchPlayByPlay` with its `eventType` and rendered text); the GUI renders the text and does not parse it.
 - **Instance-scoped `World` façade** — `World` owns clubs, leagues, teams, players, matches, the clock (`ClockManager`) and user focus (`UserManager`). Core classes receive `World` (or the value they need, such as the current year) explicitly — there are no singletons in `softman-core`. `World.advanceTo(date)` runs the explicit day tick synchronously and returns an `AdvanceResult`; `confirmNextDay()` asks the `IConfirmationPrompt` when the current day is unfinished, so tests need no `testMode` flag.
 - **Desktop shell singletons** — `Softman` holds the active `World` and replaces it with a fresh instance on New game / Load game; GUI frames and tabs in `softman-desktop` still expose `getInstance()` and re-bind to the active `World` in `MainLayout.setUp()`.
 - **`Result` record** — `(boolean ok, String message)` returned from most mutating operations instead of exceptions; `ErrorUtils.handleException()` converts throwables into it. `World.advanceTo()` returns an `AdvanceResult` that wraps a `Result` with the day and match counts.
@@ -106,6 +109,7 @@ graph TD
 - **Naming** — Interfaces are prefixed `I` (`IGameRepository`); GUI classes are suffixed by role (`*Tab`, `*Tile`, `*Frame`, `*Table`); factories live in `utils.factory`; utility classes are named `*Utils`.
 - **Instance-scoped core, no DI framework** — `softman-core` has no singletons; `World` (or the needed value) is passed explicitly by constructor or method parameter. GUI frames and tabs in `softman-desktop` expose `getInstance()` and read the active `World` from `Softman.getWorld()`. No DI framework is used.
 - **Errors** — Mutating operations return `Result(ok, message)`; exceptions are converted via `ErrorUtils.handleException(source, ex)` and assertions via `ErrorUtils.raise(msg)`.
+- **Commands** — GUI code changes game state only through `World.execute(Command)`; never call `Lineup`, `Team` or `MatchSimulator` mutators directly from `softman-desktop`. Queries (reads) may use the domain objects directly.
 - **Lombok** — Explicit imports only (`import lombok.*` breaks javac 27 on `var`); logging uses `@Slf4j` with the logger field renamed to `LOG` in `lombok.config`.
 - **Core purity** — `softman-core` has no JavaFX or JDBC dependencies; domain classes carry no persistence annotations (schema lives in `TableConfigs`).
 - **Randomness** — no `new Random()` or `Math.random()` in `softman-core`; take the world RNG (`World.getRandom()`) or the per-match generator (`World.getMatchRandom(matchId)`) as a parameter.
@@ -182,7 +186,7 @@ Entry points: `Softman` (JavaFX `Application`), `AssociationFactory.populateAsso
 - Outcome tiers: `O_K` strikeout / `O_W` walk-or-HBP / `O_P` ball in play; then `P_H` hit / `P_F` fielded; then out vs. error.
 - Mercy rules implemented (15/10/7 run margins by inning, walk-off after 7). A walk-off ends on the deciding run: extra runs don't count, and the batter is credited with a single (deciding runner from 2nd/3rd) or at most a double (from 1st). Over-the-fence home runs count every run.
 - Box score, hits, errors, and full batting/pitching/fielding stat lines are produced by `StatsUtils.saveStats()` into the in-memory model.
-- Play-by-play is always collected into `Match.playByPlay`, including auto-simulated matches; `MatchTab` renders it with `Match.getPlayByPlayText()` on each refresh. The stats printout is computed on demand from the match lineups (`StatsUtils.getLineupStatsText`) and appended to `getPlayByPlayText()` of finished matches; matches saved earlier keep it as a play-by-play entry.
+- Every play is emitted as a typed `MatchEvent` (`MatchSimulator.emit`) and stored in `Match.playByPlay` as a `MatchPlayByPlay` row holding the event kind (`eventType`) and its text. Play-by-play is always collected, including auto-simulated matches; `MatchTab` renders it with `Match.getPlayByPlayText()` on each refresh. The stats printout is computed on demand from the match lineups (`StatsUtils.getLineupStatsText`) and appended to `getPlayByPlayText()` of finished matches; matches saved earlier keep it as a play-by-play entry.
 - In-game substitutions: an `ISubstitutionStrategy` (currently `RandomSubstitutionStrategy`) decides for AI teams and for the user's team during auto-simulation; otherwise the user substitutes manually. Defense is re-settled automatically if a lineup becomes invalid.
 - Randomness: every roll uses the generator passed in (per-match from `World.getMatchRandom`, or the world RNG for factories). `StatsUtils` mutates player fatigue during simulation, so re-simulating the same players does not reproduce results.
 - Fatigue increases per `ActivityType` after a match and recovers each new day.

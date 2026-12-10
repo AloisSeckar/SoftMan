@@ -18,13 +18,12 @@ Entries marked **ARCHITECTURE.md:** name the sections to update once the item is
 
 Carried over from the archived [2026-architecture-changes.md](../docs/archive/2026-architecture-changes.md) (headless core for a future async multiplayer server). Rationale and the "what not to do now" list live there.
 
-1. **Commands in, events out** — sealed `Command` records (`SetLineup`, advance time, …) validated by core; `LineupTab` currently builds a `Lineup` and sets it directly. Simulation emits events instead of text lines through `IMatchReporter`. **ARCHITECTURE.md:** Cross-cutting patterns (Ports & adapters), Match simulation model; add the "GUI changes game state only through commands" rule to Conventions.
-2. **Orders + deadline model** — orders accumulate, the tick resolves them; AI managers are just another order source.
-3. **Identity and ownership** — a `ManagerId` that teams reference; split "who am I" (`activeClub`) from "what am I looking at" (`focusedClub`/`focusedTeam`) in `UserManager`; authorization checks in core.
-4. **Reconsider OrmLite (optional)** — slowly maintained; plain JDBC + records or JDBI 3 are the candidates. Now a `softman-db`-only change behind `IGameRepository`. **ARCHITECTURE.md:** Tech Stack (Persistence row), module table (`softman-db` row), Package map (`db` row), Persisted tables.
-5. **JPMS (optional)** — `module-info.java` per module; fixes the "unnamed module" JavaFX warning. **ARCHITECTURE.md:** Tech Stack (Language row), module table, Conventions.
-6. **Manager pillars** — training, transfer market, finances; build on top of the items above. **ARCHITECTURE.md:** Feature Status.
-7. **Seeded player names** — `SqliteNameSource` picks names with SQL `ORDER BY RANDOM()`, so names differ between runs even with the world seed fixed. Pick names through the world RNG (core-side) to make new worlds fully reproducible. **ARCHITECTURE.md:** Persistence/Ports & adapters if the port changes.
+1. **Orders + deadline model** — orders accumulate, the tick resolves them; AI managers are just another order source.
+2. **Identity and ownership** — a `ManagerId` that teams reference; split "who am I" (`activeClub`) from "what am I looking at" (`focusedClub`/`focusedTeam`) in `UserManager`; authorization checks in core.
+3. **Reconsider OrmLite (optional)** — slowly maintained; plain JDBC + records or JDBI 3 are the candidates. Now a `softman-db`-only change behind `IGameRepository`. **ARCHITECTURE.md:** Tech Stack (Persistence row), module table (`softman-db` row), Package map (`db` row), Persisted tables.
+4. **JPMS (optional)** — `module-info.java` per module; fixes the "unnamed module" JavaFX warning. **ARCHITECTURE.md:** Tech Stack (Language row), module table, Conventions.
+5. **Manager pillars** — training, transfer market, finances; build on top of the items above. **ARCHITECTURE.md:** Feature Status.
+6. **Seeded player names** — `SqliteNameSource` picks names with SQL `ORDER BY RANDOM()`, so names differ between runs even with the world seed fixed. Pick names through the world RNG (core-side) to make new worlds fully reproducible. **ARCHITECTURE.md:** Persistence/Ports & adapters if the port changes.
 
 ## Match substitutions
 
@@ -69,7 +68,7 @@ Carried over from the archived [2026-architecture-changes.md](../docs/archive/20
 ## Core model
 
 1. **League retrieval** — `League`: the retrieval code is not nice; rework it.
-2. **Lineup validations** — `Lineup`: add checks (no player twice in a lineup, all positions set, etc.); `LineupTile.checkLineup` should also reject bench duplicates and starters listed as substitutes.
+2. **Lineup validations** — `Lineup.checkComplete()` (core, used by `CommandHandler` for `SetLineup`) covers starters only: spots 1-9 filled, no player or position twice. Still missing: bench duplicates and starters listed as substitutes. Add them to `Lineup.checkComplete()`.
 3. **Defensive player lookup** — `Lineup`: add a method returning the current player at a given defensive position; `Team.getFielder` should use it instead of its own loop.
 4. **Substitutes type** — `Lineup.substitutes` holds `PlayerRecord`; change it to `PlayerInfo`.
 5. **Multiple seasons** — `Player.seasonTotal` and the `PlayerTab` career total: deal with multiple seasons and make the career count variable for each year yet to come.
