@@ -279,6 +279,22 @@ public class LineupTest {
     }
 
     @Test
+    @DisplayName("checkCompleteBenchDuplicatesTest")
+    void checkCompleteBenchDuplicatesTest() {
+        var starters = fillDpLineup(4);
+        var bench = newSub(40);
+        lineup.initSubstitute(1, new PlayerRecord(bench, null));
+        lineup.initSubstitute(2, new PlayerRecord(newSub(41), null));
+        assertTrue(lineup.checkComplete().ok(), "distinct substitutes should pass");
+
+        lineup.initSubstitute(2, new PlayerRecord(bench, null));
+        assertFalse(lineup.checkComplete().ok(), "same substitute twice must be rejected");
+
+        lineup.initSubstitute(2, new PlayerRecord(starters[0], null));
+        assertFalse(lineup.checkComplete().ok(), "starter listed as substitute must be rejected");
+    }
+
+    @Test
     @DisplayName("dpPlaysDefenseForOtherPlayerOpoTest")
     void dpPlaysDefenseForOtherPlayerOpoTest() {
         var starters = fillDpLineup(4);

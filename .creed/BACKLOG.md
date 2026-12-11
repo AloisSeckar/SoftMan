@@ -63,19 +63,18 @@ Carried over from the archived [2026-architecture-changes.md](../docs/archive/20
 ## Core model
 
 1. **League retrieval** — `League`: the retrieval code is not nice; rework it.
-2. **Lineup validations** — `Lineup.checkComplete()` (core, used by `CommandHandler` for `SetLineup`) covers starters and DP/FLEX pairing: spots 1-9 filled, DP↔FLEX pairing, no player or position twice, 17-player cap. Still missing: bench duplicates and starters listed as substitutes. Add them to `Lineup.checkComplete()`.
-3. **Substitutes type** — `Lineup.substitutes` holds `PlayerRecord`; change it to `PlayerInfo`.
-4. **Multiple seasons** — `Player.seasonTotal` and the `PlayerTab` career total: deal with multiple seasons and make the career count variable for each year yet to come.
-5. **User info** — `UserManager`: keep some of the user's info.
-6. **Season date constant** — `Constants`: change the date constant to 01.01.
-7. **Club choice** — `AssociationFactory`: allow players to pick their club.
-8. **Women and junior leagues** — `AssociationFactory`: add women and junior leagues.
-9. **Direct league access** — `AssociationFactory`: access the league by ID instead of `getLast()`.
-10. **StatsUtils efficiency** — `StatsUtils`: the loop is inefficient; review it.
-11. **StatsUtils naming** — `StatsUtils`: rename the method if it stays in this class.
-12. **Fatigue by playtime** — `StatsUtils`: base fatigue on actual playtime.
-13. **`checkDefense` weak points** — `Lineup.checkDefense`: (a) returns only the first error; (b) does not check that one player occupies two spots; (c) `MatchSimulator.ensureDefense` calls `markDefenseChecked()` after `settleDefense()` without re-checking, so a still-invalid lineup is treated as checked and a missing position later yields a null pitcher or fielder; (d) allocates an `EnumMap` on every call.
-14. **Unused `Player.register(World)`** — `Player.register(World)` has no callers; remove it.
+2. **Substitutes type** — `Lineup.substitutes` holds `PlayerRecord`; change it to `PlayerInfo`.
+3. **Multiple seasons** — `Player.seasonTotal` and the `PlayerTab` career total: deal with multiple seasons and make the career count variable for each year yet to come.
+4. **User info** — `UserManager`: keep some of the user's info.
+5. **Season date constant** — `Constants`: change the date constant to 01.01.
+6. **Club choice** — `AssociationFactory`: allow players to pick their club.
+7. **Women and junior leagues** — `AssociationFactory`: add women and junior leagues.
+8. **Direct league access** — `AssociationFactory`: access the league by ID instead of `getLast()`.
+9. **StatsUtils efficiency** — `StatsUtils`: the loop is inefficient; review it.
+10. **StatsUtils naming** — `StatsUtils`: rename the method if it stays in this class.
+11. **Fatigue by playtime** — `StatsUtils`: base fatigue on actual playtime.
+12. **`checkDefense` weak points** — `Lineup.checkDefense`: (a) returns only the first error; (b) does not check that one player occupies two spots; (c) `MatchSimulator.ensureDefense` calls `markDefenseChecked()` after `settleDefense()` without re-checking, so a still-invalid lineup is treated as checked and a missing position later yields a null pitcher or fielder; (d) allocates an `EnumMap` on every call.
+13. **Unused `Player.register(World)`** — `Player.register(World)` has no callers; remove it.
 
 ## Logging
 

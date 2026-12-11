@@ -619,6 +619,17 @@ public class Lineup {
         if (hasFlex && substitutes[SUBSTITUTES - 1] != null) {
             return new Result(false, "Maximum 7 substitutes allowed when using a DP/FLEX");
         }
+        var bench = new ArrayList<PlayerInfo>();
+        for (var sub : substitutes) {
+            if (sub == null || sub.getPlayer() == null) {
+                continue;
+            }
+            var subPlayer = sub.getPlayer();
+            if (players.contains(subPlayer) || bench.contains(subPlayer)) {
+                return new Result(false, String.format("%s is already filled", subPlayer.getName()));
+            }
+            bench.add(subPlayer);
+        }
         return Constants.RESULT_OK;
     }
 

@@ -69,7 +69,7 @@ graph TD
 | desktop | `gui.frame` | `MenuFrame`, `FocusFrame`, `ContentFrame` (+ `Screen` enum for navigation), `ActionFrame` |
 | desktop | `gui.kit` | `Cards`, `Tables`, `Ratings`, `Icons`, `Images`, `Layouts`, `Tokens` — shared UI component and styling factories |
 | desktop | `gui.tab` | `ClubTab`, `MatchTab`, `TeamTab`, `PlayerTab`, `LineupTab`, `TrainingTab`, `StandingsTab` |
-| desktop | `gui.tile` | `ClubInfoTile`, `CalendarTile`, `ScheduleRowTile`, `MatchHeaderTile`, `BoxScoreTile`, `LineupTile`, `LineupRowTile`, `DefenseTile`, `PlayerInfoTile`, `PlayerAttributesTile` |
+| desktop | `gui.tile` | `ClubInfoTile`, `CalendarTile`, `ScheduleRowTile`, `MatchHeaderTile`, `BoxScoreTile`, `LineupTile`, `LineupRowTile`, `PlayerChip`, `DefenseTile`, `PlayerInfoTile`, `PlayerAttributesTile` |
 | desktop | `gui.table` | `LeagueStadingsTable`, `TeamPlayersTable` |
 | desktop | `gui.sim` | `SimulationController`, `SimulationService` |
 | desktop | `gui.utils` | `FormatUtils`, `GUIUtils`, `InfoUtils` |
@@ -205,7 +205,7 @@ Known bugs in the features below are tracked in [.creed/BACKLOG.md](./.creed/BAC
 - Batting / pitching / fielding statistics tracking, AVG / SLG / ERA / IP / FLD computation, per-match, per-season (league and team rows) and per-league-tier totals.
 - League standings with promotion/relegation ordering helpers.
 - Player fatigue gain and daily recovery.
-- Lineup editor with starter validation (no duplicate players or positions), persisted per team.
+- Lineup editor with validation (no duplicate players across starters and substitutes, no duplicate positions), persisted per team.
 - Defensive field visualisation, player rating bars, roster tables, daily calendar/schedule.
 - Time control: next day, simulate-until-date, simulate single inning, day/round browsing, spinner + background simulation.
 - **Save / load** — the entire world (clubs, leagues, teams, players, lineups, matches, box scores, play-by-play, standings, clock and user focus) round-trips through `SqliteGameRepository` in a single transaction. Auto-load on start, auto-save on exit, plus Game → New game / Load game / Save game (all refresh the UI via `MainLayout.setUp()`).

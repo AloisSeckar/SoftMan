@@ -50,4 +50,7 @@ public final class Tokens {
     public static final String BOX_TOTAL = "sm-box-total";
 
     public static final String FIELD_POSITION = "sm-field-position";
+
+    public static final String PLAYER_CHIP = "sm-player-chip";
+    public static final String DROP_TARGET = "sm-drop-target";
 }

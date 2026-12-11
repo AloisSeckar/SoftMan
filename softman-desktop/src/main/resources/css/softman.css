@@ -228,6 +228,17 @@
     -fx-background-color: -color-bg-subtle;
 }
 
+/* ---------- Lineup drag and drop ---------- */
+
+.sm-player-chip {
+    -fx-cursor: hand;
+}
+
+.sm-drop-target {
+    -fx-background-color: -color-accent-subtle;
+    -fx-background-radius: 0.4em;
+}
+
 /* ---------- Defense field ---------- */
 
 .sm-field-position {
