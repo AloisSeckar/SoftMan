@@ -105,41 +105,36 @@ public class Team {
     }
     
     public PlayerInfo getFielder(PlayerPosition position) {
-        PlayerInfo ret = null;
-
-        for (int i = 0; i < 10; i++) {
-            var pos = getBatter(i);
-            if (pos != null && pos.getPosition() == position) {
-                ret = pos.getPlayer();
-                break;
-            }
-        }
-        
-        return ret;
+        var record = defaultLineup.getCurrentPositionPlayer(position);
+        return record != null ? record.getPlayer() : null;
     }
 
     public void randomizeLineup(RandomGenerator rand) {
-        var useDP = rand.nextBoolean();
-        
-        var availablePlayers = new ArrayList<>(players);
+        defaultLineup.reset();
+        var useDP = rand.nextBoolean() && players.size() >= Lineup.POSITION_PLAYERS;
 
-        var availablePositions = new ArrayList<>(Arrays.asList(PITCHER, CATCHER, FIRST_BASE, SECOND_BASE, THIRD_BASE, SHORT_STOP, LEFT_FIELD, CENTER_FIELD, RIGHT_FIELD));
+        var availablePlayers = new ArrayList<>(players);
+        var availablePositions = new ArrayList<>(Arrays.asList(
+            PITCHER, CATCHER, FIRST_BASE, SECOND_BASE, THIRD_BASE, SHORT_STOP, LEFT_FIELD, CENTER_FIELD, RIGHT_FIELD));
+
         if (useDP) {
+            // 3.2.5(b): FLEX is placed in spot 10 and plays one of the 9 defensive positions
+            var flexPlayer = availablePlayers.remove(rand.nextInt(availablePlayers.size()));
+            var flexPosition = availablePositions.remove(rand.nextInt(availablePositions.size()));
+            defaultLineup.initPositionPlayer(Lineup.FLEX_SPOT, new PlayerRecord(flexPlayer, flexPosition));
             availablePositions.add(DESIGNATED_PLAYER);
         }
-        
-        int maxBatters = useDP ? Lineup.POSITION_PLAYERS : Lineup.POSITION_PLAYERS - 1;
-        for (int i = 1; i <= maxBatters; i++) {
+
+        for (int i = 1; i <= Lineup.BATTING_SPOTS && !availablePlayers.isEmpty() && !availablePositions.isEmpty(); i++) {
             var player = availablePlayers.remove(rand.nextInt(availablePlayers.size()));
             var position = availablePositions.remove(rand.nextInt(availablePositions.size()));
             defaultLineup.initPositionPlayer(i, new PlayerRecord(player, position));
         }
 
-        for (int i = 1; i <= Lineup.SUBSTITUTES || i < availablePlayers.size(); i++) {
-            if (i < Lineup.SUBSTITUTES || !useDP) {
-                var player = availablePlayers.remove(rand.nextInt(availablePlayers.size()));
-                defaultLineup.initSubstitute(i, new PlayerRecord(player, null));
-            }
+        int maxSubs = useDP ? Lineup.SUBSTITUTES - 1 : Lineup.SUBSTITUTES;
+        for (int i = 1; i <= maxSubs && !availablePlayers.isEmpty(); i++) {
+            var player = availablePlayers.remove(rand.nextInt(availablePlayers.size()));
+            defaultLineup.initSubstitute(i, new PlayerRecord(player, null));
         }
     }
 

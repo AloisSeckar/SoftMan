@@ -34,6 +34,7 @@ public class CommandHandler {
                 case Command.SetLineup cmd -> setLineup(cmd);
                 case Command.Substitute cmd -> substitute(cmd);
                 case Command.ChangePosition cmd -> changePosition(cmd);
+                case Command.DpPlayDefenseForFlex cmd -> dpPlayDefenseForFlex(cmd);
                 case Command.PlayMatch cmd -> playMatch(cmd);
             };
         } catch (Exception ex) {
@@ -80,7 +81,8 @@ public class CommandHandler {
         if (!found.ok()) {
             return found.result();
         }
-        return getLiveSimulator(found.match()).substitute(found.lineup(), cmd.batOrder(), cmd.player(), cmd.defensivePosition());
+        return getLiveSimulator(found.match()).substitute(found.lineup(), cmd.batOrder(), cmd.player(),
+            cmd.defensivePosition(), cmd.returnFlexToSpot10());
     }
 
     private Result changePosition(Command.ChangePosition cmd) {
@@ -89,6 +91,14 @@ public class CommandHandler {
             return found.result();
         }
         return getLiveSimulator(found.match()).changePosition(found.lineup(), cmd.batOrder(), cmd.position());
+    }
+
+    private Result dpPlayDefenseForFlex(Command.DpPlayDefenseForFlex cmd) {
+        var found = findManagedLineup(cmd.matchId(), cmd.teamId());
+        if (!found.ok()) {
+            return found.result();
+        }
+        return getLiveSimulator(found.match()).dpPlayDefenseForFlex(found.lineup());
     }
 
     private Result playMatch(Command.PlayMatch cmd) {

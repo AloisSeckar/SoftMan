@@ -24,6 +24,15 @@ public class LineupInfo extends AbstractEntity {
     @NonNull
     private String teamLogo;
 
+    // WBSC 3.2.4 / 3.2.5 DP & FLEX state
+    private boolean flexActive;
+
+    private boolean flexInDpSpot;
+
+    private boolean dpReEntered;
+
+    private boolean flexReEntered;
+
     @Override
     public UUID getId() {
         return lineupId;

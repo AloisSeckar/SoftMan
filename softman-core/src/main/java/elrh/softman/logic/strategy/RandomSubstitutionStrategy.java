@@ -18,6 +18,10 @@ public class RandomSubstitutionStrategy implements ISubstitutionStrategy {
     private static final int DEFENSE_HALF_START_ODDS = 6;
     private static final int DEFENSE_ODDS = 40;
     private static final int REPLACE_UNSETTLED_ODDS = 2;
+    private static final int DP_DEFENSE_FOR_OTHER_ODDS = 12;
+    private static final int DP_RETURN_OFFENSE_ONLY_ODDS = 8;
+    private static final int DP_DEFENSE_FOR_FLEX_ODDS = 16;
+    private static final int EXPAND_TO_TEN_ODDS = 10;
 
     public RandomSubstitutionStrategy(RandomGenerator random) {
         this.random = random;
@@ -37,41 +41,114 @@ public class RandomSubstitutionStrategy implements ISubstitutionStrategy {
 
     private void evaluateOffense(MatchSimulator sim, Lineup lineup) {
         if (chance(PINCH_HITTER_ODDS)) {
-            trySubstitute(sim, lineup, sim.getUpcomingBatOrder(lineup), null);
+            tryOffensiveSubstitute(sim, lineup, sim.getUpcomingBatOrder(lineup));
         }
-        for (int batOrder = 1; batOrder < Lineup.POSITION_PLAYERS; batOrder++) {
+        for (int batOrder = 1; batOrder <= Lineup.BATTING_SPOTS; batOrder++) {
             if (sim.getOffensiveRole(lineup, batOrder) == PlayerPosition.PINCH_RUNNER && chance(PINCH_RUNNER_ODDS)) {
-                trySubstitute(sim, lineup, batOrder, null);
+                tryOffensiveSubstitute(sim, lineup, batOrder);
             }
         }
     }
 
     private void evaluateDefense(MatchSimulator sim, Lineup lineup) {
         if (sim.isHalfInningStart()) {
-            // PH/PR left unreplaced here get a position from the simulator's fallback
+            // PH/PR or invalid OPO left unreplaced here get settled by the simulator's fallback
             for (int batOrder = 1; batOrder <= Lineup.POSITION_PLAYERS; batOrder++) {
                 var current = lineup.getCurrentBatter(batOrder);
                 if (current != null && !lineup.getDefensivePositions(batOrder).contains(current.getPosition())
                     && chance(REPLACE_UNSETTLED_ODDS)) {
-                    trySubstitute(sim, lineup, batOrder, lastDefensivePosition(lineup, batOrder));
+                    tryDefensiveSubstitute(sim, lineup, batOrder, lastDefensivePosition(lineup, batOrder));
                 }
             }
+            evaluateDpFlexDefense(sim, lineup);
         }
         if (chance(sim.isHalfInningStart() ? DEFENSE_HALF_START_ODDS : DEFENSE_ODDS)) {
-            var batOrder = 1 + random.nextInt(Lineup.POSITION_PLAYERS);
+            int activeSpots = lineup.isFlexActive() ? Lineup.POSITION_PLAYERS : Lineup.BATTING_SPOTS;
+            var batOrder = 1 + random.nextInt(activeSpots);
             var current = lineup.getCurrentBatter(batOrder);
             if (current != null && lineup.getDefensivePositions(batOrder).contains(current.getPosition())) {
-                trySubstitute(sim, lineup, batOrder, current.getPosition());
+                tryDefensiveSubstitute(sim, lineup, batOrder, current.getPosition());
             }
         }
     }
 
-    private void trySubstitute(MatchSimulator sim, Lineup lineup, int batOrder, PlayerPosition defensivePosition) {
-        var candidates = lineup.getAvailableReplacements(batOrder);
+    // exercises WBSC 3.2.4 / 3.2.5 moves on defense: DP -> OPO, OPO -> DP, DP -> FLEX (drop to 9), and 9 -> 10 reverts
+    private void evaluateDpFlexDefense(MatchSimulator sim, Lineup lineup) {
+        if (!lineup.startedWithDP()) {
+            return;
+        }
+        int dpSpot = lineup.getDpSpot();
+        if (lineup.isFlexActive()) {
+            var dpCurrent = lineup.getCurrentBatter(dpSpot);
+            if (dpCurrent != null && dpCurrent.getPosition() == PlayerPosition.DESIGNATED_PLAYER) {
+                if (chance(DP_DEFENSE_FOR_OTHER_ODDS)) {
+                    int target = pickOtherFieldingSpot(lineup, dpSpot);
+                    if (target > 0) {
+                        sim.changePosition(lineup, dpSpot, lineup.getCurrentBatter(target).getPosition());
+                        return;
+                    }
+                }
+            } else if (dpCurrent != null && dpCurrent.getPosition().isFielding() && chance(DP_RETURN_OFFENSE_ONLY_ODDS)) {
+                sim.changePosition(lineup, dpSpot, PlayerPosition.DESIGNATED_PLAYER);
+                return;
+            }
+            if (chance(DP_DEFENSE_FOR_FLEX_ODDS)) {
+                sim.dpPlayDefenseForFlex(lineup);
+            }
+        } else if (!lineup.isFlexInDpSpot()) {
+            // 3.2.4(b)(iv): revert to 10 by entering a substitute or original FLEX into spot 10
+            if (chance(EXPAND_TO_TEN_ODDS)) {
+                var candidates = lineup.getAvailableReplacements(Lineup.FLEX_SPOT, false);
+                var dpCurrent = lineup.getCurrentBatter(dpSpot);
+                if (!candidates.isEmpty() && dpCurrent != null && dpCurrent.getPosition().isFielding()) {
+                    var player = candidates.get(random.nextInt(candidates.size()));
+                    sim.substitute(lineup, Lineup.FLEX_SPOT, player, dpCurrent.getPosition(), false);
+                }
+            }
+        } else if (chance(EXPAND_TO_TEN_ODDS)) {
+            // 3.2.5(c)(iii): revert to 10 by entering a DP substitute or original DP, returning FLEX to spot 10
+            var candidates = lineup.getAvailableReplacements(dpSpot, false).stream()
+                .filter(lineup::canEnterAsDp)
+                .toList();
+            if (!candidates.isEmpty()) {
+                var player = candidates.get(random.nextInt(candidates.size()));
+                sim.substitute(lineup, dpSpot, player, PlayerPosition.DESIGNATED_PLAYER, true);
+            }
+        }
+    }
+
+    private void tryOffensiveSubstitute(MatchSimulator sim, Lineup lineup, int batOrder) {
+        var candidates = lineup.getAvailableReplacements(batOrder, true);
         if (lineup.getCurrentBatter(batOrder) != null && !candidates.isEmpty()) {
             var player = candidates.get(random.nextInt(candidates.size()));
-            sim.substitute(lineup, batOrder, player, defensivePosition);
+            boolean returnFlex = lineup.isFlexInDpSpot() && batOrder == lineup.getDpSpot()
+                && lineup.canEnterAsDp(player) && (lineup.isStartingDp(player) || random.nextBoolean());
+            sim.substitute(lineup, batOrder, player, null, returnFlex);
         }
+    }
+
+    private void tryDefensiveSubstitute(MatchSimulator sim, Lineup lineup, int batOrder, PlayerPosition defensivePosition) {
+        var candidates = lineup.getAvailableReplacements(batOrder, false);
+        if (lineup.getCurrentBatter(batOrder) != null && !candidates.isEmpty()) {
+            var player = candidates.get(random.nextInt(candidates.size()));
+            boolean returnFlex = lineup.isFlexInDpSpot() && batOrder == lineup.getDpSpot() && lineup.isStartingDp(player);
+            var pos = returnFlex ? PlayerPosition.DESIGNATED_PLAYER : defensivePosition;
+            sim.substitute(lineup, batOrder, player, pos, returnFlex);
+        }
+    }
+
+    private int pickOtherFieldingSpot(Lineup lineup, int dpSpot) {
+        int start = 1 + random.nextInt(Lineup.BATTING_SPOTS);
+        for (int offset = 0; offset < Lineup.BATTING_SPOTS; offset++) {
+            int spot = ((start - 1 + offset) % Lineup.BATTING_SPOTS) + 1;
+            if (spot != dpSpot) {
+                var rec = lineup.getCurrentBatter(spot);
+                if (rec != null && rec.getPosition().isFielding()) {
+                    return spot;
+                }
+            }
+        }
+        return 0;
     }
 
     // the position the spot held before PH/PR came in

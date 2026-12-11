@@ -15,12 +15,25 @@ public sealed interface Command {
     record SetLineup(UUID teamId, Lineup lineup) implements Command {
     }
 
-    /** Substitutes a player in a live match for a team managed by the user. */
-    record Substitute(UUID matchId, UUID teamId, int batOrder, PlayerInfo player, PlayerPosition defensivePosition) implements Command {
+    /**
+     * Substitutes a player in a live match for a team managed by the user.
+     * When FLEX currently occupies the DP spot, {@code returnFlexToSpot10} selects between returning FLEX to spot 10
+     * (10-player lineup, WBSC 3.2.5(c)(iii)) and replacing FLEX directly (9-player lineup).
+     */
+    record Substitute(UUID matchId, UUID teamId, int batOrder, PlayerInfo player, PlayerPosition defensivePosition,
+                      boolean returnFlexToSpot10) implements Command {
+
+        public Substitute(UUID matchId, UUID teamId, int batOrder, PlayerInfo player, PlayerPosition defensivePosition) {
+            this(matchId, teamId, batOrder, player, defensivePosition, false);
+        }
     }
 
     /** Changes the defensive position of a player in a live match for a team managed by the user. */
     record ChangePosition(UUID matchId, UUID teamId, int batOrder, PlayerPosition position) implements Command {
+    }
+
+    /** Moves the DP onto defense for the FLEX (WBSC 3.2.4(b)(ii)), removing FLEX and reverting the lineup to 9 players. */
+    record DpPlayDefenseForFlex(UUID matchId, UUID teamId) implements Command {
     }
 
     /** Simulates today's match in the given scope. */

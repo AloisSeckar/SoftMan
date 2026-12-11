@@ -305,6 +305,85 @@ class GuiSmokeTest {
         assertThat(ContentFrame.getInstance().getSelectionModel().getSelectedItem().getText(), is(Screen.CLUB.getTitle()));
     }
 
+    @Test
+    void flexRowLabeledAndReadOnlyStaysDisabled() throws Throwable {
+        var world = Softman.getWorld();
+        var team = world.getUser().getFocusedTeam();
+        var nonDpLineup = new elrh.softman.logic.core.Lineup(team.getId(), team.getName(),
+            team.getTeamInfo().getClubInfo().getShortName(), team.getLogo());
+        var fielding = elrh.softman.logic.enums.PlayerPosition.getAvailablePositions(false, false);
+        for (int i = 0; i < fielding.size(); i++) {
+            nonDpLineup.initPositionPlayer(i + 1,
+                new elrh.softman.logic.core.data.PlayerRecord(team.getPlayers().get(i), fielding.get(i)));
+        }
+
+        var tile = new LineupTile(true);
+        FxToolkit.setupFixture(() -> {
+            tile.fillLineup(nonDpLineup);
+            var holder = new VBox(tile);
+            var scene = new Scene(holder);
+            Softman.applyTheme(scene);
+            scene.getRoot().applyCss();
+            holder.layout();
+        });
+        WaitForAsyncUtils.checkException();
+
+        var flexLabelFound = tile.lookupAll(".label").stream()
+            .filter(Label.class::isInstance)
+            .map(Label.class::cast)
+            .anyMatch(label -> "FLEX".equals(label.getText()));
+        assertThat(flexLabelFound, is(true));
+
+        var combos = tile.lookupAll(".combo-box");
+        assertThat(combos, is(not(empty())));
+        assertThat(combos.stream().allMatch(javafx.scene.Node::isDisabled), is(true));
+    }
+
+    @Test
+    void readOnlyLineupDisplaysInGamePositions() throws Throwable {
+        var world = Softman.getWorld();
+        var team = world.getUser().getFocusedTeam();
+        var lineup = new elrh.softman.logic.core.Lineup(team.getId(), team.getName(),
+            team.getTeamInfo().getClubInfo().getShortName(), team.getLogo());
+        var fielding = elrh.softman.logic.enums.PlayerPosition.getAvailablePositions(false, false);
+        lineup.initPositionPlayer(1, new elrh.softman.logic.core.data.PlayerRecord(
+            team.getPlayers().get(0), elrh.softman.logic.enums.PlayerPosition.DESIGNATED_PLAYER));
+        for (int i = 2; i <= elrh.softman.logic.core.Lineup.BATTING_SPOTS; i++) {
+            lineup.initPositionPlayer(i, new elrh.softman.logic.core.data.PlayerRecord(
+                team.getPlayers().get(i - 1), fielding.get(i - 2)));
+        }
+        lineup.initPositionPlayer(elrh.softman.logic.core.Lineup.FLEX_SPOT,
+            new elrh.softman.logic.core.data.PlayerRecord(team.getPlayers().get(9), fielding.get(8)));
+        // DP moves to spot 2's position -> spot 2 becomes OPO
+        lineup.changePosition(1, fielding.get(0));
+
+        var tile = new LineupTile(true);
+        FxToolkit.setupFixture(() -> {
+            tile.fillLineup(lineup);
+            var holder = new VBox(tile);
+            var scene = new Scene(holder);
+            Softman.applyTheme(scene);
+            scene.getRoot().applyCss();
+            holder.layout();
+        });
+        WaitForAsyncUtils.checkException();
+
+        var opoShown = tile.lookupAll(".combo-box").stream()
+            .filter(ComboBox.class::isInstance)
+            .map(ComboBox.class::cast)
+            .anyMatch(cb -> cb.getItems().contains(elrh.softman.logic.enums.PlayerPosition.OFFENSIVE_ONLY)
+                && cb.getValue() == elrh.softman.logic.enums.PlayerPosition.OFFENSIVE_ONLY);
+        assertThat(opoShown, is(true));
+
+        // editable lineup tile must not offer in-game-only positions (OPO/PH/PR)
+        var editableTile = new LineupTile(false);
+        var editableHasOpo = editableTile.lookupAll(".combo-box").stream()
+            .filter(ComboBox.class::isInstance)
+            .map(ComboBox.class::cast)
+            .anyMatch(cb -> cb.getItems().contains(elrh.softman.logic.enums.PlayerPosition.OFFENSIVE_ONLY));
+        assertThat(editableHasOpo, is(false));
+    }
+
     private static final class InMemoryPreferences extends AbstractPreferences {
 
         private final Map<String, String> values = new HashMap<>();

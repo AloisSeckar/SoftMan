@@ -26,15 +26,20 @@ public class LineupRowTile extends HBox {
     private final boolean selectPosition;
 
     public LineupRowTile(LineupTile parent, int row, boolean selectPosition) {
+        this(parent, row, selectPosition, false);
+    }
+
+    public LineupRowTile(LineupTile parent, int row, boolean selectPosition, boolean includeInGame) {
         this.row = row;
         this.selectPosition = selectPosition;
 
         super.setSpacing(Space.S.getPx());
         super.setAlignment(Pos.CENTER_LEFT);
 
-        var rowLabel = new Label(StringUtils.leftPad(row + ".", 3, "0"));
+        var labelText = selectPosition && row == Lineup.FLEX_SPOT ? "FLEX" : StringUtils.leftPad(row + ".", 3, "0");
+        var rowLabel = new Label(labelText);
         rowLabel.getStyleClass().addAll(Tokens.CAPTION, Tokens.MONO);
-        rowLabel.setMinWidth(Layouts.em(2));
+        rowLabel.setMinWidth(Layouts.em(3));
         super.getChildren().add(rowLabel);
 
         playerCB = new ComboBox<>();
@@ -43,7 +48,9 @@ public class LineupRowTile extends HBox {
         super.getChildren().add(playerCB);
 
         if (selectPosition) {
-            positionCB = new ComboBox<>(FXCollections.observableArrayList(PlayerPosition.getAvailablePositions(row < Lineup.POSITION_PLAYERS, false)));
+            boolean battingSpot = row < Lineup.FLEX_SPOT;
+            positionCB = new ComboBox<>(FXCollections.observableArrayList(
+                PlayerPosition.getAvailablePositions(battingSpot, battingSpot && includeInGame)));
             super.getChildren().add(positionCB);
         } else {
             positionCB = new ComboBox<>();
@@ -55,7 +62,7 @@ public class LineupRowTile extends HBox {
             if (newValue == null) {
                 positionCB.setValue(null);
             }
-            if (row >= Lineup.POSITION_PLAYERS) {
+            if (selectPosition && row == Lineup.FLEX_SPOT) {
                 parent.handleFlexChange(newValue);
             }
         });

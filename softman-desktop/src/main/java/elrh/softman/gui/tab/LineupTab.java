@@ -113,6 +113,7 @@ public class LineupTab extends GridPane implements IFocusedTeamListener, IFocuse
     }
 
     private void showDefense(Lineup lineup) {
+        defenseTile.clear();
         for (int i = 1; i <= Lineup.POSITION_PLAYERS; i++) {
             var current = lineup.getCurrentBatter(i);
             if (current != null) {

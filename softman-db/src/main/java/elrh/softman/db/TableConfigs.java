@@ -63,7 +63,8 @@ final class TableConfigs {
     static final DatabaseTableConfig<LineupInfo> LINEUP_INFO = config(LineupInfo.class, "softman_lineup_info",
         id("lineupId"),
         uuid("teamId"),
-        col("teamName"), col("teamShortName"), col("teamLogo"));
+        col("teamName"), col("teamShortName"), col("teamLogo"),
+        col("flexActive"), col("flexInDpSpot"), col("dpReEntered"), col("flexReEntered"));
 
     static final DatabaseTableConfig<MatchInfo> MATCH_INFO = config(MatchInfo.class, "softman_match_info",
         id("matchId"),

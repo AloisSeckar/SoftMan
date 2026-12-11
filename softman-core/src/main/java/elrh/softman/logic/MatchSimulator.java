@@ -16,6 +16,7 @@ import elrh.softman.logic.core.data.PlayerAttributes;
 import elrh.softman.logic.interfaces.ISubstitutionStrategy;
 import elrh.softman.logic.strategy.RandomSubstitutionStrategy;
 import elrh.softman.utils.*;
+import java.util.ArrayList;
 import java.util.UUID;
 import java.util.random.RandomGenerator;
 import lombok.Getter;
@@ -140,7 +141,7 @@ public class MatchSimulator {
 
     // PH for the upcoming batter, PR for a runner, null when the spot cannot be replaced on offense
     public PlayerPosition getOffensiveRole(Lineup lineup, int batOrder) {
-        if (!isBatting(lineup)) {
+        if (!isBatting(lineup) || batOrder == Lineup.FLEX_SPOT) {
             return null;
         }
         if (batOrder == getUpcomingBatOrder(lineup)) {
@@ -154,35 +155,119 @@ public class MatchSimulator {
     }
 
     public Result substitute(Lineup lineup, int batOrder, PlayerInfo player, PlayerPosition defensivePosition) {
+        return substitute(lineup, batOrder, player, defensivePosition, false);
+    }
+
+    /**
+     * Performs a substitution in the given lineup, handling WBSC 3.2.4 / 3.2.5 DP and FLEX transitions.
+     *
+     * @param lineup             lineup to modify
+     * @param batOrder           1-based lineup spot (1-10)
+     * @param player             entering player
+     * @param defensivePosition  target position on defense (ignored on offense except when returning FLEX to spot 10)
+     * @param returnFlexToSpot10 when FLEX is in the DP spot, true enters a substitute as DP and returns FLEX to spot 10
+     * @return ok result or validation error
+     */
+    public Result substitute(Lineup lineup, int batOrder, PlayerInfo player, PlayerPosition defensivePosition, boolean returnFlexToSpot10) {
         if (!match.isActive()) {
             return new Result(false, "Substitutions are only possible during the game");
         }
+        boolean offense = isBatting(lineup);
+        int dpSpot = lineup.getDpSpot();
+        boolean isFlexEnteringForDp = offense && lineup.startedWithDP() && batOrder == dpSpot
+            && lineup.isFlexActive() && lineup.isCurrentFlex(player);
+        boolean isFlexReturningToSpot10 = lineup.startedWithDP() && batOrder == dpSpot && lineup.isFlexInDpSpot()
+            && (lineup.isStartingDp(player) || (!lineup.isStartingFlex(player)
+                && (returnFlexToSpot10 || (!offense && defensivePosition == DESIGNATED_PLAYER))));
+        boolean isFlexEnteringVacantSpot = !offense && batOrder == Lineup.FLEX_SPOT
+            && lineup.startedWithDP() && !lineup.isFlexActive() && !lineup.isFlexInDpSpot();
+
         PlayerPosition position;
-        if (isBatting(lineup)) {
+        if (offense) {
+            if (batOrder == Lineup.FLEX_SPOT) {
+                return new Result(false, "FLEX does not bat and cannot be substituted on offense");
+            }
+            if (lineup.isCurrentFlex(player) && batOrder != dpSpot) {
+                return new Result(false, "FLEX may enter on offense only for the DP (illegal re-entry)");
+            }
             position = getOffensiveRole(lineup, batOrder);
             if (position == null) {
                 return new Result(false, "On offense only the upcoming batter (PH) or a runner (PR) can be replaced");
             }
+            if (isFlexEnteringForDp) {
+                position = lineup.getCurrentBatter(Lineup.FLEX_SPOT).getPosition();
+            } else if (isFlexReturningToSpot10) {
+                position = DESIGNATED_PLAYER;
+            }
         } else {
-            position = defensivePosition;
-            if (position == null || !lineup.getDefensivePositions(batOrder).contains(position)) {
-                return new Result(false, String.format("Select a defensive position for batting order %d", batOrder));
+            if (isFlexReturningToSpot10) {
+                position = DESIGNATED_PLAYER;
+            } else {
+                position = defensivePosition;
+                if (position == null || !lineup.getDefensivePositions(batOrder).contains(position)) {
+                    return new Result(false, String.format("Select a defensive position for batting order %d", batOrder));
+                }
             }
         }
 
         var replaced = lineup.getCurrentBatter(batOrder);
-        var result = lineup.replacePlayer(batOrder, player, position);
+        var extraChanges = new ArrayList<PlayerRecord>();
+        var result = lineup.replacePlayer(batOrder, player, position, offense, returnFlexToSpot10 || isFlexReturningToSpot10, extraChanges);
         if (result.ok()) {
             var entering = lineup.getCurrentBatter(batOrder);
-            if (replaced == base1) {
-                base1 = entering;
-            } else if (replaced == base2) {
-                base2 = entering;
-            } else if (replaced == base3) {
-                base3 = entering;
+            if (replaced != null) {
+                if (replaced == base1) {
+                    base1 = entering;
+                } else if (replaced == base2) {
+                    base2 = entering;
+                } else if (replaced == base3) {
+                    base3 = entering;
+                }
             }
-            emit(new MatchEvent.Substitution(String.valueOf(entering), String.valueOf(entering.getPosition()),
-                String.valueOf(replaced), String.valueOf(replaced.getPosition())));
+            if (isFlexEnteringForDp) {
+                emit(new MatchEvent.FlexForDp(String.valueOf(entering), String.valueOf(entering.getPosition()),
+                    String.valueOf(replaced), String.valueOf(replaced.getPosition())));
+            } else if (isFlexReturningToSpot10) {
+                var flexBack = lineup.getCurrentBatter(Lineup.FLEX_SPOT);
+                emit(new MatchEvent.DpReturn(String.valueOf(entering), String.valueOf(flexBack), String.valueOf(flexBack.getPosition())));
+            } else if (isFlexEnteringVacantSpot) {
+                emit(new MatchEvent.FlexEnter(String.valueOf(entering), String.valueOf(entering.getPosition())));
+            } else {
+                emit(new MatchEvent.Substitution(String.valueOf(entering), String.valueOf(entering.getPosition()),
+                    String.valueOf(replaced), String.valueOf(replaced.getPosition())));
+            }
+            extraChanges.forEach(changed ->
+                emit(new MatchEvent.DefensiveChange(String.valueOf(changed), String.valueOf(changed.getPosition()))));
+        }
+        return result;
+    }
+
+    /**
+     * Moves the DP onto defense for the FLEX (WBSC 3.2.4(b)(ii)), removing FLEX from the game and dropping the lineup to 9.
+     *
+     * @param lineup fielding lineup to modify
+     * @return ok result or validation error
+     */
+    public Result dpPlayDefenseForFlex(Lineup lineup) {
+        if (!match.isActive()) {
+            return new Result(false, "Substitutions are only possible during the game");
+        }
+        if (isBatting(lineup)) {
+            return new Result(false, "DP can only play defense for FLEX when the team is in the field");
+        }
+        var flexBefore = lineup.getCurrentBatter(Lineup.FLEX_SPOT);
+        int dpSpot = lineup.getDpSpot();
+        var extraChanges = new ArrayList<PlayerRecord>();
+        var result = lineup.dpPlayDefenseForFlex(extraChanges);
+        if (result.ok()) {
+            var dpAfter = lineup.getCurrentBatter(dpSpot);
+            emit(new MatchEvent.DpForFlex(String.valueOf(dpAfter), String.valueOf(dpAfter.getPosition()),
+                String.valueOf(flexBefore), String.valueOf(flexBefore.getPosition())));
+            for (var changed : extraChanges) {
+                if (changed != dpAfter) {
+                    emit(new MatchEvent.DefensiveChange(String.valueOf(changed), String.valueOf(changed.getPosition())));
+                }
+            }
         }
         return result;
     }
@@ -194,10 +279,11 @@ public class MatchSimulator {
         if (isBatting(lineup)) {
             return new Result(false, "Defensive positions can only be changed when the team is in the field");
         }
-        var result = lineup.changePosition(batOrder, position);
+        var changes = new ArrayList<PlayerRecord>();
+        var result = lineup.changePosition(batOrder, position, changes);
         if (result.ok()) {
-            var current = lineup.getCurrentBatter(batOrder);
-            emit(new MatchEvent.DefensiveChange(String.valueOf(current), String.valueOf(current.getPosition())));
+            changes.forEach(changed ->
+                emit(new MatchEvent.DefensiveChange(String.valueOf(changed), String.valueOf(changed.getPosition()))));
         }
         return result;
     }

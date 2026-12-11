@@ -15,6 +15,7 @@ import elrh.softman.utils.factory.AssociationFactory;
 import elrh.softman.utils.factory.PlayerFactory;
 import java.time.LocalDate;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.UUID;
 import elrh.softman.utils.factory.TeamFactory;
 import static org.junit.jupiter.api.Assertions.*;
@@ -322,10 +323,29 @@ public class WorldTest {
         }
     }
 
-    // returns number of players who entered from the bench
+    // returns number of players who entered from the bench; validates WBSC 3.2.4 / 3.2.5 DP/FLEX rules
     private int assertSubstitutionRules(Lineup lineup) {
         int entered = 0;
+        int dpIdx = lineup.getDpSpot() - 1;
+        int flexIdx = Lineup.FLEX_SPOT - 1;
         var spotOfPlayer = new HashMap<UUID, Integer>();
+        var flexPlayers = new HashSet<UUID>();
+        if (lineup.startedWithDP()) {
+            for (var record : lineup.getPositionPlayers().get(flexIdx)) {
+                flexPlayers.add(record.getPlayer().getPlayerId());
+            }
+        }
+
+        // active players at game end must be unique across all active spots
+        var activePlayers = new HashSet<UUID>();
+        for (int i = 1; i <= Lineup.POSITION_PLAYERS; i++) {
+            var current = lineup.getCurrentBatter(i);
+            if (current != null) {
+                assertTrue(activePlayers.add(current.getPlayer().getPlayerId()),
+                    current + " is active in two spots simultaneously");
+            }
+        }
+
         for (int i = 0; i < Lineup.POSITION_PLAYERS; i++) {
             var spot = lineup.getPositionPlayers().get(i);
             if (spot == null || spot.isEmpty()) {
@@ -337,13 +357,24 @@ public class WorldTest {
             for (var record : spot) {
                 var playerId = record.getPlayer().getPlayerId();
                 var otherSpot = spotOfPlayer.putIfAbsent(playerId, i);
-                assertTrue(otherSpot == null || otherSpot == i, record + " appeared in two lineup spots");
+                boolean allowedDpFlexMove = lineup.startedWithDP() && flexPlayers.contains(playerId)
+                    && ((i == dpIdx && otherSpot != null && otherSpot == flexIdx)
+                        || (i == flexIdx && otherSpot != null && otherSpot == dpIdx));
+                assertTrue(otherSpot == null || otherSpot == i || allowedDpFlexMove,
+                    record + " appeared illegally in two lineup spots");
                 if (!playerId.equals(previousId)) {
                     entries.merge(playerId, 1, Integer::sum);
                 }
                 previousId = playerId;
             }
             for (var entry : entries.entrySet()) {
+                // 3.2.5(c)(ii)-(iii): FLEX may move between spot 10 and DP spot any number of times
+                if (lineup.startedWithDP() && (i == dpIdx || i == flexIdx) && flexPlayers.contains(entry.getKey())) {
+                    if (!entry.getKey().equals(starterId) && i == flexIdx) {
+                        entered++;
+                    }
+                    continue;
+                }
                 int allowed = entry.getKey().equals(starterId) ? 2 : 1;
                 assertTrue(entry.getValue() <= allowed, "player entered spot " + (i + 1) + " too many times");
                 if (!entry.getKey().equals(starterId)) {

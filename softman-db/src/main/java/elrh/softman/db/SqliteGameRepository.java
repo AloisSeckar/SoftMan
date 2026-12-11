@@ -312,10 +312,8 @@ public class SqliteGameRepository implements IGameRepository {
                 }
                 if (LineupSpotRow.KIND_SUBSTITUTE.equals(spot.getSlotKind())) {
                     lineup.initSubstitute(spot.getSlotOrder(), record);
-                } else if (spot.getSlotDepth() == 0) {
-                    lineup.initPositionPlayer(spot.getSlotOrder(), record);
                 } else {
-                    lineup.substitutePlayer(spot.getSlotOrder(), record);
+                    lineup.restorePositionPlayer(spot.getSlotOrder(), record);
                 }
             });
         return lineup;

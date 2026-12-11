@@ -27,61 +27,55 @@ Carried over from the archived [2026-architecture-changes.md](../docs/archive/20
 
 ## Match substitutions
 
- 1. **DP/FLEX rules** — DP playing defense (for FLEX or another player → OPO), FLEX batting for DP, lineup dropping to 9. Currently the DP spot is offense-only and FLEX defense-only.
- 2. **Pitcher-specific rules** — restrictions on a removed pitcher returning to the circle.
- 3. **Courtesy runners** for pitcher/catcher (do not count as substitution).
- 4. **Offensive substitutions other than PH/PR** — currently only the upcoming batter or a runner can be replaced while batting.
- 5. **Systematic substitution strategy** — new `ISubstitutionStrategy` beside `RandomSubstitutionStrategy`: pull the pitcher after a series of hits/walks (per-game `PlayerStats` of the current pitcher), pull a batter after 2–3 failed at-bats, pick replacements by attributes instead of at random.
- 6. **Per-team strategy** — `MatchSimulator` uses one strategy for both teams; allow a different one per team (e.g. user-chosen coaching style for auto-simulated games).
+ 1. **Pitcher-specific rules** — restrictions on a removed pitcher returning to the circle.
+ 2. **Courtesy runners** for pitcher/catcher (do not count as substitution).
+ 3. **Offensive substitutions other than PH/PR** — currently only the upcoming batter or a runner can be replaced while batting.
+ 4. **Systematic substitution strategy** — new `ISubstitutionStrategy` beside `RandomSubstitutionStrategy`: pull the pitcher after a series of hits/walks (per-game `PlayerStats` of the current pitcher), pull a batter after 2–3 failed at-bats, pick replacements by attributes instead of at random.
+ 5. **Per-team strategy** — `MatchSimulator` uses one strategy for both teams; allow a different one per team (e.g. user-chosen coaching style for auto-simulated games).
 
 ## Match simulation
 
  1. **One simulator per match** — `ScheduleRowTile` creates its own `MatchSimulator` (on every refresh), independent from the one in `MatchTab`, so game state (inning, outs, runners) diverges between them.
  2. **Simulator state is not persisted** — after loading a saved game, an `ACTIVE` match restarts from inning 1 with empty bases.
- 3. **`Team.randomizeLineup` can put the DP into spot 10** — positions are drawn at random for all batting spots incl. the FLEX spot, so the DP may land in spot 10 and never bat. DP must be in spots 1–9 and spot 10 must hold a defensive position (the FLEX).
- 4. **`Team.randomizeLineup` crashes on small rosters** — the substitutes loop calls `availablePlayers.remove(rand.nextInt(size))` without checking the list is non-empty, so a roster too small to fill the bench throws `IllegalArgumentException`. The loop condition (`i <= SUBSTITUTES || i < availablePlayers.size()`) is also off and keeps drawing past spot 8.
- 5. **Random runner actions and extra advances** — `MatchSimulator`: runner handling has no random actions yet; add random advances beyond the guaranteed ones, where runners may be out during them.
- 6. **Runners advancing on strikeouts and outs** — `MatchSimulator`: runners may advance even after a strikeout or an out.
- 7. **RBI and batted-in runs** — `MatchSimulator`: RBI are not credited for walks or hits, and not every run is the batter's (BRB).
- 8. **Extra-base and worse-than-single errors** — `MatchSimulator`: extra-base errors are not modeled; errors can be worse than a 1B outcome.
- 9. **Assists during fielding** — `MatchSimulator`: assists are not recorded.
- 10. **Inherited runners** — `MatchSimulator`: pitcher's PR stat ignores inherited runners.
- 11. **Unearned runs** — `MatchSimulator`: pitcher's PER stat ignores unearned runs.
+ 3. **Random runner actions and extra advances** — `MatchSimulator`: runner handling has no random actions yet; add random advances beyond the guaranteed ones, where runners may be out during them.
+ 4. **Runners advancing on strikeouts and outs** — `MatchSimulator`: runners may advance even after a strikeout or an out.
+ 5. **RBI and batted-in runs** — `MatchSimulator`: RBI are not credited for walks or hits, and not every run is the batter's (BRB).
+ 6. **Extra-base and worse-than-single errors** — `MatchSimulator`: extra-base errors are not modeled; errors can be worse than a 1B outcome.
+ 7. **Assists during fielding** — `MatchSimulator`: assists are not recorded.
+ 8. **Inherited runners** — `MatchSimulator`: pitcher's PR stat ignores inherited runners.
+ 9. **Unearned runs** — `MatchSimulator`: pitcher's PER stat ignores unearned runs.
 
 ## GUI
 
  1. **Dev tools (GUI plan 3.3, optional)** — dev-only DevToolsFX or Scenic View for live scene-graph inspection. **ARCHITECTURE.md:** Tech Stack (UI and Run plugin rows), Quick Commands if it adds a launch profile.
-
- 2. **Lineup read-only workaround** — `MatchTab`: `setReadOnly(true)` on both lineup tiles; without it the 8th substitute spot is sometimes active, but the fix is suspected incorrect.
- 3. **Today's match check per refresh** — `MatchTab.refreshMatch`: `isTodayMatch` is queried on every refresh; consider caching.
- 4. **Schedule refresh per play** — `MatchTab.refreshMatch`: `ClubTab.refreshSchedule()` runs after every play.
- 5. **Player list lookup** — `LineupTile`: reach the player list more directly and correctly.
- 6. **Custom title bar** — `MenuFrame`: needed before going live (title, minimize, close).
- 7. **About dialog** — `MenuFrame`: the About entry is not implemented.
- 8. **Simulation service placement** — `SimulationService`: decide whether this logic belongs elsewhere (maybe a separate UI action).
- 9. **Confirmation before going live** — `Softman`: enable exit confirmation before going live.
-10. **Full screen before going live** — `Softman`: switch to full screen before going live.
-11. **Table class name typo** — `LeagueStadingsTable`: rename to `LeagueStandingsTable`.
-12. **Move GUI rules into ARCHITECTURE.md** — move `gui.instructions.md` (applies to `softman-desktop/**`) into the Conventions section, then remove the intentional GUI exception from `AGENTS.md` (GUI work section). **ARCHITECTURE.md:** Conventions; **AGENTS.md:** GUI work section.
-13. **Silent declined next day** — `SimulationController.nextDay`: declining the confirmation for an unfinished day gives no feedback; show the message like the other simulation actions.
+ 2. **Today's match check per refresh** — `MatchTab.refreshMatch`: `isTodayMatch` is queried on every refresh; consider caching.
+ 3. **Schedule refresh per play** — `MatchTab.refreshMatch`: `ClubTab.refreshSchedule()` runs after every play.
+ 4. **Player list lookup** — `LineupTile`: reach the player list more directly and correctly.
+ 5. **Custom title bar** — `MenuFrame`: needed before going live (title, minimize, close).
+ 6. **About dialog** — `MenuFrame`: the About entry is not implemented.
+ 7. **Simulation service placement** — `SimulationService`: decide whether this logic belongs elsewhere (maybe a separate UI action).
+ 8. **Confirmation before going live** — `Softman`: enable exit confirmation before going live.
+ 9. **Full screen before going live** — `Softman`: switch to full screen before going live.
+10. **Table class name typo** — `LeagueStadingsTable`: rename to `LeagueStandingsTable`.
+11. **Move GUI rules into ARCHITECTURE.md** — move `gui.instructions.md` (applies to `softman-desktop/**`) into the Conventions section, then remove the intentional GUI exception from `AGENTS.md` (GUI work section). **ARCHITECTURE.md:** Conventions; **AGENTS.md:** GUI work section.
+12. **Silent declined next day** — `SimulationController.nextDay`: declining the confirmation for an unfinished day gives no feedback; show the message like the other simulation actions.
 
 ## Core model
 
 1. **League retrieval** — `League`: the retrieval code is not nice; rework it.
-2. **Lineup validations** — `Lineup.checkComplete()` (core, used by `CommandHandler` for `SetLineup`) covers starters only: spots 1-9 filled, no player or position twice. Still missing: bench duplicates and starters listed as substitutes. Add them to `Lineup.checkComplete()`.
-3. **Defensive player lookup** — `Lineup`: add a method returning the current player at a given defensive position; `Team.getFielder` should use it instead of its own loop.
-4. **Substitutes type** — `Lineup.substitutes` holds `PlayerRecord`; change it to `PlayerInfo`.
-5. **Multiple seasons** — `Player.seasonTotal` and the `PlayerTab` career total: deal with multiple seasons and make the career count variable for each year yet to come.
-6. **User info** — `UserManager`: keep some of the user's info.
-7. **Season date constant** — `Constants`: change the date constant to 01.01.
-8. **Club choice** — `AssociationFactory`: allow players to pick their club.
-9. **Women and junior leagues** — `AssociationFactory`: add women and junior leagues.
-10. **Direct league access** — `AssociationFactory`: access the league by ID instead of `getLast()`.
-11. **StatsUtils efficiency** — `StatsUtils`: the loop is inefficient; review it.
-12. **StatsUtils naming** — `StatsUtils`: rename the method if it stays in this class.
-13. **Fatigue by playtime** — `StatsUtils`: base fatigue on actual playtime.
-14. **`checkDefense` weak points** — `Lineup.checkDefense`: (a) an empty batting spot is skipped silently, a missing position shows only as "Nobody plays X"; (b) returns only the first error; (c) does not check that one player occupies two spots; (d) `MatchSimulator.ensureDefense` calls `markDefenseChecked()` after `settleDefense()` without re-checking, so a still-invalid lineup is treated as checked and a missing position later yields a null pitcher or fielder; (e) allocates an `EnumMap` on every call.
-15. **Unused `Player.register(World)`** — `Player.register(World)` has no callers; remove it.
+2. **Lineup validations** — `Lineup.checkComplete()` (core, used by `CommandHandler` for `SetLineup`) covers starters and DP/FLEX pairing: spots 1-9 filled, DP↔FLEX pairing, no player or position twice, 17-player cap. Still missing: bench duplicates and starters listed as substitutes. Add them to `Lineup.checkComplete()`.
+3. **Substitutes type** — `Lineup.substitutes` holds `PlayerRecord`; change it to `PlayerInfo`.
+4. **Multiple seasons** — `Player.seasonTotal` and the `PlayerTab` career total: deal with multiple seasons and make the career count variable for each year yet to come.
+5. **User info** — `UserManager`: keep some of the user's info.
+6. **Season date constant** — `Constants`: change the date constant to 01.01.
+7. **Club choice** — `AssociationFactory`: allow players to pick their club.
+8. **Women and junior leagues** — `AssociationFactory`: add women and junior leagues.
+9. **Direct league access** — `AssociationFactory`: access the league by ID instead of `getLast()`.
+10. **StatsUtils efficiency** — `StatsUtils`: the loop is inefficient; review it.
+11. **StatsUtils naming** — `StatsUtils`: rename the method if it stays in this class.
+12. **Fatigue by playtime** — `StatsUtils`: base fatigue on actual playtime.
+13. **`checkDefense` weak points** — `Lineup.checkDefense`: (a) returns only the first error; (b) does not check that one player occupies two spots; (c) `MatchSimulator.ensureDefense` calls `markDefenseChecked()` after `settleDefense()` without re-checking, so a still-invalid lineup is treated as checked and a missing position later yields a null pitcher or fielder; (d) allocates an `EnumMap` on every call.
+14. **Unused `Player.register(World)`** — `Player.register(World)` has no callers; remove it.
 
 ## Logging
 

@@ -57,6 +57,19 @@ public enum PlayerPosition {
         return pos;
     }
 
+    /**
+     * Checks whether this position is one of the nine defensive fielding positions (P through RF).
+     *
+     * @return true for P, C, 1B, 2B, 3B, SS, LF, CF, RF; false for DP, OPO, PH, PR
+     */
+    public boolean isFielding() {
+        return switch (this) {
+            case PITCHER, CATCHER, FIRST_BASE, SECOND_BASE, THIRD_BASE,
+                SHORT_STOP, LEFT_FIELD, CENTER_FIELD, RIGHT_FIELD -> true;
+            default -> false;
+        };
+    }
+
     public static List<PlayerPosition> getAvailablePositions(boolean includeDP, boolean includeInGame) {
         return AVAILABLE.get((includeDP ? 2 : 0) + (includeInGame ? 1 : 0));
     }

@@ -24,13 +24,14 @@ public class LineupTile extends Card {
     private final Label titleLabel = Cards.title("Lineup");
 
     private TeamInfo team;
+    private boolean readOnly;
 
     public LineupTile(boolean readOnly) {
         setHeader(titleLabel);
 
         var body = Layouts.column(Space.XS, section("Position players"));
         for (int i = 0; i < POSITION_PLAYERS; i++) {
-            var lineupRowTile = new LineupRowTile(this, i + 1, true);
+            var lineupRowTile = new LineupRowTile(this, i + 1, true, readOnly);
             positionPlayersRows[i] = lineupRowTile;
             body.getChildren().add(lineupRowTile);
         }
@@ -70,8 +71,12 @@ public class LineupTile extends Card {
     }
 
     public void setReadOnly(boolean readOnly) {
+        this.readOnly = readOnly;
         Arrays.stream(positionPlayersRows).forEach(row -> row.setReadOnly(readOnly));
         Arrays.stream(substitutesRows).forEach(row -> row.setReadOnly(readOnly));
+        if (!readOnly && positionPlayersRows[FLEX_SPOT - 1].getCurrentSelection().getPlayer() != null) {
+            substitutesRows[SUBSTITUTES - 1].setReadOnly(true);
+        }
     }
 
     public Lineup getLineup() {
@@ -87,7 +92,7 @@ public class LineupTile extends Card {
         if (newValue != null) {
             substitutesRows[SUBSTITUTES - 1].clear();
             substitutesRows[SUBSTITUTES - 1].setReadOnly(true);
-        } else {
+        } else if (!readOnly) {
             substitutesRows[SUBSTITUTES - 1].setReadOnly(false);
         }
     }

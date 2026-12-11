@@ -9,10 +9,11 @@ import lombok.NoArgsConstructor;
 @Data @NoArgsConstructor
 public class GameMeta {
 
+    // 7: lineup info stores WBSC DP/FLEX state (flexActive, flexInDpSpot, dpReEntered, flexReEntered)
     // 6: play-by-play rows store the event type next to the rendered text
     // 5: world seed is stored so simulations replay from the saved seed
     // 4: player stats lines carry leagueLevel and leagueTier
-    static final int SCHEMA_VERSION = 6;
+    static final int SCHEMA_VERSION = 7;
 
     private UUID gameMetaId = UUID.randomUUID();
 

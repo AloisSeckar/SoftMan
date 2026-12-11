@@ -50,26 +50,34 @@ public class StatsUtils {
         var out = new StringBuilder(String.format("\n\n%s\n", lineup.getLineupInfo().getTeamName()));
         out.append("PLAYER                         | PA | AB |  H |  R | RBI |   AVG |  O |  IP | \n");
 
+        // FLEX may appear in both the DP spot and spot 10; print each player's stats line once
+        var printed = Collections.newSetFromMap(new IdentityHashMap<PlayerStats, Boolean>());
         for (int i = 0; i < Lineup.POSITION_PLAYERS; i++) {
             var players = lineup.getPositionPlayers().get(i);
             if (Utils.listNotEmpty(players)) {
-                // records of one player share a stats line, print it once with all his positions
                 var lines = new ArrayList<PlayerStats>();
                 var names = new ArrayList<StringBuilder>();
+                var lastPositions = new ArrayList<PlayerPosition>();
                 players.forEach(playerRecord -> {
                     var stats = playerRecord.getStats();
+                    if (printed.contains(stats)) {
+                        return;
+                    }
                     int idx = indexOfIdentity(lines, stats);
                     if (idx < 0) {
                         lines.add(stats);
                         names.add(new StringBuilder(playerRecord.getPlayer().getName() + ", " + playerRecord.getPosition()));
-                    } else {
+                        lastPositions.add(playerRecord.getPosition());
+                    } else if (lastPositions.get(idx) != playerRecord.getPosition()) {
                         names.get(idx).append("-").append(playerRecord.getPosition());
+                        lastPositions.set(idx, playerRecord.getPosition());
                     }
                 });
                 for (int j = 0; j < lines.size(); j++) {
+                    var record = lines.get(j);
+                    printed.add(record);
                     var indent = j > 0 ? "  " : "";
                     out.append(StringUtils.rightPad(indent + names.get(j), 30, " ")).append(" | ");
-                    var record = lines.get(j);
                     out.append(StringUtils.leftPad(String.valueOf(record.getBPA()), 2)).append(" | ");
                     out.append(StringUtils.leftPad(String.valueOf(record.getBAB()), 2)).append(" | ");
                     out.append(StringUtils.leftPad(String.valueOf(record.getBH()), 2)).append(" | ");

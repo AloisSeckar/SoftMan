@@ -114,6 +114,37 @@ public sealed interface MatchEvent {
         }
     }
 
+    record DpForFlex(String dp, String position, String flex, String flexPosition) implements MatchEvent {
+        @Override
+        public String text() {
+            return String.format("SUBSTITUTION: DP %s (%s) PLAYS DEFENSE FOR FLEX %s (%s) [9-player lineup]\n",
+                dp, position, flex, flexPosition);
+        }
+    }
+
+    record FlexForDp(String flex, String flexPosition, String dp, String dpPosition) implements MatchEvent {
+        @Override
+        public String text() {
+            return String.format("SUBSTITUTION: FLEX %s (%s) ENTERS ON OFFENSE FOR DP %s (%s) [9-player lineup]\n",
+                flex, flexPosition, dp, dpPosition);
+        }
+    }
+
+    record FlexEnter(String flex, String position) implements MatchEvent {
+        @Override
+        public String text() {
+            return String.format("SUBSTITUTION: %s (%s) ENTERS AS FLEX [10-player lineup]\n", flex, position);
+        }
+    }
+
+    record DpReturn(String dp, String flex, String flexPosition) implements MatchEvent {
+        @Override
+        public String text() {
+            return String.format("SUBSTITUTION: %s (DP) ENTERS FOR %s — FLEX RETURNS TO SPOT 10 (%s) [10-player lineup]\n",
+                dp, flex, flexPosition);
+        }
+    }
+
     record DefensiveChange(String player, String position) implements MatchEvent {
         @Override
         public String text() {

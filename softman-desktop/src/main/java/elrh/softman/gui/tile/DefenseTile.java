@@ -40,11 +40,16 @@ public class DefenseTile extends Card {
         setBody(field);
     }
 
+    public void clear() {
+        labels.forEach((pos, label) -> label.setText(pos.toString()));
+    }
+
     public void setPosition(PlayerRecord position) {
-        var key = position.getPosition() == OFFENSIVE_ONLY ? DESIGNATED_PLAYER : position.getPosition();
+        var pos = position.getPosition();
+        var key = pos == OFFENSIVE_ONLY ? DESIGNATED_PLAYER : pos;
         var label = labels.get(key);
         if (label != null) {
-            label.setText(position.getPlayer().toString());
+            label.setText(pos == OFFENSIVE_ONLY ? position.getPlayer() + " (OPO)" : position.getPlayer().toString());
         }
     }
 
