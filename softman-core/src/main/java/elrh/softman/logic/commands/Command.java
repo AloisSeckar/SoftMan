@@ -36,6 +36,10 @@ public sealed interface Command {
     record DpPlayDefenseForFlex(UUID matchId, UUID teamId) implements Command {
     }
 
+    /** Starts today's scheduled match, populating its in-game lineups from both teams' current default lineups. */
+    record StartMatch(UUID matchId) implements Command {
+    }
+
     /** Simulates today's match in the given scope. */
     record PlayMatch(UUID matchId, Scope scope) implements Command {
 

@@ -10,6 +10,7 @@ Group entries under `## YYYY-MM-DD` headings with the newest day at the top (imm
 
 ## 2026-12-11
 
+- Scheduled matches hold no lineups (`awayLineup`/`homeLineup` are `null`, only team IDs on `MatchInfo`); match-owned lineups are created via `Lineup.forMatch` only when a match starts (`Command.StartMatch` from the schedule Play button, or on first play during simulation).
 - Implemented WBSC 3.2.4 / 3.2.5 DP, FLEX and OPO rules: `LineupInfo` persists `flexActive`, `flexInDpSpot`, `dpReEntered` and `flexReEntered`, bumping `GameMeta.SCHEMA_VERSION` from 6 to 7 (schema-6 saves fail to load and are replaced on next save).
 - DP stays in its own batting spot when playing defense (auto-swapping with OPO for non-FLEX players, or removing FLEX via `Command.DpPlayDefenseForFlex` to drop to 9); FLEX carries its defensive position into the DP spot when batting for DP (dropping to 9) and keeps one unified `PlayerStats` object across spots.
 - When FLEX bats in the DP spot (9 players), both reverting to 10 (entering DP/sub and returning FLEX to spot 10 via position `DP` on defense or the "Return FLEX" toggle on offense) and replacing FLEX directly at 9 are supported.

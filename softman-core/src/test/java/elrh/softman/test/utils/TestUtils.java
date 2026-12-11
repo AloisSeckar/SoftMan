@@ -1,7 +1,6 @@
 package elrh.softman.test.utils;
 
 import elrh.softman.logic.core.Club;
-import elrh.softman.logic.core.Lineup;
 import elrh.softman.logic.core.Match;
 import elrh.softman.logic.core.data.MatchInfo;
 import java.util.SplittableRandom;
@@ -28,10 +27,7 @@ public class TestUtils {
         var mockMatchInfo = new MatchInfo();
         mockMatchInfo.setMatchNumber(matchNumber);
         mockMatchInfo.setStadium(ELEMENT_NAME);
-        var teamId = UUID.randomUUID();
-        var mockAway = new Lineup(teamId, "a", "a", "a");
-        var mockHome = new Lineup(teamId, "a", "a", "a");
-        return new Match(mockMatchInfo, mockAway, mockHome);
+        return new Match(mockMatchInfo, UUID.randomUUID(), UUID.randomUUID());
     }
 
 }

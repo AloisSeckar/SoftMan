@@ -158,7 +158,7 @@ public class LeagueTest {
 
         var awayTeam = teams.get(10);
         var homeTeam = teams.get(11);
-        var match = new Match(new MatchInfo(), awayTeam.getDefaultLineup(), homeTeam.getDefaultLineup());
+        var match = new Match(new MatchInfo(), awayTeam.getId(), homeTeam.getId());
         match.getBoxScore().addPoint(1, false);
         match.getBoxScore().addPoint(2, false);
         match.getBoxScore().addPoint(1, true);
@@ -195,7 +195,7 @@ public class LeagueTest {
         var unregistered = new Team(PlayerLevel.MSEN, ELEMENT_NAME + "2", CLUB);
         league.registerTeam(registered);
 
-        var match = new Match(new MatchInfo(), unregistered.getDefaultLineup(), registered.getDefaultLineup());
+        var match = new Match(new MatchInfo(), unregistered.getId(), registered.getId());
         result = league.saveMatch(match);
         assertFalse(result.ok(), "saving a match with an unregistered team should fail cleanly");
     }

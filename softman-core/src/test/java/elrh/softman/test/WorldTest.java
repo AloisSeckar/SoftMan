@@ -221,7 +221,7 @@ public class WorldTest {
             var info = new MatchInfo();
             info.setLeagueId(scheduled.getMatchInfo().getLeagueId());
             info.setMatchDay(scheduled.getMatchInfo().getMatchDay());
-            var match = new Match(info, scheduled.getAwayLineup(), scheduled.getHomeLineup());
+            var match = new Match(info, scheduled.getMatchInfo().getAwayTeamId(), scheduled.getMatchInfo().getHomeTeamId());
             new MatchSimulator(world, match).simulateMatch();
             substitutions += assertSubstitutionRules(match.getAwayLineup());
             substitutions += assertSubstitutionRules(match.getHomeLineup());
@@ -239,7 +239,7 @@ public class WorldTest {
             var info = new MatchInfo();
             info.setLeagueId(scheduled.getMatchInfo().getLeagueId());
             info.setMatchDay(scheduled.getMatchInfo().getMatchDay());
-            var match = new Match(info, scheduled.getAwayLineup(), scheduled.getHomeLineup());
+            var match = new Match(info, scheduled.getMatchInfo().getAwayTeamId(), scheduled.getMatchInfo().getHomeTeamId());
             var simulator = new MatchSimulator(world, match);
             simulator.simulateMatch();
 
@@ -269,11 +269,11 @@ public class WorldTest {
     void matchStatsDoNotTouchDefaultLineupTest() {
         initMatches();
         var scheduled = world.getLeagues(Constants.START_YEAR).get(0).getMatchesForRound(1).get(0);
-        var defaultLineup = world.getTeamById(scheduled.getAwayLineup().getLineupInfo().getTeamId()).getDefaultLineup();
+        var defaultLineup = world.getTeamById(scheduled.getMatchInfo().getAwayTeamId()).getDefaultLineup();
         var info = new MatchInfo();
         info.setLeagueId(scheduled.getMatchInfo().getLeagueId());
         info.setMatchDay(scheduled.getMatchInfo().getMatchDay());
-        var match = new Match(info, scheduled.getAwayLineup(), scheduled.getHomeLineup());
+        var match = new Match(info, scheduled.getMatchInfo().getAwayTeamId(), scheduled.getMatchInfo().getHomeTeamId());
         new MatchSimulator(world, match).simulateMatch();
 
         var matchStarter = match.getAwayLineup().getPositionPlayers().get(0).getFirst();
@@ -291,7 +291,7 @@ public class WorldTest {
         var info = new MatchInfo();
         info.setLeagueId(scheduled.getMatchInfo().getLeagueId());
         info.setMatchDay(scheduled.getMatchInfo().getMatchDay());
-        var match = new Match(info, scheduled.getAwayLineup(), scheduled.getHomeLineup());
+        var match = new Match(info, scheduled.getMatchInfo().getAwayTeamId(), scheduled.getMatchInfo().getHomeTeamId());
         new MatchSimulator(world, match).simulateMatch();
 
         assertFalse(match.getPlayByPlay().stream().anyMatch(pbp -> pbp.getPlay().startsWith("\n\nSTATS\n")), "stats must not be stored as play-by-play");

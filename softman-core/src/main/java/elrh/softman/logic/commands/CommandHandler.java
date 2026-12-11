@@ -35,6 +35,7 @@ public class CommandHandler {
                 case Command.Substitute cmd -> substitute(cmd);
                 case Command.ChangePosition cmd -> changePosition(cmd);
                 case Command.DpPlayDefenseForFlex cmd -> dpPlayDefenseForFlex(cmd);
+                case Command.StartMatch cmd -> startMatch(cmd);
                 case Command.PlayMatch cmd -> playMatch(cmd);
             };
         } catch (Exception ex) {
@@ -101,6 +102,21 @@ public class CommandHandler {
         return getLiveSimulator(found.match()).dpPlayDefenseForFlex(found.lineup());
     }
 
+    private Result startMatch(Command.StartMatch cmd) {
+        var match = world.getMatchById(cmd.matchId());
+        if (match == null) {
+            return new Result(false, String.format("Match %s not found", cmd.matchId()));
+        }
+        if (!world.isTodayMatch(match)) {
+            return new Result(false, "Only today's matches can be started");
+        }
+        if (match.isFinished()) {
+            return new Result(false, "Match is already finished");
+        }
+        getLiveSimulator(match).startMatch();
+        return Constants.RESULT_OK;
+    }
+
     private Result playMatch(Command.PlayMatch cmd) {
         var match = world.getMatchById(cmd.matchId());
         if (match == null) {
@@ -142,16 +158,19 @@ public class CommandHandler {
         if (match == null) {
             return new ManagedLineup(new Result(false, String.format("Match %s not found", matchId)), null, null);
         }
+        if (match.isScheduled()) {
+            return new ManagedLineup(new Result(false, "Match has not started yet"), null, null);
+        }
         if (match.isFinished()) {
             return new ManagedLineup(new Result(false, "Match is already finished"), null, null);
         }
         if (!world.getUser().userManagesTeam(teamId)) {
             return new ManagedLineup(new Result(false, "Only your own team can be changed during a match"), null, null);
         }
-        if (teamId.equals(match.getAwayLineup().getLineupInfo().getTeamId())) {
+        if (teamId.equals(match.getMatchInfo().getAwayTeamId())) {
             return new ManagedLineup(Constants.RESULT_OK, match, match.getAwayLineup());
         }
-        if (teamId.equals(match.getHomeLineup().getLineupInfo().getTeamId())) {
+        if (teamId.equals(match.getMatchInfo().getHomeTeamId())) {
             return new ManagedLineup(Constants.RESULT_OK, match, match.getHomeLineup());
         }
         return new ManagedLineup(new Result(false, "Team is not playing this match"), null, null);
@@ -159,8 +178,8 @@ public class CommandHandler {
 
     private UUID managedTeamId(Match match) {
         var user = world.getUser();
-        var awayId = match.getAwayLineup().getLineupInfo().getTeamId();
-        var homeId = match.getHomeLineup().getLineupInfo().getTeamId();
+        var awayId = match.getMatchInfo().getAwayTeamId();
+        var homeId = match.getMatchInfo().getHomeTeamId();
         if (user.userManagesTeam(awayId)) {
             return awayId;
         }
@@ -172,6 +191,6 @@ public class CommandHandler {
         if (teamId == null) {
             return null;
         }
-        return teamId.equals(match.getAwayLineup().getLineupInfo().getTeamId()) ? match.getAwayLineup() : match.getHomeLineup();
+        return teamId.equals(match.getMatchInfo().getAwayTeamId()) ? match.getAwayLineup() : match.getHomeLineup();
     }
 }

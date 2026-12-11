@@ -11,6 +11,7 @@ import elrh.softman.gui.kit.Tokens;
 import elrh.softman.gui.tile.BoxScoreTile;
 import elrh.softman.gui.tile.LineupTile;
 import elrh.softman.gui.tile.MatchHeaderTile;
+import elrh.softman.gui.utils.GUIUtils;
 import elrh.softman.gui.utils.InfoUtils;
 import elrh.softman.logic.Result;
 import elrh.softman.logic.commands.Command;
@@ -170,7 +171,7 @@ public class MatchTab extends BorderPane {
         if (this.match != match || sim == null) {
             this.match = match;
             this.sim = Softman.getWorld().getLiveSimulator(match.getId());
-            managedLineup = findManagedLineup();
+            spotCB.setValue(null);
         }
         matchHeaderTile.setMatch(match);
 
@@ -191,6 +192,7 @@ public class MatchTab extends BorderPane {
     }
 
     private void refreshMatch() {
+        managedLineup = findManagedLineup();
         matchOverview.setText(match.getPlayByPlayText());
 
         // ensure text area scrolls down to appended text
@@ -199,8 +201,16 @@ public class MatchTab extends BorderPane {
 
         boxScore.loadBoxScore(match);
 
-        awayLineup.fillLineup(match.getAwayLineup());
-        homeLineup.fillLineup(match.getHomeLineup());
+        if (match.getAwayLineup() != null) {
+            awayLineup.fillLineup(match.getAwayLineup());
+        } else {
+            awayLineup.clear(GUIUtils.getMatchTeamName(match, true));
+        }
+        if (match.getHomeLineup() != null) {
+            homeLineup.fillLineup(match.getHomeLineup());
+        } else {
+            homeLineup.clear(GUIUtils.getMatchTeamName(match, false));
+        }
 
         boolean todayMatch = Softman.getWorld().isTodayMatch(match);
         boolean finishedMatch = match.isFinished();
@@ -216,24 +226,32 @@ public class MatchTab extends BorderPane {
 
     private Lineup findManagedLineup() {
         var user = Softman.getWorld().getUser();
-        if (user.userManagesTeam(match.getAwayLineup().getLineupInfo().getTeamId())) {
+        var info = match.getMatchInfo();
+        if (user.userManagesTeam(info.getAwayTeamId())) {
             return match.getAwayLineup();
-        } else if (user.userManagesTeam(match.getHomeLineup().getLineupInfo().getTeamId())) {
+        } else if (user.userManagesTeam(info.getHomeTeamId())) {
             return match.getHomeLineup();
         }
         return null;
+    }
+
+    private boolean userManagesMatch() {
+        var user = Softman.getWorld().getUser();
+        var info = match.getMatchInfo();
+        return user.userManagesTeam(info.getAwayTeamId()) || user.userManagesTeam(info.getHomeTeamId());
     }
 
     private void refreshSubstitutions() {
         boolean enabled = managedLineup != null && match.isActive() && !controlsDisabled;
         substitutionBar.setDisable(!enabled);
         if (!enabled) {
+            spotCB.setValue(null);
             spotCB.getItems().clear();
             dpForFlexButton.setVisible(false);
             dpForFlexButton.setManaged(false);
             returnFlexCB.setVisible(false);
             returnFlexCB.setManaged(false);
-            substitutionInfo.setText(managedLineup != null && match.isScheduled() ? "Substitutions are available once the game starts" : "");
+            substitutionInfo.setText(userManagesMatch() && match.isScheduled() ? "Substitutions are available once the game starts" : "");
             return;
         }
 
@@ -250,15 +268,17 @@ public class MatchTab extends BorderPane {
         var items = new ArrayList<SpotItem>();
         for (int i = 1; i <= Lineup.BATTING_SPOTS; i++) {
             var current = managedLineup.getCurrentBatter(i);
-            if (current != null) {
+            if (current != null && (!batting || sim.getOffensiveRole(managedLineup, i) != null)) {
                 items.add(new SpotItem(i, current, dpSpot, startedWithDP, flexInDpSpot));
             }
         }
-        if (managedLineup.isFlexActive()) {
-            items.add(new SpotItem(Lineup.FLEX_SPOT, managedLineup.getCurrentBatter(Lineup.FLEX_SPOT), dpSpot, startedWithDP, flexInDpSpot));
-        } else if (!batting && startedWithDP && !flexInDpSpot) {
-            // 3.2.4(b)(iv): vacant FLEX spot can be re-filled on defense to revert to 10 players
-            items.add(new SpotItem(Lineup.FLEX_SPOT, null, dpSpot, startedWithDP, flexInDpSpot));
+        if (!batting) {
+            if (managedLineup.isFlexActive()) {
+                items.add(new SpotItem(Lineup.FLEX_SPOT, managedLineup.getCurrentBatter(Lineup.FLEX_SPOT), dpSpot, startedWithDP, flexInDpSpot));
+            } else if (startedWithDP && !flexInDpSpot) {
+                // 3.2.4(b)(iv): vacant FLEX spot can be re-filled on defense to revert to 10 players
+                items.add(new SpotItem(Lineup.FLEX_SPOT, null, dpSpot, startedWithDP, flexInDpSpot));
+            }
         }
         spotCB.getItems().setAll(items);
         spotCB.setValue(items.stream().filter(item -> item.batOrder() == selectedOrder).findFirst().orElse(null));
@@ -283,8 +303,12 @@ public class MatchTab extends BorderPane {
     private void updateSubstitutionOptions() {
         var item = spotCB.getValue();
         if (item == null || managedLineup == null) {
+            replacementCB.setValue(null);
             replacementCB.getItems().clear();
+            replacementCB.setDisable(true);
+            positionCB.setValue(null);
             positionCB.getItems().clear();
+            positionCB.setDisable(true);
             returnFlexCB.setVisible(false);
             returnFlexCB.setManaged(false);
             updateSubstitutionButtons();
@@ -292,8 +316,10 @@ public class MatchTab extends BorderPane {
         }
 
         boolean batting = sim.isBatting(managedLineup);
-        replacementCB.getItems().setAll(managedLineup.getAvailableReplacements(item.batOrder(), batting));
+        var replacements = managedLineup.getAvailableReplacements(item.batOrder(), batting);
         replacementCB.setValue(null);
+        replacementCB.getItems().setAll(replacements);
+        replacementCB.setDisable(replacements.isEmpty());
         // default to returning FLEX to spot 10 when opening the DP spot while FLEX is batting there
         returnFlexCB.setSelected(true);
         updatePositionAndToggleOptions();

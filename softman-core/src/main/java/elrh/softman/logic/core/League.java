@@ -98,18 +98,21 @@ public class League {
                         awayTeamIndex = j;
                     }
 
+                    var awayTeam = teams.get(awayTeamIndex);
+                    var homeTeam = teams.get(homeTeamIndex);
+
                     var info = new MatchInfo();
                     info.setMatchNumber(matchNumber);
                     info.setMatchDay(roundDate);
                     info.setLeagueId(getId());
                     info.setLeagueRound(i);
-                    info.setStadium(teams.get(homeTeamIndex).getTeamInfo().getClubInfo().getStadium());
+                    info.setStadium(homeTeam.getTeamInfo().getClubInfo().getStadium());
 
-                    var match = new Match(info, Lineup.copyOf(teams.get(homeTeamIndex).getDefaultLineup()), Lineup.copyOf(teams.get(awayTeamIndex).getDefaultLineup()));
+                    var match = new Match(info, awayTeam.getId(), homeTeam.getId());
                     LOG.debug("Match: {} - {} @ {}; {} (rnd {})",
                         info.getMatchNumber(),
-                        match.getAwayLineup().getLineupInfo().getTeamName(),
-                        match.getHomeLineup().getLineupInfo().getTeamName(),
+                        awayTeam.getName(),
+                        homeTeam.getName(),
                         info.getMatchDay(),
                         info.getLeagueRound());
                     matches.put(match.getId(), match);
@@ -198,13 +201,13 @@ public class League {
     }
 
     private void includeMatchIntoStandings(Match match) {
-        var homeTeamId = match.getHomeLineup().getLineupInfo().getTeamId();
+        var homeTeamId = match.getMatchInfo().getHomeTeamId();
         var homeTeamStanding = standings.get(homeTeamId);
         if (homeTeamStanding == null) {
             throw new IllegalStateException("Home team not found in league standings: " + homeTeamId);
         }
 
-        var awayTeamId = match.getAwayLineup().getLineupInfo().getTeamId();
+        var awayTeamId = match.getMatchInfo().getAwayTeamId();
         var awayTeamStanding = standings.get(awayTeamId);
         if (awayTeamStanding == null) {
             throw new IllegalStateException("Away team not found in league standings: " + awayTeamId);

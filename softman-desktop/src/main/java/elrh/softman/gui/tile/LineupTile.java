@@ -70,6 +70,18 @@ public class LineupTile extends Card {
         }
     }
 
+    /**
+     * Clears all lineup rows and displays the given header title (used for matches that have not started yet).
+     *
+     * @param title header title to display
+     */
+    public void clear(String title) {
+        this.team = null;
+        titleLabel.setText(title != null && !title.isBlank() ? title : "Lineup");
+        Arrays.stream(positionPlayersRows).forEach(LineupRowTile::clear);
+        Arrays.stream(substitutesRows).forEach(LineupRowTile::clear);
+    }
+
     public void setReadOnly(boolean readOnly) {
         this.readOnly = readOnly;
         Arrays.stream(positionPlayersRows).forEach(row -> row.setReadOnly(readOnly));

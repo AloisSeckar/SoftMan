@@ -40,8 +40,8 @@ public class MatchSimulator {
     private final RandomGenerator random;
 
     private final BoxScore boxScore;
-    private final Lineup awayLineup;
-    private final Lineup homeLineup;
+    private Lineup awayLineup;
+    private Lineup homeLineup;
     
     private boolean inningStart = true;
     @Getter
@@ -105,7 +105,7 @@ public class MatchSimulator {
     // single new situation
     public void simulatePlay() {
         if (match.isScheduled()) {
-            setUpMatch();
+            startMatch();
         }
 
         if (keepPlaying()) {
@@ -132,7 +132,7 @@ public class MatchSimulator {
     }
 
     public boolean isBatting(Lineup lineup) {
-        return lineup == (top ? awayLineup : homeLineup);
+        return lineup != null && lineup == (top ? awayLineup : homeLineup);
     }
 
     public int getUpcomingBatOrder(Lineup lineup) {
@@ -296,21 +296,26 @@ public class MatchSimulator {
         return Constants.RESULT_OK;
     }
 
-    ///////
-    private void setUpMatch() {
+    /**
+     * Starts a scheduled match by populating match-owned lineups from both teams' current default lineups.
+     * Does nothing if the match has already started.
+     */
+    public void startMatch() {
+        if (!match.isScheduled()) {
+            return;
+        }
         var matchId = match.getId();
+        var awayDefault = world.getTeamById(match.getMatchInfo().getAwayTeamId()).getDefaultLineup();
+        var homeDefault = world.getTeamById(match.getMatchInfo().getHomeTeamId()).getDefaultLineup();
         var matchStr = String.format("%s @ %s",
-            awayLineup.getLineupInfo().getTeamShortName(),
-            homeLineup.getLineupInfo().getTeamShortName());
+            awayDefault.getLineupInfo().getTeamShortName(),
+            homeDefault.getLineupInfo().getTeamShortName());
 
         var seasonYear = match.getMatchInfo().getMatchDay().getYear();
         var leagueInfo = world.getLeagueById(match.getMatchInfo().getLeagueId()).getLeagueInfo();
-        var awayDefault = world.getTeamById(awayLineup.getLineupInfo().getTeamId()).getDefaultLineup();
-        var homeDefault = world.getTeamById(homeLineup.getLineupInfo().getTeamId()).getDefaultLineup();
-        awayLineup.setUp(matchId, matchStr, seasonYear, leagueInfo, awayDefault);
-        homeLineup.setUp(matchId, matchStr, seasonYear, leagueInfo, homeDefault);
-
-        match.getMatchInfo().setStatus(ACTIVE);
+        awayLineup = Lineup.forMatch(awayDefault, matchId, matchStr, seasonYear, leagueInfo);
+        homeLineup = Lineup.forMatch(homeDefault, matchId, matchStr, seasonYear, leagueInfo);
+        match.start(awayLineup, homeLineup);
 
         emit(new MatchEvent.GameStart(awayLineup.getLineupInfo().getTeamName(), homeLineup.getLineupInfo().getTeamName()));
     }

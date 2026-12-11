@@ -720,39 +720,43 @@ public class Lineup {
         return isFlexActive();
     }
 
-    // match-owned copy of a team's lineup; the copy never shares records with the source
-    public static Lineup copyOf(Lineup source) {
-        var info = source.lineupInfo;
+    /**
+     * Builds a match-owned copy of a team's default lineup with fresh player records and initialized match stats.
+     *
+     * @param defaultLineup team's current default lineup
+     * @param matchId       ID of the started match
+     * @param matchStr      display label of the match
+     * @param seasonYear    season year for stats context
+     * @param league        league metadata for stats context
+     * @return match-owned lineup isolated from the team's default lineup
+     */
+    public static Lineup forMatch(Lineup defaultLineup, UUID matchId, String matchStr, int seasonYear, LeagueInfo league) {
+        var info = defaultLineup.lineupInfo;
         var copy = new Lineup(info.getTeamId(), info.getTeamName(), info.getTeamShortName(), info.getTeamLogo());
-        copy.copyRecordsFrom(source);
-        return copy;
-    }
-
-    public void setUp(UUID matchId, String matchStr, int seasonYear, LeagueInfo league, Lineup defaultLineup) {
-        copyRecordsFrom(defaultLineup);
+        copy.copyRecordsFrom(defaultLineup);
 
         for (int i = 0; i < POSITION_PLAYERS; i++) {
-            var lineupSpot = positionPlayers.get(i);
+            var lineupSpot = copy.positionPlayers.get(i);
             if (Utils.listNotEmpty(lineupSpot)) {
                 var first = lineupSpot.getFirst();
                 var stats = new PlayerStats();
                 var playerString = String.format("%s, %s", first, first.getPosition());
                 stats.init(matchId, matchStr, first.getPlayer().getPlayerId(), playerString);
                 stats.initContext(seasonYear, league.getLeagueId(), league.getLeagueName(), league.getLevel(), league.getTier(),
-                    lineupInfo.getTeamId(), lineupInfo.getTeamName());
+                    copy.lineupInfo.getTeamId(), copy.lineupInfo.getTeamName());
                 first.setStats(stats);
             }
         }
         for (int i = 0; i < SUBSTITUTES; i++) {
-            var substitute = substitutes[i];
+            var substitute = copy.substitutes[i];
             if (substitute != null) {
                 substitute.setStats(new PlayerStats());
             }
         }
-        defenseUnchecked = true;
+        copy.defenseUnchecked = true;
+        return copy;
     }
 
-    // new records are built before reset, so the source may be this lineup itself (old saves)
     private void copyRecordsFrom(Lineup source) {
         var starters = new PlayerRecord[POSITION_PLAYERS];
         for (int i = 0; i < POSITION_PLAYERS; i++) {

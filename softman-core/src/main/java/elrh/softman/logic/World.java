@@ -293,7 +293,8 @@ public class World {
         var ret = new ArrayList<Match>();
         for (var entry : getDailyMatches().entrySet()) {
             entry.getValue().forEach(match -> {
-                if (user.userManagesTeam(match.getHomeLineup().getLineupInfo().getTeamId()) || user.userManagesTeam(match.getAwayLineup().getLineupInfo().getTeamId())) {
+                var info = match.getMatchInfo();
+                if (user.userManagesTeam(info.getHomeTeamId()) || user.userManagesTeam(info.getAwayTeamId())) {
                     ret.add(match);
                 }
             });

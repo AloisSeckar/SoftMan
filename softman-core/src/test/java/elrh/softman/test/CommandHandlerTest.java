@@ -45,6 +45,13 @@ public class CommandHandlerTest {
     }
 
     @Test
+    @DisplayName("startMatchForUnknownMatchRejectedTest")
+    void startMatchForUnknownMatchRejectedTest() {
+        var result = world.execute(new Command.StartMatch(UUID.randomUUID()));
+        assertFalse(result.ok(), "start command for an unknown match must be rejected");
+    }
+
+    @Test
     @DisplayName("playMatchForUnknownMatchRejectedTest")
     void playMatchForUnknownMatchRejectedTest() {
         var result = world.execute(new Command.PlayMatch(UUID.randomUUID(), Command.PlayMatch.Scope.PLAY));
@@ -95,7 +102,7 @@ public class CommandHandlerTest {
 
         // find a scheduled match where homeTeam is home (starts on defense in top of inning 1)
         var match = world.getAllMatches().stream()
-            .filter(m -> m.getHomeLineup().getLineupInfo().getTeamId().equals(homeTeam.getId()))
+            .filter(m -> m.getMatchInfo().getHomeTeamId().equals(homeTeam.getId()))
             .findFirst().orElseThrow();
         world.getClock().restore(match.getMatchInfo().getMatchDay(), match.getMatchInfo().getMatchDay());
 
@@ -151,12 +158,105 @@ public class CommandHandlerTest {
         assertEquals(origFlex, homeLineup.getCurrentBatter(Lineup.FLEX_SPOT).getPlayer());
     }
 
+    @Test
+    @DisplayName("lineupsPopulatedOnlyWhenMatchStartsTest")
+    void lineupsPopulatedOnlyWhenMatchStartsTest() {
+        world.createNewLeague(TestUtils.ELEMENT_NAME, PlayerLevel.MSEN, 1);
+        var league = world.getLeagues(Constants.START_YEAR).get(0);
+
+        var homeClub = new Club("Home Club", "HMC", "City", "Park");
+        var awayClub = new Club("Away Club", "AWC", "City", "Park");
+        world.registerClub(homeClub);
+        world.registerClub(awayClub);
+        world.getUser().setActiveClub(homeClub);
+
+        var homeTeam = new Team(PlayerLevel.MSEN, "Home A", homeClub);
+        var awayTeam = new Team(PlayerLevel.MSEN, "Away A", awayClub);
+        populateDpTeam(homeTeam, 1);
+        populateDpTeam(awayTeam, 100);
+        homeClub.restoreTeam(homeTeam);
+        awayClub.restoreTeam(awayTeam);
+        world.registerTeamIntoLeague(league.getId(), homeTeam);
+        world.registerTeamIntoLeague(league.getId(), awayTeam);
+        league.scheduleMatches(world);
+
+        var matches = world.getAllMatches();
+        var playMatch = matches.get(0);
+        var simMatch = matches.get(1);
+        var futureMatch = matches.get(2);
+
+        // scheduled matches have no lineups before starting
+        for (var scheduled : matches) {
+            assertTrue(scheduled.isScheduled());
+            assertNull(scheduled.getAwayLineup(), "scheduled match must not have away lineup");
+            assertNull(scheduled.getHomeLineup(), "scheduled match must not have home lineup");
+            assertNull(scheduled.getMatchInfo().getAwayLineupId());
+            assertNull(scheduled.getMatchInfo().getHomeLineupId());
+        }
+
+        // change the user's team lineup before starting any match
+        var newLeadoff = homeTeam.getPlayers().get(10);
+        var updated = new Lineup(homeTeam.getId(), homeTeam.getName(), homeClub.getClubInfo().getShortName(), homeTeam.getLogo());
+        var fielding = PlayerPosition.getAvailablePositions(false, false);
+        updated.initPositionPlayer(1, new PlayerRecord(newLeadoff, fielding.get(0)));
+        for (int i = 2; i <= Lineup.BATTING_SPOTS; i++) {
+            updated.initPositionPlayer(i, new PlayerRecord(homeTeam.getPlayers().get(i - 1), fielding.get(i - 1)));
+        }
+        assertTrue(world.execute(new Command.SetLineup(homeTeam.getId(), updated)).ok());
+
+        // scheduled matches still remain without lineups
+        assertNull(playMatch.getAwayLineup());
+        assertNull(playMatch.getHomeLineup());
+
+        // StartMatch on a non-today match is rejected
+        world.getClock().restore(playMatch.getMatchInfo().getMatchDay(), playMatch.getMatchInfo().getMatchDay());
+        assertFalse(world.execute(new Command.StartMatch(futureMatch.getId())).ok());
+        assertTrue(futureMatch.isScheduled());
+        assertNull(futureMatch.getAwayLineup());
+
+        // entering a match via StartMatch populates in-game lineups from the latest team lineups
+        assertTrue(world.execute(new Command.StartMatch(playMatch.getId())).ok());
+        assertTrue(playMatch.isActive());
+        var startedLineup = teamLineup(playMatch, homeTeam.getId());
+        assertNotNull(startedLineup);
+        assertEquals(newLeadoff, startedLineup.getCurrentBatter(1).getPlayer());
+        assertFalse(startedLineup.isFlexActive());
+        assertNotSame(homeTeam.getDefaultLineup().getCurrentBatter(1), startedLineup.getCurrentBatter(1));
+
+        // changing the team's default lineup afterwards does not alter the already-started match,
+        // and re-entering via StartMatch keeps the live lineup intact
+        var laterLeadoff = homeTeam.getPlayers().get(11);
+        var laterLineup = new Lineup(homeTeam.getId(), homeTeam.getName(), homeClub.getClubInfo().getShortName(), homeTeam.getLogo());
+        laterLineup.initPositionPlayer(1, new PlayerRecord(laterLeadoff, fielding.get(0)));
+        for (int i = 2; i <= Lineup.BATTING_SPOTS; i++) {
+            laterLineup.initPositionPlayer(i, new PlayerRecord(homeTeam.getPlayers().get(i - 1), fielding.get(i - 1)));
+        }
+        assertTrue(world.execute(new Command.SetLineup(homeTeam.getId(), laterLineup)).ok());
+        assertTrue(world.execute(new Command.StartMatch(playMatch.getId())).ok());
+        assertEquals(newLeadoff, teamLineup(playMatch, homeTeam.getId()).getCurrentBatter(1).getPlayer());
+
+        // auto-simulation populates lineups at simulation time from the latest team lineup
+        world.getClock().restore(simMatch.getMatchInfo().getMatchDay(), simMatch.getMatchInfo().getMatchDay());
+        assertTrue(world.advanceTo(world.getClock().getNextDate()).ok());
+        assertTrue(simMatch.isFinished());
+        assertEquals(laterLeadoff, teamLineup(simMatch, homeTeam.getId()).getPositionPlayers().get(0).getFirst().getPlayer());
+
+        // StartMatch on a finished match is rejected
+        world.getClock().restore(simMatch.getMatchInfo().getMatchDay(), simMatch.getMatchInfo().getMatchDay());
+        assertFalse(world.execute(new Command.StartMatch(simMatch.getId())).ok());
+    }
+
+    private Lineup teamLineup(elrh.softman.logic.core.Match match, UUID teamId) {
+        return teamId.equals(match.getMatchInfo().getAwayTeamId()) ? match.getAwayLineup() : match.getHomeLineup();
+    }
+
     private void populateDpTeam(Team team, int startNum) {
         var random = TestUtils.getTestRandom();
         var fielding = PlayerPosition.getAvailablePositions(false, false);
         for (int i = 0; i < 15; i++) {
-            team.addPlayer(PlayerFactory.getRandomPlayer(PlayerGender.M, 1995, startNum + i, Constants.START_YEAR, random).getPlayerInfo(),
-                Constants.START_YEAR);
+            var player = PlayerFactory.getRandomPlayer(PlayerGender.M, 1995, startNum + i, Constants.START_YEAR, random);
+            world.registerPlayer(player);
+            team.addPlayer(player.getPlayerInfo(), Constants.START_YEAR);
         }
         var lineup = team.getDefaultLineup();
         lineup.initPositionPlayer(1, new PlayerRecord(team.getPlayers().get(0), PlayerPosition.DESIGNATED_PLAYER));

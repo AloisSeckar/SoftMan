@@ -5,6 +5,7 @@ import elrh.softman.logic.Result;
 import elrh.softman.logic.World;
 import elrh.softman.logic.core.*;
 import elrh.softman.logic.core.data.*;
+import elrh.softman.logic.enums.MatchStatus;
 import elrh.softman.logic.interfaces.IGameRepository;
 import elrh.softman.utils.Constants;
 import elrh.softman.utils.ErrorUtils;
@@ -269,11 +270,13 @@ public class SqliteGameRepository implements IGameRepository {
         var pbpByMatch = groupBy(db.matchPlayByPlays.queryForAll(), MatchPlayByPlay::getMatchId);
         var boxByMatch = groupBy(db.boxScoreRows.queryForAll(), BoxScoreRow::getMatchId);
         for (var info : db.matchInfos.queryForAll()) {
-            var status = info.getStatus();
-            var away = lineups.get(info.getAwayLineupId());
-            var home = lineups.get(info.getHomeLineupId());
-            var match = new Match(info, away, home);
-            info.setStatus(status); // the Match constructor resets it to SCHEDULED
+            Lineup away = null;
+            Lineup home = null;
+            if (info.getStatus() != MatchStatus.SCHEDULED) {
+                away = info.getAwayLineupId() != null ? lineups.get(info.getAwayLineupId()) : null;
+                home = info.getHomeLineupId() != null ? lineups.get(info.getHomeLineupId()) : null;
+            }
+            var match = Match.restore(info, away, home);
             match.setPlayByPlay(sortedPlays(pbpByMatch.get(info.getId())));
             restoreBoxScore(match, boxByMatch.get(info.getId()));
             world.addCurrentMatch(match);

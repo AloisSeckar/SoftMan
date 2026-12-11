@@ -2,6 +2,7 @@ package elrh.softman.gui.tile;
 
 import atlantafx.base.controls.Card;
 import elrh.softman.gui.kit.Tokens;
+import elrh.softman.gui.utils.GUIUtils;
 import elrh.softman.logic.core.Match;
 import elrh.softman.utils.Constants;
 import javafx.scene.control.Label;
@@ -21,8 +22,8 @@ public class BoxScoreTile extends Card {
         grid.getChildren().clear();
 
         grid.add(cell("", Tokens.BOX_TEAM, Tokens.BOX_HEAD), 0, 0);
-        grid.add(cell(match.getAwayLineup().getLineupInfo().getTeamName(), Tokens.BOX_TEAM), 0, 1);
-        grid.add(cell(match.getHomeLineup().getLineupInfo().getTeamName(), Tokens.BOX_TEAM), 0, 2);
+        grid.add(cell(GUIUtils.getMatchTeamName(match, true), Tokens.BOX_TEAM), 0, 1);
+        grid.add(cell(GUIUtils.getMatchTeamName(match, false), Tokens.BOX_TEAM), 0, 2);
 
         var boxScore = match.getBoxScore();
         int inningsPlayed = boxScore != null ? boxScore.getInnings() : 0;

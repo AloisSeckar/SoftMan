@@ -75,7 +75,7 @@ graph TD
 | desktop | `gui.utils` | `FormatUtils`, `GUIUtils`, `InfoUtils` |
 | db | `db` | `GameDatabase` (connection + DAOs), `TableConfigs` (the whole schema), `SqliteGameRepository`, `SqliteNameSource`, `LocalDatePersister`, and the persistence-only rows `GameMeta`, `TeamPlayerRow`, `LineupSpotRow`, `BoxScoreRow` |
 | core | `logic` | `World`, `MatchSimulator`, `AdvanceResult`, `DayMatchSimulation`, `Result` (a `record`) |
-| core | `logic.commands` | `Command` (sealed records the GUI sends: `SetLineup`, `Substitute`, `ChangePosition`, `DpPlayDefenseForFlex`, `PlayMatch`), `CommandHandler` (validates and executes them, owns the live `MatchSimulator` of each match) |
+| core | `logic.commands` | `Command` (sealed records the GUI sends: `SetLineup`, `Substitute`, `ChangePosition`, `DpPlayDefenseForFlex`, `StartMatch`, `PlayMatch`), `CommandHandler` (validates and executes them, owns the live `MatchSimulator` of each match) |
 | core | `logic.events` | `MatchEvent` (sealed typed match events, each rendering its play-by-play text) |
 | core | `logic.core` | `League`, `Club`, `Team`, `Player`, `Match`, `Lineup` |
 | core | `logic.core.data` | `AbstractEntity` + plain data holders: `ClubInfo`, `LeagueInfo`, `TeamInfo`, `LineupInfo`, `MatchInfo`, `MatchPlayByPlay`, `PlayerInfo`, `PlayerAttributes`, `PlayerRecord`, `PlayerStats` |
@@ -144,7 +144,7 @@ All entities are identified by `UUID`.
 - **Team** → 20 generated **PlayerInfo**s + a `defaultLineup`; belongs to a `LeagueInfo`.
 - **Player** → `PlayerInfo` (name, gender, birth year, jersey #, portrait) + `PlayerAttributes` + per-match `PlayerStats` lines; season, league and career totals are derived from them.
 - **League** → teams, matches, `Standing` map (keyed by team UUID); knows `leagueAbove` / `leagueBelow` for promotion/relegation.
-- **Match** → `MatchInfo` + away/home `Lineup` (match-owned copies of the teams' default lineups, refreshed from them at `setUp`) + `BoxScore` + `MatchPlayByPlay` list.
+- **Match** → `MatchInfo` + away/home `Lineup` (`null` while `SCHEDULED`; populated from the teams' current default lineups via `Lineup.forMatch` when started by `StartMatch` or simulation) + `BoxScore` + `MatchPlayByPlay` list.
 - **Lineup** → 9 batting spots + 10th non-batting FLEX spot (`ArrayList<PlayerRecord>` per spot to model substitutions) + up to 8 substitutes (7 when DP/FLEX is used, 17-player lineup card cap); implements WBSC 3.2.4 / 3.2.5 DP, FLEX and OPO rules with `flexActive`, `flexInDpSpot`, `dpReEntered` and `flexReEntered` persisted on `LineupInfo`.
 
 ### Player attributes (16, all `1..100`, randomly rolled)

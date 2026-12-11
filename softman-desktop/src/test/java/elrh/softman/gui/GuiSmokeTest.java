@@ -136,7 +136,7 @@ class GuiSmokeTest {
             scheduleRow.setMatch(match);
 
             var lineup = new LineupTile(true);
-            lineup.fillLineup(match.getAwayLineup());
+            lineup.fillLineup(club.getTeams().getFirst().getDefaultLineup());
             var lineupRow = new LineupRowTile(lineup, 1, true);
 
             var playerInfo = new PlayerInfoTile(true);
@@ -382,6 +382,132 @@ class GuiSmokeTest {
             .map(ComboBox.class::cast)
             .anyMatch(cb -> cb.getItems().contains(elrh.softman.logic.enums.PlayerPosition.OFFENSIVE_ONLY));
         assertThat(editableHasOpo, is(false));
+    }
+
+    @Test
+    void playButtonStartsMatchWithLatestLineup() throws Throwable {
+        FxToolkit.setupFixture(Softman::newGame);
+        WaitForAsyncUtils.checkException();
+
+        var world = Softman.getWorld();
+        var team = world.getUser().getFocusedTeam();
+        var match = world.getDailyMatchesForUser().getFirst();
+        var newLeadoff = team.getPlayers().getLast();
+
+        // scheduled match starts with no populated lineups
+        assertThat(match.isScheduled(), is(true));
+        assertThat(match.getAwayLineup(), is(nullValue()));
+        assertThat(match.getHomeLineup(), is(nullValue()));
+
+        var updated = new elrh.softman.logic.core.Lineup(team.getId(), team.getName(),
+            team.getTeamInfo().getClubInfo().getShortName(), team.getLogo());
+        var fielding = elrh.softman.logic.enums.PlayerPosition.getAvailablePositions(false, false);
+        updated.initPositionPlayer(1, new elrh.softman.logic.core.data.PlayerRecord(newLeadoff, fielding.get(0)));
+        for (int i = 2; i <= elrh.softman.logic.core.Lineup.BATTING_SPOTS; i++) {
+            updated.initPositionPlayer(i, new elrh.softman.logic.core.data.PlayerRecord(team.getPlayers().get(i - 2), fielding.get(i - 1)));
+        }
+        assertThat(world.execute(new elrh.softman.logic.commands.Command.SetLineup(team.getId(), updated)).ok(), is(true));
+
+        // lineups remain unfilled until the match is actually started
+        assertThat(match.getAwayLineup(), is(nullValue()));
+        assertThat(match.getHomeLineup(), is(nullValue()));
+
+        // clicking Play on ScheduleRowTile starts the match with the latest team lineups and opens MatchTab
+        FxToolkit.setupFixture(() -> {
+            var row = new ScheduleRowTile();
+            row.setMatch(match);
+            var playButton = row.lookupAll(".button").stream()
+                .filter(javafx.scene.control.Button.class::isInstance)
+                .map(javafx.scene.control.Button.class::cast)
+                .filter(b -> b.getTooltip() != null && "Play match".equals(b.getTooltip().getText()))
+                .findFirst()
+                .orElseThrow();
+            playButton.fire();
+        });
+        WaitForAsyncUtils.checkException();
+
+        assertThat(match.isActive(), is(true));
+        assertThat(ContentFrame.getInstance().getSelectionModel().getSelectedItem().getText(), is(Screen.MATCH.getTitle()));
+
+        var matchTab = elrh.softman.gui.tab.MatchTab.getInstance();
+        var teamTile = (LineupTile) (team.getId().equals(match.getMatchInfo().getAwayTeamId())
+            ? matchTab.getLeft()
+            : matchTab.getRight());
+        assertThat(teamTile.getLineup().getCurrentBatter(1).getPlayer(), is(newLeadoff));
+    }
+
+    @Test
+    void offenseSubstitutionsOnlyOfferEligibleSpotsAndResetAcrossMatches() throws Throwable {
+        FxToolkit.setupFixture(Softman::newGame);
+        WaitForAsyncUtils.checkException();
+
+        var world = Softman.getWorld();
+        var team = world.getUser().getFocusedTeam();
+
+        // ensure the user's team has a DP/FLEX lineup with bench substitutes
+        var dpLineup = new elrh.softman.logic.core.Lineup(team.getId(), team.getName(),
+            team.getTeamInfo().getClubInfo().getShortName(), team.getLogo());
+        var fielding = elrh.softman.logic.enums.PlayerPosition.getAvailablePositions(false, false);
+        dpLineup.initPositionPlayer(1, new elrh.softman.logic.core.data.PlayerRecord(
+            team.getPlayers().get(0), elrh.softman.logic.enums.PlayerPosition.DESIGNATED_PLAYER));
+        for (int i = 2; i <= elrh.softman.logic.core.Lineup.BATTING_SPOTS; i++) {
+            dpLineup.initPositionPlayer(i, new elrh.softman.logic.core.data.PlayerRecord(
+                team.getPlayers().get(i - 1), fielding.get(i - 2)));
+        }
+        dpLineup.initPositionPlayer(elrh.softman.logic.core.Lineup.FLEX_SPOT,
+            new elrh.softman.logic.core.data.PlayerRecord(team.getPlayers().get(9), fielding.get(8)));
+        for (int i = 1; i <= 5; i++) {
+            dpLineup.initSubstitute(i, new elrh.softman.logic.core.data.PlayerRecord(team.getPlayers().get(9 + i), null));
+        }
+        assertThat(world.execute(new elrh.softman.logic.commands.Command.SetLineup(team.getId(), dpLineup)).ok(), is(true));
+
+        // find one home match (starts on defense) and one away match (starts on offense)
+        var homeMatch = world.getAllMatches().stream()
+            .filter(m -> team.getId().equals(m.getMatchInfo().getHomeTeamId()))
+            .findFirst().orElseThrow();
+        var awayMatch = world.getAllMatches().stream()
+            .filter(m -> team.getId().equals(m.getMatchInfo().getAwayTeamId()))
+            .findFirst().orElseThrow();
+
+        var matchTab = elrh.softman.gui.tab.MatchTab.getInstance();
+        var combos = matchTab.getCenter().lookupAll(".combo-box").stream()
+            .filter(ComboBox.class::isInstance)
+            .map(ComboBox.class::cast)
+            .toList();
+        @SuppressWarnings("unchecked")
+        ComboBox<Object> spotCB = combos.get(0);
+        @SuppressWarnings("unchecked")
+        ComboBox<Object> replacementCB = combos.get(1);
+
+        // match 1 (home -> defense): FLEX is selectable and has substitutes
+        world.getClock().restore(homeMatch.getMatchInfo().getMatchDay(), homeMatch.getMatchInfo().getMatchDay());
+        assertThat(world.execute(new elrh.softman.logic.commands.Command.StartMatch(homeMatch.getId())).ok(), is(true));
+        FxToolkit.setupFixture(() -> {
+            matchTab.setMatch(homeMatch);
+            var flexItem = spotCB.getItems().stream()
+                .filter(i -> i.toString().startsWith("FLEX."))
+                .findFirst().orElseThrow();
+            spotCB.setValue(flexItem);
+        });
+        WaitForAsyncUtils.checkException();
+        assertThat(replacementCB.getItems(), is(not(empty())));
+        assertThat(replacementCB.isDisabled(), is(false));
+
+        // match 2 (away -> offense): previous FLEX selection is cleared, FLEX is not listed, upcoming batter has substitutes
+        world.getClock().restore(awayMatch.getMatchInfo().getMatchDay(), awayMatch.getMatchInfo().getMatchDay());
+        assertThat(world.execute(new elrh.softman.logic.commands.Command.StartMatch(awayMatch.getId())).ok(), is(true));
+        FxToolkit.setupFixture(() -> matchTab.setMatch(awayMatch));
+        WaitForAsyncUtils.checkException();
+
+        assertThat(spotCB.getValue(), is(nullValue()));
+        assertThat(spotCB.getItems().size(), is(1));
+        assertThat(spotCB.getItems().stream().anyMatch(i -> i.toString().startsWith("FLEX.")), is(false));
+        assertThat(replacementCB.isDisabled(), is(true));
+
+        FxToolkit.setupFixture(() -> spotCB.setValue(spotCB.getItems().getFirst()));
+        WaitForAsyncUtils.checkException();
+        assertThat(replacementCB.getItems(), is(not(empty())));
+        assertThat(replacementCB.isDisabled(), is(false));
     }
 
     private static final class InMemoryPreferences extends AbstractPreferences {

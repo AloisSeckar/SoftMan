@@ -61,7 +61,7 @@ public class ScheduleRowTile extends HBox {
         center.setMinWidth(Layouts.em(8));
 
         simButton.setOnAction(e -> simulateMatch());
-        playButton.setOnAction(e -> viewMatch());
+        playButton.setOnAction(e -> playMatch());
         var viewButton = Icons.button(Feather.EYE, "View match");
         viewButton.setOnAction(e -> viewMatch());
 
@@ -80,13 +80,11 @@ public class ScheduleRowTile extends HBox {
             simButton.setDisable(!todayMatch);
             playButton.setDisable(!todayMatch);
 
-            var awayInfo = match.getAwayLineup().getLineupInfo();
-            awayImage.setImage(GUIUtils.getImageOrDefault(awayInfo.getTeamLogo()));
-            awayLabel.setText(awayInfo.getTeamName());
+            awayImage.setImage(GUIUtils.getImageOrDefault(GUIUtils.getMatchTeamLogo(match, true)));
+            awayLabel.setText(GUIUtils.getMatchTeamName(match, true));
 
-            var homeInfo = match.getHomeLineup().getLineupInfo();
-            homeImage.setImage(GUIUtils.getImageOrDefault(homeInfo.getTeamLogo()));
-            homeLabel.setText(homeInfo.getTeamName());
+            homeImage.setImage(GUIUtils.getImageOrDefault(GUIUtils.getMatchTeamLogo(match, false)));
+            homeLabel.setText(GUIUtils.getMatchTeamName(match, false));
 
             switch (match.getMatchInfo().getStatus()) {
                 case SCHEDULED -> {
@@ -114,6 +112,15 @@ public class ScheduleRowTile extends HBox {
             InfoUtils.showMessage(result.message());
         }
         ClubTab.getInstance().refreshSchedule();
+    }
+
+    private void playMatch() {
+        var result = Softman.getWorld().execute(new Command.StartMatch(match.getId()));
+        if (!result.ok()) {
+            InfoUtils.showMessage(result.message());
+            return;
+        }
+        viewMatch();
     }
 
     private void viewMatch() {
