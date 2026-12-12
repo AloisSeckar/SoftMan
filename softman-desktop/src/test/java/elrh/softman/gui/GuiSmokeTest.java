@@ -1,8 +1,12 @@
 package elrh.softman.gui;
 
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.closeTo;
 import static org.hamcrest.Matchers.empty;
+import static org.hamcrest.Matchers.greaterThan;
+import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.lessThanOrEqualTo;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
 
@@ -508,6 +512,64 @@ class GuiSmokeTest {
         WaitForAsyncUtils.checkException();
         assertThat(replacementCB.getItems(), is(not(empty())));
         assertThat(replacementCB.isDisabled(), is(false));
+    }
+
+    @Test
+    void lineupTileLayoutFillsChipColumnAndDropsRightPadding() throws Throwable {
+        var team = Softman.getWorld().getUser().getFocusedTeam();
+        var tile = new LineupTile(false);
+        var plainChip = new Label("Sample");
+        plainChip.getStyleClass().add(Tokens.CHIP);
+
+        FxToolkit.setupFixture(() -> {
+            tile.fillLineup(team.getDefaultLineup());
+            tile.setMaxWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+            var holder = new VBox(tile, plainChip);
+            holder.getStyleClass().add(Tokens.COMPACT);
+            var scene = new Scene(holder);
+            Softman.applyTheme(scene);
+            scene.getRoot().applyCss();
+            holder.resize(holder.prefWidth(-1), holder.prefHeight(-1));
+            holder.layout();
+        });
+        WaitForAsyncUtils.checkException();
+
+        var firstRow = tile.lookupAll("." + Tokens.POSITION_COMBO).stream()
+            .map(javafx.scene.Node::getParent)
+            .filter(LineupRowTile.class::isInstance)
+            .map(LineupRowTile.class::cast)
+            .findFirst()
+            .orElseThrow();
+        var slot = firstRow.getChildren().stream()
+            .filter(javafx.scene.layout.StackPane.class::isInstance)
+            .map(javafx.scene.layout.StackPane.class::cast)
+            .findFirst()
+            .orElseThrow();
+        var chip = (elrh.softman.gui.tile.PlayerChip) slot.getChildren().getFirst();
+        var combo = firstRow.getChildren().stream()
+            .filter(ComboBox.class::isInstance)
+            .map(ComboBox.class::cast)
+            .findFirst()
+            .orElseThrow();
+
+        // player chip stretches across its full column and is taller than a plain chip
+        assertThat(chip.getWidth(), is(closeTo(slot.getWidth(), 0.5)));
+        assertThat(chip.getHeight(), is(greaterThan(plainChip.getHeight())));
+
+        // position combo is narrowed and sits flush at the right edge of the row
+        assertThat(combo.getStyleClass().contains(Tokens.POSITION_COMBO), is(true));
+        assertThat(combo.getWidth(), is(lessThanOrEqualTo(Layouts.em(4.5) + 0.5)));
+        assertThat(combo.getBoundsInParent().getMaxX(), is(closeTo(firstRow.getWidth(), 0.5)));
+
+        // chevron keeps visible right padding from the combo box edge
+        var arrow = combo.lookup(".arrow");
+        var arrowInCombo = combo.sceneToLocal(arrow.localToScene(arrow.getBoundsInLocal()));
+        assertThat(combo.getWidth() - arrowInCombo.getMaxX(), is(greaterThanOrEqualTo(Layouts.em(0.45))));
+
+        // pool FlowPane does not inflate the card width past the row width
+        var body = (javafx.scene.layout.Region) tile.getBody();
+        assertThat(body.getWidth(), is(closeTo(firstRow.getWidth(), 0.5)));
+        assertThat(body.getWidth(), is(lessThanOrEqualTo(Layouts.em(24))));
     }
 
     private static final class InMemoryPreferences extends AbstractPreferences {

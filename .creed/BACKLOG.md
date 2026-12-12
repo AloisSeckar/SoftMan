@@ -59,6 +59,7 @@ Carried over from the archived [2026-architecture-changes.md](../docs/archive/20
 10. **Table class name typo** — `LeagueStadingsTable`: rename to `LeagueStandingsTable`.
 11. **Move GUI rules into ARCHITECTURE.md** — move `gui.instructions.md` (applies to `softman-desktop/**`) into the Conventions section, then remove the intentional GUI exception from `AGENTS.md` (GUI work section). **ARCHITECTURE.md:** Conventions; **AGENTS.md:** GUI work section.
 12. **Silent declined next day** — `SimulationController.nextDay`: declining the confirmation for an unfinished day gives no feedback; show the message like the other simulation actions.
+13. **Unused `PlayerDrag`** — `elrh.softman.gui.tile.PlayerDrag` has no callers; remove it.
 
 ## Core model
 

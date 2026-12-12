@@ -11,6 +11,7 @@ public class PlayerChip extends Label {
     public PlayerChip(PlayerInfo player) {
         super(player.getName());
         getStyleClass().addAll(Tokens.CHIP, Tokens.PLAYER_CHIP);
+        setMaxWidth(Double.MAX_VALUE);
         setOnDragDetected(event -> {
             var dragboard = startDragAndDrop(TransferMode.MOVE);
             var content = new ClipboardContent();

@@ -232,6 +232,19 @@
 
 .sm-player-chip {
     -fx-cursor: hand;
+    -fx-font-size: 1em;
+    -fx-padding: 0.3em 0.75em;
+}
+
+.combo-box.sm-position-combo > .list-cell,
+.sm-compact .combo-box.sm-position-combo > .list-cell {
+    -fx-padding: 0.3em 0.2em 0.3em 0.5em;
+}
+
+/* AtlantaFX .arrow reports 0 prefWidth, so arrow-button width is left+right padding only */
+.combo-box.sm-position-combo > .arrow-button,
+.sm-compact .combo-box.sm-position-combo > .arrow-button {
+    -fx-padding: 0.3em 0.85em 0.3em 0.5em;
 }
 
 .sm-drop-target {

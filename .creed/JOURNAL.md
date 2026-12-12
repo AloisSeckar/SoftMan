@@ -8,6 +8,10 @@ Group entries under `## YYYY-MM-DD` headings with the newest day at the top (imm
 
 <!-- ↑↑↑ agentcreed ↑↑↑ -->
 
+## 2026-12-12
+
+- AtlantaFX `ComboBox` `.arrow` reports `0` preferred width, so `ComboBoxBaseSkin` sizes `.arrow-button` from its left+right padding alone; tightening `.arrow-button` horizontal padding clips the chevron against the right border unless right padding accounts for half the chevron width (`0.85em` right / `0.5em` left on `.sm-position-combo`).
+
 ## 2026-12-11
 
 - Scheduled matches hold no lineups (`awayLineup`/`homeLineup` are `null`, only team IDs on `MatchInfo`); match-owned lineups are created via `Lineup.forMatch` only when a match starts (`Command.StartMatch` from the schedule Play button, or on first play during simulation).

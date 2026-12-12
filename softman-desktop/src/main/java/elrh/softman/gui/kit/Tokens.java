@@ -52,5 +52,6 @@ public final class Tokens {
     public static final String FIELD_POSITION = "sm-field-position";
 
     public static final String PLAYER_CHIP = "sm-player-chip";
+    public static final String POSITION_COMBO = "sm-position-combo";
     public static final String DROP_TARGET = "sm-drop-target";
 }

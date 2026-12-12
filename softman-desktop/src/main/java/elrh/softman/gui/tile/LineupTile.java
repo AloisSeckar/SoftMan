@@ -55,6 +55,7 @@ public class LineupTile extends Card {
         }
 
         body.getChildren().addAll(new Separator(), section("Pool"));
+        poolPane.setPrefWrapLength(LineupRowTile.ROW_WIDTH);
         attachDropTarget(poolPane, () -> !this.readOnly, this::returnToPool);
         body.getChildren().add(poolPane);
 
