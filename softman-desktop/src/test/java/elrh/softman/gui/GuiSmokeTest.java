@@ -53,6 +53,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.kordamp.ikonli.feather.Feather;
+import org.testfx.api.FxRobot;
 import org.testfx.api.FxToolkit;
 import org.testfx.framework.junit5.ApplicationExtension;
 import org.testfx.framework.junit5.Start;
@@ -570,6 +571,39 @@ class GuiSmokeTest {
         var body = (javafx.scene.layout.Region) tile.getBody();
         assertThat(body.getWidth(), is(closeTo(firstRow.getWidth(), 0.5)));
         assertThat(body.getWidth(), is(lessThanOrEqualTo(Layouts.em(24))));
+    }
+
+    @Test
+    void playerChipClickHighlightsAndClearsOnOutsideClick(FxRobot robot) throws Throwable {
+        var team = Softman.getWorld().getUser().getFocusedTeam();
+        FxToolkit.setupFixture(() -> {
+            ContentFrame.getInstance().switchTo(Screen.LINEUP);
+            LineupTab.getInstance().focusedTeamChanged(team);
+        });
+        WaitForAsyncUtils.waitForFxEvents();
+
+        var chips = LineupTab.getInstance().lookupAll("." + Tokens.PLAYER_CHIP).stream()
+            .filter(elrh.softman.gui.tile.PlayerChip.class::isInstance)
+            .map(elrh.softman.gui.tile.PlayerChip.class::cast)
+            .toList();
+        var first = chips.get(0);
+        var second = chips.get(1);
+        var header = LineupTab.getInstance().lookup("." + Tokens.CARD_TITLE);
+
+        robot.clickOn(first);
+        WaitForAsyncUtils.waitForFxEvents();
+        assertThat(first.getStyleClass().contains(Tokens.PLAYER_CHIP_SELECTED), is(true));
+        assertThat(second.getStyleClass().contains(Tokens.PLAYER_CHIP_SELECTED), is(false));
+
+        robot.clickOn(second);
+        WaitForAsyncUtils.waitForFxEvents();
+        assertThat(first.getStyleClass().contains(Tokens.PLAYER_CHIP_SELECTED), is(false));
+        assertThat(second.getStyleClass().contains(Tokens.PLAYER_CHIP_SELECTED), is(true));
+
+        robot.clickOn(header);
+        WaitForAsyncUtils.waitForFxEvents();
+        assertThat(second.getStyleClass().contains(Tokens.PLAYER_CHIP_SELECTED), is(false));
+        WaitForAsyncUtils.checkException();
     }
 
     private static final class InMemoryPreferences extends AbstractPreferences {

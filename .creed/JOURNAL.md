@@ -11,6 +11,8 @@ Group entries under `## YYYY-MM-DD` headings with the newest day at the top (imm
 ## 2026-12-12
 
 - AtlantaFX `ComboBox` `.arrow` reports `0` preferred width, so `ComboBoxBaseSkin` sizes `.arrow-button` from its left+right padding alone; tightening `.arrow-button` horizontal padding clips the chevron against the right border unless right padding accounts for half the chevron width (`0.85em` right / `0.5em` left on `.sm-position-combo`).
+- OpenJFX 27 `Headless` glass does not implement `HeadlessDnDClipboard.pushToSystem` (throws `UnsupportedOperationException` on `startDragAndDrop`), and `HeadlessRobot.mouseMove` hardcodes `modifiers = 0` so `Scene.MouseHandler` exits full press-drag-release after the first drag step.
+- Replaced OS-level `startDragAndDrop` + `Dragboard.setDragView` and `Node.snapshot()` in `LineupTile`/`PlayerChip` with JavaFX full press-drag-release (`startFullDrag()`) and a styled `Label` ghost on a mouse-transparent in-scene `dragLayer` `Pane` inside `LineupTile`'s `StackPane` body; calling `Node.snapshot()` synchronously inside `onDragDetected` blocked on the render thread under maximized Windows D3D, whereas a styled `Label` ghost needs no render-thread round-trip and scene-level `MOUSE_DRAGGED`/`MOUSE_RELEASED` handlers guarantee cleanup.
 
 ## 2026-12-11
 

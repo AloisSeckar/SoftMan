@@ -91,7 +91,7 @@ public class LineupRowTile extends HBox {
 
     void setPlayer(PlayerInfo newPlayer) {
         player = newPlayer;
-        slot.getChildren().setAll(newPlayer != null ? new PlayerChip(newPlayer) : emptyLabel);
+        slot.getChildren().setAll(newPlayer != null ? parent.createChip(newPlayer) : emptyLabel);
         if (newPlayer == null) {
             positionCB.setValue(null);
         }
@@ -102,6 +102,10 @@ public class LineupRowTile extends HBox {
 
     PlayerInfo getPlayer() {
         return player;
+    }
+
+    PlayerChip getChip() {
+        return slot.getChildren().size() == 1 && slot.getChildren().getFirst() instanceof PlayerChip chip ? chip : null;
     }
 
     public void setReadOnly(boolean readOnly) {

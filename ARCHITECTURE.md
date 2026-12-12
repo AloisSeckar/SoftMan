@@ -239,7 +239,7 @@ Known bugs in the features below are tracked in [.creed/BACKLOG.md](./.creed/BAC
 ## Tests
 
 - `softman-core` — `AbstractEntityTest`, `WorldTest` (incl. the walk-off rule and multi-world isolation), `ClockManagerTest`, `ClubTest`, `LeagueTest`, `LineupTest` (incl. substitutions), `MatchTest`, `PlayerTest`, `SeededRandomTest` (same seed and match ID give the same sequence, restored seed, `SimUtils` outcomes replay), `StatsUtilsTest` (pitch-count invariants per `PAOutcome`), `TeamTest`, `UserManagerTest`, helper `TestUtils` (`getTestRandom()` uses a fixed seed). Pure in-memory; no test touches a database.
-- `softman-desktop` — `GuiSmokeTest` (TestFX, `Headless` glass platform, `-Dtest.glass.platform=Win` shows the window): all tabs present and render, `switchTo` navigation, every tile constructs and loads, kit components, dark theme.
+- `softman-desktop` — `GuiSmokeTest` (TestFX, `Headless` glass platform, `-Dtest.glass.platform=Win` shows the window): all tabs present and render, `switchTo` navigation, every tile constructs and loads, kit components, dark theme; `LineupTileTest`: player chip drag ghost, swap/cancel behavior, and lineup drop visual feedback.
 - `softman-db` — no test sources.
 
 **Not covered:** the persistence layer including the save/load round-trip, `MatchSimulator` and the `SimUtils` probability model (only the walk-off rule is checked statistically), most `StatsUtils` computations, GUI behaviour beyond smoke rendering, `SimulationService` concurrency.

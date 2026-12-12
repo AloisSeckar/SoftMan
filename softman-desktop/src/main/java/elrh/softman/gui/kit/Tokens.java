@@ -52,6 +52,14 @@ public final class Tokens {
     public static final String FIELD_POSITION = "sm-field-position";
 
     public static final String PLAYER_CHIP = "sm-player-chip";
+    /** Highlighted state of a clicked player chip. */
+    public static final String PLAYER_CHIP_SELECTED = "sm-player-chip-selected";
+    /** Dimmed state of a player chip while it is being dragged. */
+    public static final String PLAYER_CHIP_DRAGGING = "sm-player-chip-dragging";
+    /** Floating snapshot of a player chip that follows the cursor during a drag. */
+    public static final String DRAG_GHOST = "sm-drag-ghost";
     public static final String POSITION_COMBO = "sm-position-combo";
     public static final String DROP_TARGET = "sm-drop-target";
+    /** Brief highlight flashed on a lineup spot when a chip lands on it. */
+    public static final String DROP_FLASH = "sm-drop-flash";
 }
