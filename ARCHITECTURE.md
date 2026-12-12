@@ -69,7 +69,7 @@ graph TD
 | desktop | `gui.frame` | `MenuFrame`, `FocusFrame`, `ContentFrame` (+ `Screen` enum for navigation), `ActionFrame` |
 | desktop | `gui.kit` | `Cards`, `Tables`, `Ratings`, `Icons`, `Images`, `Layouts`, `Tokens` — shared UI component and styling factories |
 | desktop | `gui.tab` | `ClubTab`, `MatchTab`, `TeamTab`, `PlayerTab`, `LineupTab`, `TrainingTab`, `StandingsTab` |
-| desktop | `gui.tile` | `ClubInfoTile`, `CalendarTile`, `ScheduleRowTile`, `MatchHeaderTile`, `BoxScoreTile`, `LineupTile`, `LineupRowTile`, `PlayerChip`, `DefenseTile`, `PlayerInfoTile`, `PlayerAttributesTile` |
+| desktop | `gui.tile` | `ClubInfoTile`, `CalendarTile`, `ScheduleRowTile`, `MatchHeaderTile`, `BoxScoreTile`, `LineupTile`, `LineupRowTile`, `PlayerChip`, `LineupPlayerTile`, `DefenseTile`, `PlayerInfoTile`, `PlayerAttributesTile` |
 | desktop | `gui.table` | `LeagueStadingsTable`, `TeamPlayersTable` |
 | desktop | `gui.sim` | `SimulationController`, `SimulationService` |
 | desktop | `gui.utils` | `FormatUtils`, `GUIUtils`, `InfoUtils` |

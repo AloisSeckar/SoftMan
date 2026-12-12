@@ -7,6 +7,7 @@ import elrh.softman.gui.kit.Layouts;
 import elrh.softman.gui.kit.Layouts.Space;
 import elrh.softman.gui.kit.Tokens;
 import elrh.softman.gui.tile.DefenseTile;
+import elrh.softman.gui.tile.LineupPlayerTile;
 import elrh.softman.gui.tile.LineupTile;
 import elrh.softman.gui.utils.GUIUtils;
 import elrh.softman.logic.commands.Command;
@@ -27,6 +28,8 @@ import org.kordamp.ikonli.feather.Feather;
 public class LineupTab extends GridPane implements IFocusedTeamListener, IFocusedClubListener {
 
     private final LineupTile lineupTile;
+
+    private final LineupPlayerTile lineupPlayerTile;
 
     private final DefenseTile defenseTile;
 
@@ -50,11 +53,12 @@ public class LineupTab extends GridPane implements IFocusedTeamListener, IFocuse
 
         var column1 = new ColumnConstraints();
         var column2 = new ColumnConstraints();
-        column2.setHgrow(Priority.ALWAYS);
-        getColumnConstraints().addAll(column1, column2);
+        var column3 = new ColumnConstraints();
+        column3.setHgrow(Priority.ALWAYS);
+        getColumnConstraints().addAll(column1, column2, column3);
 
         clubStripe.getStyleClass().add(Tokens.CLUB_STRIPE);
-        add(clubStripe, 0, 0, 2, 1);
+        add(clubStripe, 0, 0, 3, 1);
 
         saveButton = new Button("Save lineup", Icons.of(Feather.SAVE));
         saveButton.getStyleClass().add(Styles.ACCENT);
@@ -66,8 +70,13 @@ public class LineupTab extends GridPane implements IFocusedTeamListener, IFocuse
         GridPane.setValignment(lineupTile, VPos.TOP);
         add(lineupTile, 0, 1);
 
+        lineupPlayerTile = new LineupPlayerTile();
+        GridPane.setValignment(lineupPlayerTile, VPos.TOP);
+        lineupTile.selectedPlayerProperty().addListener((ov, oldValue, newValue) -> lineupPlayerTile.reload(newValue));
+        add(lineupPlayerTile, 1, 1);
+
         defenseTile = new DefenseTile();
-        add(Layouts.grow(defenseTile), 1, 1);
+        add(Layouts.grow(defenseTile), 2, 1);
 
         var user = Softman.getWorld().getUser();
 

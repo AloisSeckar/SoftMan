@@ -24,6 +24,8 @@ import javafx.animation.Interpolator;
 import javafx.animation.PauseTransition;
 import javafx.animation.ScaleTransition;
 import javafx.application.Platform;
+import javafx.beans.property.ReadOnlyObjectProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.event.EventHandler;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -52,6 +54,7 @@ public class LineupTile extends Card {
     private final EventHandler<MouseDragEvent> dragDoneHandler = e -> finishDrag();
     private final EventHandler<MouseEvent> dragReleasedHandler = e -> finishDrag();
     private List<PlayerInfo> roster = List.of();
+    private final SimpleObjectProperty<PlayerInfo> selectedPlayer = new SimpleObjectProperty<>();
 
     private TeamInfo team;
     private boolean readOnly;
@@ -150,6 +153,11 @@ public class LineupTile extends Card {
         refreshPool();
     }
 
+    /** Player of the currently selected chip, or {@code null} when no chip is selected. */
+    public ReadOnlyObjectProperty<PlayerInfo> selectedPlayerProperty() {
+        return selectedPlayer;
+    }
+
     public Lineup getLineup() {
         var ret = new Lineup(team.getTeamId(), team.getName(), team.getClubInfo().getShortName(), team.getClubInfo().getLogo());
 
@@ -246,6 +254,7 @@ public class LineupTile extends Card {
             selectionFilterScene = null;
         }
         selectedChip = chip;
+        selectedPlayer.set(chip != null ? chip.getPlayer() : null);
         if (selectedChip != null) {
             selectedChip.getStyleClass().add(Tokens.PLAYER_CHIP_SELECTED);
             var scene = getScene();
