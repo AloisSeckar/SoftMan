@@ -246,6 +246,81 @@ public class CommandHandlerTest {
         assertFalse(world.execute(new Command.StartMatch(simMatch.getId())).ok());
     }
 
+    @Test
+    @DisplayName("scheduleTrainingForUnmanagedTeamRejectedTest")
+    void scheduleTrainingForUnmanagedTeamRejectedTest() {
+        world.createNewLeague(TestUtils.ELEMENT_NAME, PlayerLevel.MSEN, 1);
+        var league = world.getLeagues(Constants.START_YEAR).get(0);
+        world.registerTeamIntoLeague(league.getId(), new Team(PlayerLevel.MSEN, "TestTeam", TestUtils.getTestClub()));
+        var team = league.getTeams().get(0);
+
+        var result = world.execute(new Command.ScheduleTraining(team.getId(), world.getClock().getCurrentDate()));
+        assertFalse(result.ok(), "training of a team the user does not manage must be rejected");
+    }
+
+    @Test
+    @DisplayName("scheduleTrainingForPastDayRejectedTest")
+    void scheduleTrainingForPastDayRejectedTest() {
+        var team = managedTeamWithPlayers();
+        var yesterday = world.getClock().getCurrentDate().minusDays(1);
+
+        assertFalse(world.execute(new Command.ScheduleTraining(team.getId(), yesterday)).ok(),
+            "training in the past must be rejected");
+    }
+
+    @Test
+    @DisplayName("scheduleTrainingOnMatchDayRejectedTest")
+    void scheduleTrainingOnMatchDayRejectedTest() {
+        var team = managedTeamWithPlayers();
+        var league = world.getLeagues(Constants.START_YEAR).get(0);
+        var awayClub = new Club("Away Club", "AWC", "City", "Park");
+        world.registerClub(awayClub);
+        var awayTeam = new Team(PlayerLevel.MSEN, "Away A", awayClub);
+        populateDpTeam(awayTeam, 100);
+        awayClub.restoreTeam(awayTeam);
+        world.registerTeamIntoLeague(league.getId(), awayTeam);
+        league.scheduleMatches(world);
+
+        var today = world.getClock().getCurrentDate();
+        var matchDay = world.getMatchesForTeam(team.getId()).stream()
+            .map(m -> m.getMatchInfo().getMatchDay())
+            .filter(day -> !day.isBefore(today))
+            .findFirst().orElseThrow();
+
+        assertFalse(world.execute(new Command.ScheduleTraining(team.getId(), matchDay)).ok(),
+            "training must not be scheduled on a match day");
+    }
+
+    @Test
+    @DisplayName("trainingIncreasesFatigueOfAllPlayersOnTrainingDayTest")
+    void trainingIncreasesFatigueOfAllPlayersOnTrainingDayTest() {
+        var team = managedTeamWithPlayers();
+        var today = world.getClock().getCurrentDate();
+        assertTrue(world.execute(new Command.ScheduleTraining(team.getId(), today)).ok());
+        assertTrue(world.getTrainingDays(team.getId()).contains(today));
+
+        assertTrue(world.advanceTo(world.getClock().getNextDate()).ok());
+
+        assertFalse(world.getTrainingDays(team.getId()).contains(today), "training must be consumed on its day");
+        int totalFatigue = team.getPlayers().stream()
+            .mapToInt(info -> world.getPlayerById(info.getPlayerId()).getPlayerInfo().getAttributes().getFatigue())
+            .sum();
+        assertTrue(totalFatigue > 0, "training must leave fatigue on the team's players");
+    }
+
+    private Team managedTeamWithPlayers() {
+        world.createNewLeague(TestUtils.ELEMENT_NAME, PlayerLevel.MSEN, 1);
+        var league = world.getLeagues(Constants.START_YEAR).get(0);
+        var club = new Club("Home Club", "HMC", "City", "Park");
+        world.registerClub(club);
+        world.getUser().setActiveClub(club);
+        var team = new Team(PlayerLevel.MSEN, "Home A", club);
+        populateDpTeam(team, 1);
+        club.restoreTeam(team);
+        world.registerTeamIntoLeague(league.getId(), team);
+        return team;
+    }
+
     private Lineup teamLineup(elrh.softman.logic.core.Match match, UUID teamId) {
         return teamId.equals(match.getMatchInfo().getAwayTeamId()) ? match.getAwayLineup() : match.getHomeLineup();
     }

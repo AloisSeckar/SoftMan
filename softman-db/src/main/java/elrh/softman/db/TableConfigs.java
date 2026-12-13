@@ -93,6 +93,10 @@ final class TableConfigs {
         id("teamPlayerId"),
         uuid("teamId"), uuid("playerId"), col("ord"));
 
+    static final DatabaseTableConfig<TrainingRow> TRAINING_ROW = config(TrainingRow.class, "softman_training",
+        id("trainingRowId"),
+        uuid("teamId"), localDate("trainingDay"));
+
     static final DatabaseTableConfig<LineupSpotRow> LINEUP_SPOT_ROW = config(LineupSpotRow.class, "softman_lineup_spot",
         id("lineupSpotId"),
         uuid("lineupId"), col("slotKind"), col("slotOrder"), col("slotDepth"),

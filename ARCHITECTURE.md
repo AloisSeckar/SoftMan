@@ -68,8 +68,8 @@ graph TD
 | desktop | `gui` | `MainLayout` (BorderPane root) |
 | desktop | `gui.frame` | `MenuFrame`, `FocusFrame`, `ContentFrame` (+ `Screen` enum for navigation), `ActionFrame` |
 | desktop | `gui.kit` | `Cards`, `Tables`, `Ratings`, `Icons`, `Images`, `Layouts`, `Tokens` — shared UI component and styling factories |
-| desktop | `gui.tab` | `ClubTab`, `MatchTab`, `TeamTab`, `PlayerTab`, `LineupTab`, `TrainingTab`, `StandingsTab` |
-| desktop | `gui.tile` | `ClubInfoTile`, `CalendarTile`, `ScheduleRowTile`, `MatchHeaderTile`, `BoxScoreTile`, `LineupTile`, `LineupRowTile`, `PlayerChip`, `LineupPlayerTile`, `DefenseTile`, `PlayerInfoTile`, `PlayerAttributesTile` |
+| desktop | `gui.tab` | `ClubTab`, `MatchTab`, `TeamTab`, `PlayerTab`, `LineupTab`, `StandingsTab` |
+| desktop | `gui.tile` | `ClubInfoTile`, `CalendarTile`, `MonthCalendarTile`, `ScheduleRowTile`, `MatchHeaderTile`, `BoxScoreTile`, `LineupTile`, `LineupRowTile`, `PlayerChip`, `LineupPlayerTile`, `DefenseTile`, `PlayerInfoTile`, `PlayerAttributesTile` |
 | desktop | `gui.table` | `LeagueStadingsTable`, `TeamPlayersTable` |
 | desktop | `gui.sim` | `SimulationController`, `SimulationService` |
 | desktop | `gui.utils` | `FormatUtils`, `GUIUtils`, `InfoUtils` |
@@ -207,6 +207,8 @@ Known bugs in the features below are tracked in [.creed/BACKLOG.md](./.creed/BAC
 - Player fatigue gain and daily recovery.
 - Lineup editor with validation (no duplicate players across starters and substitutes, no duplicate positions), persisted per team.
 - Defensive field visualisation, player rating bars, roster tables, daily calendar/schedule.
+- Team tab: left half is a month calendar (Monday-first weeks, January to December of the current year) with home/away match days (opponent logo, team name on hover) and scheduled trainings; cells are two thirds as high as wide; right half is the team roster.
+- Training scheduling — `ScheduleTraining` / `CancelTraining` commands (managed team, today or later, current year, not on a match day). The calendar selects a day by clicking it and changes its training via the *Schedule training* / *Cancel training* buttons. A training runs when the clock leaves its day; `World.conductTraining` is a stub that applies `increaseFatigue(ActivityType.TRAINING)` to all team players. Trainings persist in `softman_training`.
 - Time control: next day, simulate-until-date, simulate single inning, day/round browsing, spinner + background simulation.
 - **Save / load** — the entire world (clubs, leagues, teams, players, lineups, matches, box scores, play-by-play, standings, clock and user focus) round-trips through `SqliteGameRepository` in a single transaction. Auto-load on start, auto-save on exit, plus Game → New game / Load game / Save game (all refresh the UI via `MainLayout.setUp()`).
 - GUI on AtlantaFX + Ikonli with a light/dark theme toggle.
@@ -226,7 +228,7 @@ Known bugs in the features below are tracked in [.creed/BACKLOG.md](./.creed/BAC
 
 ### Not implemented
 
-- **Training** — `TrainingTab` is a dummy 30-cell `GridView` with empty listeners; no training logic, no attribute progression.
+- **Training** — only the scheduling and fatigue stub exist (see Feature Status above); no attribute adjustments from training yet.
 - **Statistics centre** tab — a "coming soon" placeholder.
 - **Transfer market** tab — a "coming soon" placeholder; no contracts, wages, scouting or trading despite `money` existing on clubs.
 - **Club selection** — user is force-assigned `CLUB01`.

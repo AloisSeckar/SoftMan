@@ -12,7 +12,6 @@ import elrh.softman.gui.tab.MatchTab;
 import elrh.softman.gui.tab.PlayerTab;
 import elrh.softman.gui.tab.StandingsTab;
 import elrh.softman.gui.tab.TeamTab;
-import elrh.softman.gui.tab.TrainingTab;
 import elrh.softman.utils.Utils;
 import java.util.EnumMap;
 import java.util.Map;
@@ -37,7 +36,6 @@ public class ContentFrame extends TabPane {
         TEAM("Team", Feather.USERS),
         PLAYER("Player", Feather.USER),
         LINEUP("Lineup", Feather.LIST),
-        TRAINING("Training", Feather.ACTIVITY),
         STANDINGS("Standings", Feather.BAR_CHART_2),
         STATS("Stats", Feather.PIE_CHART),
         MARKET("Market", Feather.SHOPPING_CART);
@@ -66,7 +64,6 @@ public class ContentFrame extends TabPane {
         addTab(Screen.TEAM, TeamTab.getInstance());
         addTab(Screen.PLAYER, PlayerTab.getInstance());
         addTab(Screen.LINEUP, LineupTab.getInstance());
-        addTab(Screen.TRAINING, TrainingTab.getInstance());
         addTab(Screen.STANDINGS, StandingsTab.getInstance());
         addTab(Screen.STATS, placeholder(Screen.STATS, "Statistics center"));
         addTab(Screen.MARKET, placeholder(Screen.MARKET, "Buy and sell players"));

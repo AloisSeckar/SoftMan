@@ -102,6 +102,8 @@ public class SqliteGameRepository implements IGameRepository {
         writeAll(db.matchInfos, world.getAllMatches().stream().map(Match::getMatchInfo).toList());
         writeAll(db.matchPlayByPlays, world.getAllMatches().stream().flatMap(m -> m.getPlayByPlay().stream()).toList());
         writeAll(db.boxScoreRows, boxScoreRows(world));
+        writeAll(db.trainingRows, world.getAllTrainings().stream()
+            .map(t -> new TrainingRow(t.teamId(), t.day())).toList());
         writeAll(db.standings, world.getAllLeagues().stream().flatMap(l -> l.getStandings().stream()).toList());
 
         var meta = new GameMeta();
@@ -292,6 +294,10 @@ public class SqliteGameRepository implements IGameRepository {
                 league.restoreStanding(standing);
             }
         });
+
+        // older saves have no training table rows yet, which simply yields no trainings
+        db.trainingRows.queryForAll().forEach(row ->
+            world.addTraining(new TrainingDay(row.getTeamId(), row.getTrainingDay())));
 
         world.getClock().restore(meta.getCurrentDate(), meta.getViewDate());
         world.getUser().setActiveClub(clubs.get(meta.getActiveClubId()));

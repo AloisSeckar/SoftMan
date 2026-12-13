@@ -6,13 +6,12 @@ import elrh.softman.gui.kit.Layouts;
 import elrh.softman.gui.kit.Layouts.Space;
 import elrh.softman.gui.kit.Tokens;
 import elrh.softman.gui.table.TeamPlayersTable;
-import elrh.softman.gui.tile.PlayerInfoTile;
+import elrh.softman.gui.tile.MonthCalendarTile;
 import elrh.softman.gui.utils.GUIUtils;
 import elrh.softman.logic.core.Club;
 import elrh.softman.logic.core.Team;
 import elrh.softman.logic.interfaces.IFocusedClubListener;
 import elrh.softman.logic.interfaces.IFocusedTeamListener;
-import javafx.geometry.VPos;
 import javafx.scene.control.Label;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
@@ -23,6 +22,7 @@ public class TeamTab extends GridPane implements IFocusedTeamListener, IFocusedC
     private final Label nameLabel = Cards.title("");
     private final Region clubStripe = new Region();
     private final TeamPlayersTable playersTable;
+    private final MonthCalendarTile calendar = new MonthCalendarTile();
 
     private static TeamTab INSTANCE;
     
@@ -39,24 +39,20 @@ public class TeamTab extends GridPane implements IFocusedTeamListener, IFocusedC
         setVgap(Space.S.getPx());
 
         var column1 = new ColumnConstraints();
-        column1.setPercentWidth(70);
+        column1.setPercentWidth(50);
         var column2 = new ColumnConstraints();
-        column2.setPercentWidth(30);
+        column2.setPercentWidth(50);
         getColumnConstraints().addAll(column1, column2);
 
         clubStripe.getStyleClass().add(Tokens.CLUB_STRIPE);
         add(clubStripe, 0, 0, 2, 1);
 
+        add(Layouts.grow(calendar), 0, 1);
+
         playersTable = new TeamPlayersTable();
         var roster = Cards.plain(playersTable);
         roster.setHeader(nameLabel);
-        add(Layouts.grow(roster), 0, 1);
-
-        var playerInfo = new PlayerInfoTile(true);
-        playerInfo.setMaxHeight(Region.USE_PREF_SIZE);
-        GridPane.setValignment(playerInfo, VPos.TOP);
-        add(playerInfo, 1, 1);
-        playersTable.setPlayerInfo(playerInfo);
+        add(Layouts.grow(roster), 1, 1);
 
         var user = Softman.getWorld().getUser();
 
@@ -67,6 +63,12 @@ public class TeamTab extends GridPane implements IFocusedTeamListener, IFocusedC
     @Override
     public void focusedTeamChanged(Team newlyFocusedTeam) {
         reload(newlyFocusedTeam);
+        calendar.setTeam(newlyFocusedTeam);
+    }
+
+    /** Refocuses the calendar on the current month, called after the day advanced. */
+    public void focusCurrentMonth() {
+        calendar.focusCurrentMonth();
     }
 
     private void reload(Team displayedTeam) {

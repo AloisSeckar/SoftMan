@@ -62,4 +62,14 @@ public final class Tokens {
     public static final String DROP_TARGET = "sm-drop-target";
     /** Brief highlight flashed on a lineup spot when a chip lands on it. */
     public static final String DROP_FLASH = "sm-drop-flash";
+
+    public static final String CAL_CELL = "sm-cal-cell";
+    public static final String CAL_WEEKDAY = "sm-cal-weekday";
+    public static final String CAL_PAST = "sm-cal-past";
+    public static final String CAL_TODAY = "sm-cal-today";
+    public static final String CAL_HOME = "sm-cal-home";
+    public static final String CAL_AWAY = "sm-cal-away";
+    public static final String CAL_TRAINING = "sm-cal-training";
+    public static final String CAL_CLICKABLE = "sm-cal-clickable";
+    public static final String CAL_SELECTED = "sm-cal-selected";
 }

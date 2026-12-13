@@ -5,8 +5,10 @@ import elrh.softman.logic.Result;
 import elrh.softman.logic.World;
 import elrh.softman.logic.core.Lineup;
 import elrh.softman.logic.core.Match;
+import elrh.softman.logic.core.data.TrainingDay;
 import elrh.softman.utils.Constants;
 import elrh.softman.utils.ErrorUtils;
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -37,6 +39,8 @@ public class CommandHandler {
                 case Command.DpPlayDefenseForFlex cmd -> dpPlayDefenseForFlex(cmd);
                 case Command.StartMatch cmd -> startMatch(cmd);
                 case Command.PlayMatch cmd -> playMatch(cmd);
+                case Command.ScheduleTraining cmd -> scheduleTraining(cmd);
+                case Command.CancelTraining cmd -> cancelTraining(cmd);
             };
         } catch (Exception ex) {
             return ErrorUtils.handleException("CommandHandler.execute", ex);
@@ -143,6 +147,56 @@ public class CommandHandler {
             case PLAY -> sim.simulatePlay();
             case INNING -> sim.simulateInning();
             case MATCH -> sim.simulateMatch();
+        }
+        return Constants.RESULT_OK;
+    }
+
+    private Result scheduleTraining(Command.ScheduleTraining cmd) {
+        var check = checkTrainingDay(cmd.teamId(), cmd.day());
+        if (!check.ok()) {
+            return check;
+        }
+        if (world.getTrainingDays(cmd.teamId()).contains(cmd.day())) {
+            return new Result(false, "Training is already scheduled for this day");
+        }
+        if (isMatchDay(cmd.teamId(), cmd.day())) {
+            return new Result(false, "Training cannot be scheduled on a match day");
+        }
+        world.addTraining(new TrainingDay(cmd.teamId(), cmd.day()));
+        return Constants.RESULT_OK;
+    }
+
+    private Result cancelTraining(Command.CancelTraining cmd) {
+        var check = checkTrainingDay(cmd.teamId(), cmd.day());
+        if (!check.ok()) {
+            return check;
+        }
+        var training = new TrainingDay(cmd.teamId(), cmd.day());
+        if (!world.getAllTrainings().contains(training)) {
+            return new Result(false, "No training is scheduled for this day");
+        }
+        world.removeTraining(training);
+        return Constants.RESULT_OK;
+    }
+
+    private boolean isMatchDay(UUID teamId, LocalDate day) {
+        return world.getMatchesForTeam(teamId).stream()
+            .anyMatch(m -> day.equals(m.getMatchInfo().getMatchDay()));
+    }
+
+    // trainings can be changed only for a managed team, from today on and within the current season
+    private Result checkTrainingDay(UUID teamId, LocalDate day) {
+        if (world.getTeamById(teamId) == null) {
+            return new Result(false, String.format("Team %s not found", teamId));
+        }
+        if (!world.getUser().userManagesTeam(teamId)) {
+            return new Result(false, "Only trainings of your own team can be changed");
+        }
+        if (day.isBefore(world.getClock().getCurrentDate())) {
+            return new Result(false, "Trainings can only be changed from today on");
+        }
+        if (day.getYear() != world.getClock().getYear()) {
+            return new Result(false, "Trainings can only be planned within the current season");
         }
         return Constants.RESULT_OK;
     }

@@ -14,9 +14,11 @@
     -sm-color-loss: -color-danger-4;
     -sm-color-draw: #EBCB8B;
     -sm-color-home: -color-accent-5;
-    -sm-color-away: -color-base-7;
+    -sm-color-away: #D8DEE9;
     /* fixed dark text: win/draw fills are light in both themes */
     -sm-color-on-result: #2E3440;
+    /* today's ring on the calendar; a gold accent in both themes */
+    -sm-color-today: #EBCB8B;
     -sm-drag-shadow: rgba(0, 0, 0, 0.25);
 }
 
@@ -96,6 +98,65 @@
 .sm-result-win  { -fx-background-color: -sm-color-win; }
 .sm-result-loss { -fx-background-color: -sm-color-loss; -fx-text-fill: -color-fg-emphasis; }
 .sm-result-draw { -fx-background-color: -sm-color-draw; }
+
+/* ---------- Calendar (month view in TeamTab) ---------- */
+
+.sm-cal-cell {
+    -fx-background-color: -color-bg-subtle;
+    -fx-background-radius: 0.3em;
+    -fx-border-color: transparent;
+    -fx-border-width: 2;
+    -fx-border-radius: 0.3em;
+    -fx-padding: 0.3em;
+}
+
+/* captions and day numbers must stay readable on every cell fill */
+.sm-cal-cell .label {
+    -fx-text-fill: -color-fg-default;
+}
+
+.sm-cal-cell .sm-caption {
+    -fx-font-size: 0.85em;
+    -fx-text-fill: -color-fg-default;
+}
+
+.sm-cal-weekday {
+    -fx-alignment: center;
+}
+
+.sm-cal-past {
+    -fx-background-color: -color-bg-default;
+}
+
+.sm-cal-today {
+    -fx-border-color: -sm-color-today;
+}
+
+.sm-cal-home {
+    -fx-background-color: -sm-color-home;
+}
+
+.sm-cal-away {
+    -fx-background-color: -sm-color-away;
+}
+
+.sm-cal-home .label,
+.sm-cal-away .label {
+    -fx-text-fill: -sm-color-on-result;
+}
+
+.sm-cal-training {
+    -fx-border-color: -color-accent-emphasis;
+    -fx-border-style: dashed;
+}
+
+.sm-cal-clickable {
+    -fx-cursor: hand;
+}
+
+.sm-cal-selected {
+    -fx-border-color: -color-fg-default;
+}
 
 /* ---------- Cards ---------- */
 

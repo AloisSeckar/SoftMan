@@ -37,6 +37,7 @@ class GameDatabase implements AutoCloseable {
     final Dao<TeamPlayerRow, UUID> teamPlayerRows;
     final Dao<LineupSpotRow, UUID> lineupSpotRows;
     final Dao<BoxScoreRow, UUID> boxScoreRows;
+    final Dao<TrainingRow, UUID> trainingRows;
     final Dao<GameMeta, UUID> gameMetas;
 
     private GameDatabase(JdbcPooledConnectionSource conn, boolean recreateTables) throws Exception {
@@ -55,6 +56,7 @@ class GameDatabase implements AutoCloseable {
         this.teamPlayerRows = initTable(TableConfigs.TEAM_PLAYER_ROW, recreateTables);
         this.lineupSpotRows = initTable(TableConfigs.LINEUP_SPOT_ROW, recreateTables);
         this.boxScoreRows = initTable(TableConfigs.BOX_SCORE_ROW, recreateTables);
+        this.trainingRows = initTable(TableConfigs.TRAINING_ROW, recreateTables);
         this.gameMetas = initTable(TableConfigs.GAME_META, recreateTables);
     }
 

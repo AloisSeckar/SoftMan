@@ -2,8 +2,10 @@ package elrh.softman.logic;
 
 import elrh.softman.logic.core.*;
 import elrh.softman.logic.core.data.LeagueInfo;
+import elrh.softman.logic.core.data.TrainingDay;
 import elrh.softman.logic.commands.Command;
 import elrh.softman.logic.commands.CommandHandler;
+import elrh.softman.logic.enums.ActivityType;
 import elrh.softman.logic.enums.PlayerLevel;
 import elrh.softman.logic.managers.ClockManager;
 import elrh.softman.logic.managers.UserManager;
@@ -35,6 +37,7 @@ public class World {
     private final Map<UUID, Player> registeredPlayers = new LinkedHashMap<>();
     private final Map<UUID, Team> currentTeams = new LinkedHashMap<>();
     private final Map<UUID, Match> currentMatches = new LinkedHashMap<>();
+    private final Set<TrainingDay> trainings = new LinkedHashSet<>();
 
     // the only way the GUI changes game state; validates requests and keeps live match simulators
     private final CommandHandler commands = new CommandHandler(this);
@@ -72,6 +75,7 @@ public class World {
         currentTeams.clear();
         registeredPlayers.clear();
         currentMatches.clear();
+        trainings.clear();
         commands.reset();
     }
 
@@ -279,6 +283,30 @@ public class World {
         return currentMatches.get(matchId);
     }
 
+    public List<Match> getMatchesForTeam(UUID teamId) {
+        return currentMatches.values().stream()
+                .filter(m -> teamId.equals(m.getMatchInfo().getHomeTeamId())
+                        || teamId.equals(m.getMatchInfo().getAwayTeamId()))
+                .toList();
+    }
+
+    public void addTraining(TrainingDay training) {
+        trainings.add(training);
+    }
+
+    public void removeTraining(TrainingDay training) {
+        trainings.remove(training);
+    }
+
+    public Set<LocalDate> getTrainingDays(UUID teamId) {
+        return trainings.stream().filter(t -> t.teamId().equals(teamId))
+                .map(TrainingDay::day).collect(java.util.stream.Collectors.toCollection(TreeSet::new));
+    }
+
+    public List<TrainingDay> getAllTrainings() {
+        return List.copyOf(trainings);
+    }
+
     public  Map<UUID, List<Match>> getDailyMatches() {
         var ret = new LinkedHashMap<UUID, List<Match>>();
         getLeagues(clock.getYear()).forEach(league -> {
@@ -409,6 +437,7 @@ public class World {
         if (tally.failed() > 0) {
             LOG.warn("{} match(es) on {} were not simulated", tally.failed(), clock.getCurrentDate());
         }
+        conductTrainings(clock.getCurrentDate());
         clock.plusDays(1);
         clock.adjustViewDay();
         forEachActivePlayer(Player::decreaseFatigue);
@@ -417,6 +446,27 @@ public class World {
         }
         LOG.debug("NEW DAY: {}", clock.getCurrentDate());
         return tally;
+    }
+
+    // runs the trainings scheduled for the day that is ending; the training is consumed so it runs only once
+    private void conductTrainings(LocalDate day) {
+        for (var training : trainings.stream().filter(t -> t.day().equals(day)).toList()) {
+            trainings.remove(training);
+            var team = getTeamById(training.teamId());
+            if (team != null) {
+                conductTraining(team);
+            }
+        }
+    }
+
+    // STUB: only fatigue is applied for now; attribute adjustments for trainings are still to be designed
+    private void conductTraining(Team team) {
+        for (var info : team.getPlayers()) {
+            var player = registeredPlayers.get(info.getPlayerId());
+            if (player != null) {
+                player.increaseFatigue(ActivityType.TRAINING);
+            }
+        }
     }
 }
 

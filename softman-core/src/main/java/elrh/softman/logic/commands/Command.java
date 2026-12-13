@@ -3,6 +3,7 @@ package elrh.softman.logic.commands;
 import elrh.softman.logic.core.Lineup;
 import elrh.softman.logic.core.data.PlayerInfo;
 import elrh.softman.logic.enums.PlayerPosition;
+import java.time.LocalDate;
 import java.util.UUID;
 
 /**
@@ -38,6 +39,14 @@ public sealed interface Command {
 
     /** Starts today's scheduled match, populating its in-game lineups from both teams' current default lineups. */
     record StartMatch(UUID matchId) implements Command {
+    }
+
+    /** Schedules a training for a team managed by the user; it takes place when the clock leaves the given day. */
+    record ScheduleTraining(UUID teamId, LocalDate day) implements Command {
+    }
+
+    /** Revokes a training of a team managed by the user; possible until the clock leaves its day. */
+    record CancelTraining(UUID teamId, LocalDate day) implements Command {
     }
 
     /** Simulates today's match in the given scope. */
