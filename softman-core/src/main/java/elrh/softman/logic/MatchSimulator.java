@@ -142,6 +142,10 @@ public class MatchSimulator {
         return lineup == awayLineup ? awayBatter : homeBatter;
     }
 
+    public World getWorld() {
+        return world;
+    }
+
     // PH for the upcoming batter, PR for a runner, null when the spot cannot be replaced on offense
     public PlayerPosition getOffensiveRole(Lineup lineup, int batOrder) {
         if (!isBatting(lineup) || batOrder == Lineup.FLEX_SPOT) {

@@ -4,6 +4,7 @@ import elrh.softman.logic.World;
 import elrh.softman.logic.core.Club;
 import elrh.softman.logic.core.Team;
 import elrh.softman.logic.enums.PlayerLevel;
+import elrh.softman.logic.enums.SubstitutionStrategyType;
 import elrh.softman.utils.Constants;
 import java.util.ArrayList;
 import java.util.random.RandomGenerator;
@@ -31,6 +32,9 @@ public class TeamFactory {
         }
 
         team.randomizeLineup(random);
+
+        var strategies = SubstitutionStrategyType.values();
+        team.getTeamInfo().setSubstitutionStrategy(strategies[random.nextInt(strategies.length)]);
 
         return team;
     }

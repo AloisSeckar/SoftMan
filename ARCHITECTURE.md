@@ -83,7 +83,7 @@ graph TD
 | core | `logic.managers` | `ClockManager`, `UserManager` |
 | core | `logic.enums` | `PlayerPosition`, `PlayerLevel`, `PlayerGender`, `MatchStatus`, `StatsType`, `ActivityType`, `PAOutcome` |
 | core | `logic.interfaces` | `IFocusedClubListener`, `IFocusedTeamListener`, `IConfirmationPrompt`, `IGameRepository`, `INameSource`, `ISubstitutionStrategy` |
-| core | `logic.strategy` | `RandomSubstitutionStrategy` |
+| core | `logic.strategy` | `RandomSubstitutionStrategy`, `PreferSubstitutionStrategy` (abstract) with `PreferAttributesSubstitutionStrategy`, `PreferStatsSubstitutionStrategy`, `PreferYoungSubstitutionStrategy` |
 | core | `utils` | `Constants`, `ErrorUtils`, `SimUtils`, `StatsUtils`, `Utils` |
 | core | `utils.factory` | `AssociationFactory`, `ClubFactory`, `TeamFactory`, `PlayerFactory` |
 
@@ -94,7 +94,7 @@ graph TD
 - **Desktop shell singletons** — `Softman` holds the active `World` and replaces it with a fresh instance on New game / Load game; GUI frames and tabs in `softman-desktop` still expose `getInstance()` and re-bind to the active `World` in `MainLayout.setUp()`.
 - **`Result` record** — `(boolean ok, String message)` returned from most mutating operations instead of exceptions; `ErrorUtils.handleException()` converts throwables into it. `World.advanceTo()` returns an `AdvanceResult` that wraps a `Result` with the day and match counts.
 - **Domain / data split** — rich domain objects (`Player`, `Team`, …) wrap plain Lombok data holders in `logic.core.data` that extend `AbstractEntity` (only `getId()` + `equals`/`hashCode`).
-- **Ports & adapters at the edges** — core defines the ports in `logic.interfaces`. `Softman.setupGame()` wires `SqliteGameRepository` (`IGameRepository`) and `SqliteNameSource` (`INameSource`); `Softman.setupStage()` creates `SimulationController` and wires `InfoUtils::confirm` (`IConfirmationPrompt`). `RandomSubstitutionStrategy` is the only `ISubstitutionStrategy`.
+- **Ports & adapters at the edges** — core defines the ports in `logic.interfaces`. `Softman.setupGame()` wires `SqliteGameRepository` (`IGameRepository`) and `SqliteNameSource` (`INameSource`); `Softman.setupStage()` creates `SimulationController` and wires `InfoUtils::confirm` (`IConfirmationPrompt`). The `ISubstitutionStrategy` implementations are `RandomSubstitutionStrategy` and its `PreferSubstitutionStrategy` subclasses.
 - **Snapshot persistence** — `SqliteGameRepository` saves/loads the whole world in one transaction, guarded by `GameMeta.SCHEMA_VERSION`; nothing touches the database during simulation.
 - **Schema lives outside the domain** — OrmLite `DatabaseTableConfig`s are built by hand in `softman-db/TableConfigs`, so no persistence annotations leak into core.
 - **UUID identity** — every entity is keyed by `UUID`; managers hold `LinkedHashMap<UUID, …>` to keep insertion order stable.
@@ -184,7 +184,7 @@ Entry points: `Softman` (JavaFX `Application`), `AssociationFactory.populateAsso
 - Mercy rules implemented (15/10/7 run margins by inning, walk-off after 7). A walk-off ends on the deciding run: extra runs don't count, and the batter is credited with a single (deciding runner from 2nd/3rd) or at most a double (from 1st). Over-the-fence home runs count every run.
 - Box score, hits, errors, and full batting/pitching/fielding stat lines are produced by `StatsUtils.saveStats()` into the in-memory model.
 - Every play is emitted as a typed `MatchEvent` (`MatchSimulator.emit`) and stored in `Match.playByPlay` as a `MatchPlayByPlay` row holding the event kind (`eventType`) and its text. Play-by-play is always collected, including auto-simulated matches; `MatchTab` renders it with `Match.getPlayByPlayText()` on each refresh. The stats printout is computed on demand from the match lineups (`StatsUtils.getLineupStatsText`) and appended to `getPlayByPlayText()` of finished matches; matches saved earlier keep it as a play-by-play entry.
-- In-game substitutions: each team's `TeamInfo.substitutionStrategy` (`SubstitutionStrategyType`, currently only `RANDOM` → `RandomSubstitutionStrategy`) is resolved per match by `MatchSimulator`; the strategy decides for AI teams and for the user's team during auto-simulation, otherwise the user substitutes manually. Defense is re-settled automatically if a lineup becomes invalid.
+- In-game substitutions: each team's `TeamInfo.substitutionStrategy` (`SubstitutionStrategyType`: `RANDOM`, `PREFER_ATTRIBUTES`, `PREFER_STATS`, `PREFER_YOUNG`; picked at random per team by `TeamFactory` on creation) is resolved per match by `MatchSimulator`; the strategy decides for AI teams and for the user's team during auto-simulation, otherwise the user substitutes manually. The `PREFER_*` strategies pinch hit for a batter with 0 H/BB/HP after 2 PAs, with odds of 1/3, 2/3, then 100% for each further PA; the replacement is the best available by batting skill, current-season AVG, or youngest age (ties random). Pinch runners and defense use the random logic. Defense is re-settled automatically if a lineup becomes invalid.
 - Randomness: every roll uses the generator passed in (per-match from `World.getMatchRandom`, or the world RNG for factories). `StatsUtils` mutates player fatigue during simulation, so re-simulating the same players does not reproduce results.
 - Fatigue increases per `ActivityType` after a match and recovers each new day.
 

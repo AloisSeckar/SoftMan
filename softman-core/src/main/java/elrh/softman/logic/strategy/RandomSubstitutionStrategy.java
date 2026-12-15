@@ -2,13 +2,14 @@ package elrh.softman.logic.strategy;
 
 import elrh.softman.logic.MatchSimulator;
 import elrh.softman.logic.core.Lineup;
+import elrh.softman.logic.core.data.PlayerInfo;
 import elrh.softman.logic.enums.PlayerPosition;
 import elrh.softman.logic.interfaces.ISubstitutionStrategy;
 import java.util.random.RandomGenerator;
 
 public class RandomSubstitutionStrategy implements ISubstitutionStrategy {
 
-    private final RandomGenerator random;
+    protected final RandomGenerator random;
 
     private static final int FIRST_INNING = 3;
 
@@ -39,10 +40,8 @@ public class RandomSubstitutionStrategy implements ISubstitutionStrategy {
         }
     }
 
-    private void evaluateOffense(MatchSimulator sim, Lineup lineup) {
-        if (chance(PINCH_HITTER_ODDS)) {
-            tryOffensiveSubstitute(sim, lineup, sim.getUpcomingBatOrder(lineup));
-        }
+    protected void evaluateOffense(MatchSimulator sim, Lineup lineup) {
+        evaluatePinchHitter(sim, lineup);
         for (int batOrder = 1; batOrder <= Lineup.BATTING_SPOTS; batOrder++) {
             if (sim.getOffensiveRole(lineup, batOrder) == PlayerPosition.PINCH_RUNNER && chance(PINCH_RUNNER_ODDS)) {
                 tryOffensiveSubstitute(sim, lineup, batOrder);
@@ -117,14 +116,23 @@ public class RandomSubstitutionStrategy implements ISubstitutionStrategy {
         }
     }
 
-    private void tryOffensiveSubstitute(MatchSimulator sim, Lineup lineup, int batOrder) {
+    protected void evaluatePinchHitter(MatchSimulator sim, Lineup lineup) {
+        if (chance(PINCH_HITTER_ODDS)) {
+            tryOffensiveSubstitute(sim, lineup, sim.getUpcomingBatOrder(lineup));
+        }
+    }
+
+    protected void tryOffensiveSubstitute(MatchSimulator sim, Lineup lineup, int batOrder) {
         var candidates = lineup.getAvailableReplacements(batOrder, true);
         if (lineup.getCurrentBatter(batOrder) != null && !candidates.isEmpty()) {
-            var player = candidates.get(random.nextInt(candidates.size()));
-            boolean returnFlex = lineup.isFlexInDpSpot() && batOrder == lineup.getDpSpot()
-                && lineup.canEnterAsDp(player) && (lineup.isStartingDp(player) || random.nextBoolean());
-            sim.substitute(lineup, batOrder, player, null, returnFlex);
+            substituteOffensive(sim, lineup, batOrder, candidates.get(random.nextInt(candidates.size())));
         }
+    }
+
+    protected void substituteOffensive(MatchSimulator sim, Lineup lineup, int batOrder, PlayerInfo player) {
+        boolean returnFlex = lineup.isFlexInDpSpot() && batOrder == lineup.getDpSpot()
+            && lineup.canEnterAsDp(player) && (lineup.isStartingDp(player) || random.nextBoolean());
+        sim.substitute(lineup, batOrder, player, null, returnFlex);
     }
 
     private void tryDefensiveSubstitute(MatchSimulator sim, Lineup lineup, int batOrder, PlayerPosition defensivePosition) {
@@ -164,7 +172,7 @@ public class RandomSubstitutionStrategy implements ISubstitutionStrategy {
         return allowed.getFirst();
     }
 
-    private boolean chance(int odds) {
+    protected boolean chance(int odds) {
         return random.nextInt(odds) == 0;
     }
 

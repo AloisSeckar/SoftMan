@@ -11,6 +11,7 @@ Group entries under `## YYYY-MM-DD` headings with the newest day at the top (imm
 ## 2026-12-15
 
 - Substitution strategy is a per-team attribute (`TeamInfo.substitutionStrategy`, persisted, schema v8); `MatchSimulator` resolves one strategy per team at match start. The choice is code-only for now (no UI).
+- `PREFER_*` substitution strategies extend `RandomSubstitutionStrategy` and override only the pinch-hitter roll; pinch runners and defense stay random. The pull odds are `(PA - 1) / 3` (completed PAs without H/BB/HP), so the pull is never certain before the 4th PA.
 
 - User decision: all test files deleted and test rules removed from `AGENTS.md`, `ARCHITECTURE.md` and `gui.instructions.md` to speed up feature development. Tests are a deliberate non-goal until the user reinstates them.
 - Repo tests (JUnit, Hamcrest, TestFX) conflict with AgentCreed `creed-dev` Tests rules; overridden in the project-specific part of `AGENTS.md`.
