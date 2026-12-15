@@ -27,11 +27,8 @@ Carried over from the archived [2026-architecture-changes.md](../docs/archive/20
 
 ## Match substitutions
 
- 1. **Pitcher-specific rules** — restrictions on a removed pitcher returning to the circle.
- 2. **Courtesy runners** for pitcher/catcher (do not count as substitution).
- 3. **Offensive substitutions other than PH/PR** — currently only the upcoming batter or a runner can be replaced while batting.
- 4. **Systematic substitution strategy** — new `ISubstitutionStrategy` beside `RandomSubstitutionStrategy`: pull the pitcher after a series of hits/walks (per-game `PlayerStats` of the current pitcher), pull a batter after 2–3 failed at-bats, pick replacements by attributes instead of at random.
- 5. **Per-team strategy** — `MatchSimulator` uses one strategy for both teams; allow a different one per team (e.g. user-chosen coaching style for auto-simulated games).
+ 1. **Systematic substitution strategy** — new `ISubstitutionStrategy` beside `RandomSubstitutionStrategy`: pull the pitcher after a series of hits/walks (per-game `PlayerStats` of the current pitcher), pull a batter after 2–3 failed at-bats, pick replacements by attributes instead of at random.
+ 2. **Per-team strategy** — `MatchSimulator` uses one strategy for both teams; allow a different one per team (e.g. user-chosen coaching style for auto-simulated games).
 
 ## Match simulation
 
@@ -80,8 +77,3 @@ Carried over from the archived [2026-architecture-changes.md](../docs/archive/20
 ## Logging
 
 1. **Rolling log file** — `logback.xml`: switch to RollingFileAppender with daily rotation before going live.
-
-## Tests
-
-1. **Player factory in tests** — `WorldTest`: use a player factory method.
-2. **Untested methods** — `WorldTest`: test the listed methods that have no tests yet.
