@@ -14,7 +14,6 @@ import static elrh.softman.logic.enums.StatsType.*;
 import elrh.softman.logic.core.stats.BoxScore;
 import elrh.softman.logic.core.data.PlayerAttributes;
 import elrh.softman.logic.interfaces.ISubstitutionStrategy;
-import elrh.softman.logic.strategy.RandomSubstitutionStrategy;
 import elrh.softman.utils.*;
 import java.util.ArrayList;
 import java.util.UUID;
@@ -30,14 +29,13 @@ public class MatchSimulator {
     @Setter
     private UUID managedTeamId;
 
-    @Setter
-    private ISubstitutionStrategy substitutionStrategy;
-
     private boolean autoSimulation = false;
 
     private final World world;
     private final Match match;
     private final RandomGenerator random;
+    private final ISubstitutionStrategy awayStrategy;
+    private final ISubstitutionStrategy homeStrategy;
 
     private final BoxScore boxScore;
     private Lineup awayLineup;
@@ -69,10 +67,15 @@ public class MatchSimulator {
         this.world = world;
         this.match = match;
         this.random = world.getMatchRandom(match.getId());
-        this.substitutionStrategy = new RandomSubstitutionStrategy(random);
+        this.awayStrategy = strategyOf(match.getMatchInfo().getAwayTeamId());
+        this.homeStrategy = strategyOf(match.getMatchInfo().getHomeTeamId());
         awayLineup = match.getAwayLineup();
         homeLineup = match.getHomeLineup();
         boxScore = match.getBoxScore();
+    }
+
+    private ISubstitutionStrategy strategyOf(UUID teamId) {
+        return world.getTeamById(teamId).getTeamInfo().getSubstitutionStrategy().create(random);
     }
 
     // keep simulating until the end of the match
@@ -686,15 +689,17 @@ public class MatchSimulator {
     }
 
     private void evaluateSubstitutions() {
-        if (substitutionStrategy != null) {
-            for (var lineup : new Lineup[] {battingLineup, fieldingLineup}) {
-                boolean userDecides = !autoSimulation && managedTeamId != null
-                    && managedTeamId.equals(lineup.getLineupInfo().getTeamId());
-                if (!userDecides) {
-                    substitutionStrategy.evaluate(this, lineup);
-                }
+        for (var lineup : new Lineup[] {battingLineup, fieldingLineup}) {
+            boolean userDecides = !autoSimulation && managedTeamId != null
+                && managedTeamId.equals(lineup.getLineupInfo().getTeamId());
+            if (!userDecides) {
+                strategyOf(lineup).evaluate(this, lineup);
             }
         }
+    }
+
+    private ISubstitutionStrategy strategyOf(Lineup lineup) {
+        return lineup.getLineupInfo().getTeamId().equals(match.getMatchInfo().getAwayTeamId()) ? awayStrategy : homeStrategy;
     }
 
     // runs only when the fielding lineup was changed since its last check (substitution, position change or new half-inning)

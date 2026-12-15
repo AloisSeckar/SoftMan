@@ -57,7 +57,7 @@ final class TableConfigs {
 
     static final DatabaseTableConfig<TeamInfo> TEAM_INFO = config(TeamInfo.class, "softman_team_info",
         id("teamId"),
-        col("level"), col("name"),
+        col("level"), col("name"), col("substitutionStrategy"),
         foreign("clubInfo", CLUB_INFO), foreign("leagueInfo", LEAGUE_INFO));
 
     static final DatabaseTableConfig<LineupInfo> LINEUP_INFO = config(LineupInfo.class, "softman_lineup_info",

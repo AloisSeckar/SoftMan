@@ -28,7 +28,6 @@ Carried over from the archived [2026-architecture-changes.md](../docs/archive/20
 ## Match substitutions
 
  1. **Systematic substitution strategy** — new `ISubstitutionStrategy` beside `RandomSubstitutionStrategy`: pull the pitcher after a series of hits/walks (per-game `PlayerStats` of the current pitcher), pull a batter after 2–3 failed at-bats, pick replacements by attributes instead of at random.
- 2. **Per-team strategy** — `MatchSimulator` uses one strategy for both teams; allow a different one per team (e.g. user-chosen coaching style for auto-simulated games).
 
 ## Match simulation
 
