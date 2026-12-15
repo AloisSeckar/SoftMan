@@ -123,10 +123,11 @@ graph TD
 | --- | --- |
 | Full build | `mvn clean install` |
 | Fast compile check | `mvn -pl softman-desktop -am compile` |
+| Rebuild all (fallback for stale-module errors) | `mvn clean -pl softman-desktop -am compile` |
 | Run | `mvn -pl softman-desktop -am javafx:run` |
 | Debug (JDWP :8000, waits for the debugger) | `mvn -pl softman-desktop -am javafx:run@debug` |
 
-Local Maven build cache (`.mvn/maven-build-cache-config.xml`) is enabled by default: unchanged modules restore compiled classes/artifacts from `~/.m2/build-cache/` and skip the compile step. Pass `-Dmaven.build.cache.enabled=false` to bypass the cache for a single run.
+Local Maven build cache (`.mvn/maven-build-cache-config.xml`) is enabled by default: unchanged modules restore compiled classes/artifacts from `~/.m2/build-cache/` and skip the compile step. Keep `-am` with `-pl` to ensure fresh module resolution (cache will be used if no changes since last build). Use `clean` or `-Dmaven.build.cache.enabled=false` to force re-build w/o cache only when stale-module errors appear.
 
 Windows PowerShell 5.1 output redirection rules are in [AGENTS.md](./AGENTS.md#build-and-shell).
 
