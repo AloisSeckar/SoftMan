@@ -23,7 +23,7 @@ This file describes the current state. Pending work, known bugs and the backlog 
 | Persistence | SQLite (`sqlite-jdbc` 3.51.1.0) via `ormlite-jdbc` 6.1 — snapshot save/load, not active record |
 | Utilities | Lombok 1.18.48 (`LOG` field via `lombok.config`), commons-lang3 3.20.0 |
 | Logging | SLF4J 2.0.17 API + Logback 1.6.8 (`logback-classic`, see Repository Layout and Resources) |
-| Testing | JUnit 6.0.2 (Jupiter), Hamcrest 3.0, TestFX 4.0.18 (`Headless` glass platform by default) |
+| Testing | None — test sources were deleted. JUnit, Hamcrest and TestFX dependencies remain in the POMs |
 | Run plugin | `javafx-maven-plugin` 0.0.8 — main class `elrh.softman.Softman`, extra `debug` execution (JDWP on `*:8000`, `suspend=y`) |
 | CI / infra | None — no CI workflows, no containers |
 
@@ -90,7 +90,7 @@ graph TD
 ### Cross-cutting patterns
 
 - **Commands in, events out** — the GUI changes game state only through `World.execute(Command)`. `CommandHandler` validates each command (ownership of the team, complete lineup, match not finished, defense set before a play) and returns a `Result`; `World.getLiveSimulator(matchId)` returns the simulator holding the in-progress state for the session. `MatchSimulator` reports every play as a `MatchEvent` (stored in `MatchPlayByPlay` with its `eventType` and rendered text); the GUI renders the text and does not parse it.
-- **Instance-scoped `World` façade** — `World` owns clubs, leagues, teams, players, matches, the clock (`ClockManager`) and user focus (`UserManager`). Core classes receive `World` (or the value they need, such as the current year) explicitly — there are no singletons in `softman-core`. `World.advanceTo(date)` runs the explicit day tick synchronously and returns an `AdvanceResult`; `confirmNextDay()` asks the `IConfirmationPrompt` when the current day is unfinished, so tests need no `testMode` flag.
+- **Instance-scoped `World` façade** — `World` owns clubs, leagues, teams, players, matches, the clock (`ClockManager`) and user focus (`UserManager`). Core classes receive `World` (or the value they need, such as the current year) explicitly — there are no singletons in `softman-core`. `World.advanceTo(date)` runs the explicit day tick synchronously and returns an `AdvanceResult`; `confirmNextDay()` asks the `IConfirmationPrompt` when the current day is unfinished, so no `testMode` flag is needed.
 - **Desktop shell singletons** — `Softman` holds the active `World` and replaces it with a fresh instance on New game / Load game; GUI frames and tabs in `softman-desktop` still expose `getInstance()` and re-bind to the active `World` in `MainLayout.setUp()`.
 - **`Result` record** — `(boolean ok, String message)` returned from most mutating operations instead of exceptions; `ErrorUtils.handleException()` converts throwables into it. `World.advanceTo()` returns an `AdvanceResult` that wraps a `Result` with the day and match counts.
 - **Domain / data split** — rich domain objects (`Player`, `Team`, …) wrap plain Lombok data holders in `logic.core.data` that extend `AbstractEntity` (only `getId()` + `equals`/`hashCode`).
@@ -114,7 +114,6 @@ graph TD
 - **Core purity** — `softman-core` has no JavaFX or JDBC dependencies; domain classes carry no persistence annotations (schema lives in `TableConfigs`).
 - **Randomness** — no `new Random()` or `Math.random()` in `softman-core`; take the world RNG (`World.getRandom()`) or the per-match generator (`World.getMatchRandom(matchId)`) as a parameter.
 - **GUI** — Plain Java with no FXML; UI is built via `gui.kit`, hex colours live only in the `.root` token block of `softman.css`, `sm-` prefixed style classes are mirrored in `Tokens`, and layout avoids pixel positioning (history: [docs/archive/2026-javafx-gui-update.md](./docs/archive/2026-javafx-gui-update.md)).
-- **Tests** — JUnit Jupiter + Hamcrest matchers; GUI is covered by a TestFX smoke test (see Tests).
 - **Working directory** — Runtime paths (`softman.db`, `sav/`, `log/`) resolve relative to the repo root; surefire and `javafx-maven-plugin` set `workingDirectory` to `${project.basedir}/..`.
 - No linters/formatters, git hooks, CI or containers are configured.
 
@@ -123,14 +122,11 @@ graph TD
 | Action | Command |
 | --- | --- |
 | Full build | `mvn clean install` |
-| Fast test run | `mvn -pl softman-<module> test` |
 | Fast compile check | `mvn -pl softman-desktop -am compile` |
-| Test (headless) | `mvn -pl softman-desktop -am test` |
-| Test (visible window) | `mvn -pl softman-desktop -am test "-Dtest.glass.platform=Win"` |
 | Run | `mvn -pl softman-desktop -am javafx:run` |
 | Debug (JDWP :8000, waits for the debugger) | `mvn -pl softman-desktop -am javafx:run@debug` |
 
-Local Maven build cache (`.mvn/maven-build-cache-config.xml`) is enabled by default: unchanged modules restore compiled classes/artifacts from `~/.m2/build-cache/` and skip tests. Pass `-Dmaven.build.cache.enabled=false` to bypass the cache for a single run.
+Local Maven build cache (`.mvn/maven-build-cache-config.xml`) is enabled by default: unchanged modules restore compiled classes/artifacts from `~/.m2/build-cache/` and skip the compile step. Pass `-Dmaven.build.cache.enabled=false` to bypass the cache for a single run.
 
 Windows PowerShell 5.1 output redirection rules are in [AGENTS.md](./AGENTS.md#build-and-shell).
 
@@ -238,14 +234,6 @@ Known bugs in the features below are tracked in [.creed/BACKLOG.md](./.creed/BAC
 - **Playoffs / cups / international competition** — none.
 - Fullscreen mode, custom window chrome, and exit confirmation are all commented out ("before going live").
 
-## Tests
-
-- `softman-core` — `AbstractEntityTest`, `WorldTest` (incl. the walk-off rule and multi-world isolation), `ClockManagerTest`, `ClubTest`, `LeagueTest`, `LineupTest` (incl. substitutions), `MatchTest`, `PlayerTest`, `SeededRandomTest` (same seed and match ID give the same sequence, restored seed, `SimUtils` outcomes replay), `StatsUtilsTest` (pitch-count invariants per `PAOutcome`), `TeamTest`, `UserManagerTest`, helper `TestUtils` (`getTestRandom()` uses a fixed seed). Pure in-memory; no test touches a database.
-- `softman-desktop` — `GuiSmokeTest` (TestFX, `Headless` glass platform, `-Dtest.glass.platform=Win` shows the window): all tabs present and render, `switchTo` navigation, every tile constructs and loads, kit components, dark theme; `LineupTileTest`: player chip drag ghost, swap/cancel behavior, and lineup drop visual feedback.
-- `softman-db` — no test sources.
-
-**Not covered:** the persistence layer including the save/load round-trip, `MatchSimulator` and the `SimUtils` probability model (only the walk-off rule is checked statistically), most `StatsUtils` computations, GUI behaviour beyond smoke rendering, `SimulationService` concurrency.
-
 ## Repository Layout and Resources
 
 ```text
@@ -255,9 +243,9 @@ SoftMan/
 ├── lombok.config           # log field renamed to LOG
 ├── names.sql               # seed data for the softman.db name pool
 ├── softman.db              # read-only name-pool DB
-├── softman-core/           # src/main (see Package map), src/test (pure in-memory JUnit, elrh.softman.test)
+├── softman-core/           # src/main (see Package map)
 ├── softman-db/             # src/main only, package elrh.softman.db
-├── softman-desktop/        # src/main (Softman + gui.*, resources below), src/test (GuiSmokeTest)
+├── softman-desktop/        # src/main (Softman + gui.*, resources below)
 ├── docs/                   # archive/ (2026-javafx-gui-update.md, 2026-architecture-changes.md), screenshots/old
 ├── .github/instructions/   # gui.instructions.md (applies to softman-desktop/**)
 ├── .agents/skills/         # AgentCreed skills
@@ -274,6 +262,6 @@ SoftMan/
 | `softman-desktop/src/main/resources/img/teams/` | club logos |
 | `softman-desktop/src/main/resources/img/vecteezy/` | field, blank avatars |
 | `softman-desktop/src/main/resources/img/` | `ball.png` (menu brand), `stadium.jpg` (CSS background) |
-| `softman-desktop/src/main/resources/logback.xml` | INFO level → console + `log/softman.log` (a test-scoped `logback-test.xml` lives in `softman-core/src/test/resources`) |
+| `softman-desktop/src/main/resources/logback.xml` | INFO level → console + `log/softman.log` |
 | `names.sql` | first/last names seeding `softman.db` |
 | `log/`, `sav/` | Runtime folders resolved against the repo root; `log` is auto-created by Logback and `sav` by `GameDatabase` |

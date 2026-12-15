@@ -8,6 +8,11 @@ Group entries under `## YYYY-MM-DD` headings with the newest day at the top (imm
 
 <!-- ↑↑↑ agentcreed ↑↑↑ -->
 
+## 2026-12-15
+
+- User decision: all test files deleted and test rules removed from `AGENTS.md`, `ARCHITECTURE.md` and `gui.instructions.md` to speed up feature development. Tests are a deliberate non-goal until the user reinstates them.
+- Repo tests (JUnit, Hamcrest, TestFX) conflict with AgentCreed `creed-dev` Tests rules; overridden in the project-specific part of `AGENTS.md`.
+
 ## 2026-12-12
 
 - AtlantaFX `ComboBox` `.arrow` reports `0` preferred width, so `ComboBoxBaseSkin` sizes `.arrow-button` from its left+right padding alone; tightening `.arrow-button` horizontal padding clips the chevron against the right border unless right padding accounts for half the chevron width (`0.85em` right / `0.5em` left on `.sm-position-combo`).

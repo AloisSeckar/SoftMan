@@ -15,4 +15,4 @@ applyTo: "softman-desktop/**"
 - No `setLayoutX/Y`, no `AnchorPane` pixel anchors, no fixed px sizes
 - UI libraries: AtlantaFX, Ikonli (Feather pack) for icons, ControlsFX; add others only if well-maintained OSS (MaterialFX and JFoenix are dead). BootstrapFX, Medusa and FontAwesomeFX are removed — do not add them back
 - When restyling, change view construction only; keep public methods (`setMatch`, `reload`, `refresh`, listener registration) and logic untouched
-- Verify with `mvn -q -pl softman-desktop -am test` (TestFX smoke test), then stop — see Verification split in `AGENTS.md`
+- Verify with `mvn -q -pl softman-desktop -am compile`, then stop — see Verification split in `AGENTS.md`

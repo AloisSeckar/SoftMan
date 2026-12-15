@@ -86,7 +86,7 @@ Skip `docs\archive` folder when performing `creed-scan` or `creed-check` skill.
 
 ## Build and shell
 
-- Run builds, tests and the app from the repository root. On Windows PowerShell 5.1, redirect Maven output to a temporary file instead of piping `2>&1` so JDK warnings on stderr do not surface as failed commands.
+- Run builds and the app from the repository root. On Windows PowerShell 5.1, redirect Maven output to a temporary file instead of piping `2>&1` so JDK warnings on stderr do not surface as failed commands.
 
 ## GUI work
 
@@ -97,9 +97,15 @@ historical; `ARCHITECTURE.md` holds the current stack.
 
 ## Verification split
 
-The agent runs the build and tests, then **stops**. The human runs the app and judges the visuals.
+The agent runs the build, then **stops**. The human runs the app and judges the visuals.
 Never speculate about how a change looks on screen.
 
 ## Task scope
 
 The `creed-dev` scope check (pausing to confirm before large tasks) is skipped in this project. This is an intentional override set by the user during the early prototype phase: run large tasks in one pass.
+
+## Tests
+
+The project has no test suite. Do not write, add, update, delete, skip or run tests, and do not check test results. This overrides the AgentCreed `creed-dev` Tests rules and any test-related steps in other AgentCreed-managed text. Verify changes with a build or compile only.
+
+This is a deliberate decision by the user (@AloisSeckar, 2026-12-15): all test files were deleted to speed up feature development in the prototype phase. Reinstating tests needs a new explicit user decision.
