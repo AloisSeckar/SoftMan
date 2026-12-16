@@ -38,7 +38,13 @@ public class AssociationFactory {
         new ClubSpec("POLAR BEARS", "PBE", "Fairbanks", "polar-bears", "Glacier Dome", "#F0F8FF"),
         new ClubSpec("NIGHT OWLS", "NOW", "Rayne", "night-owls", "Moonlight Field", "#191970"),
         new ClubSpec("GATORS", "GAT", "Bayou Vista", "gators", "Swamp Grounds", "#556B2F"),
-        new ClubSpec("RHINOS", "RHI", "Kearney", "rhinos", "Iron Ridge", "#708090")
+        new ClubSpec("RHINOS", "RHI", "Kearney", "rhinos", "Iron Ridge", "#708090"),
+        new ClubSpec("ANGRY DUCKS", "DUC", "Rockport", "angry-ducks", "Duck Pond", "#32CD32"),
+        new ClubSpec("DAEMONS", "DMN", "Ashford", "daemons", "Demon Gate", "#FF3B3B"),
+        new ClubSpec("RED BEARS", "RDB", "Kodiak Ridge", "red-bears", "Bear Den", "#B22222"),
+        new ClubSpec("SKULLS", "SKL", "Dunmore", "skulls", "Skull Crypt", "#00BFFF"),
+        new ClubSpec("MIGHTY APES", "MAP", "Bamboo Creek", "mighty-apes", "Jungle Arena", "#E67E22"),
+        new ClubSpec("ROARING DRAGONS", "RDR", "Ember Hollow", "roaring-dragons", "Dragon Lair", "#FFC107")
     );
 
     public static void populateAssociation(World world) {

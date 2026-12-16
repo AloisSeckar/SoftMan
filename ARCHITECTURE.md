@@ -164,7 +164,7 @@ The last four have no domain counterpart — they are join/snapshot rows (`TeamP
 Entry points: `Softman` (JavaFX `Application`), `AssociationFactory.populateAssociation()` (world generation), `SqliteGameRepository` (save/load) with the schema in `TableConfigs`.
 
 1. `Softman.setupGame()` → installs `SqliteNameSource` and `SqliteGameRepository`, then **loads `sav/game-career.db` if it exists**; world generation runs only when there is no save file or the load fails.
-2. `AssociationFactory.populateAssociation()` → registers 24 hardcoded clubs, creates three men's leagues: "1st League Men" (10 "A" teams from the first 10 clubs), "2nd League Men" ("B" teams of the first 4 clubs plus "A" teams of clubs 11-16) and "3rd League Men" ("A" teams of clubs 17-24 plus "B" teams of clubs 5-6). Each team gets 20 random players and each league schedules its season. Forces the user onto `CLUB01`, which plays "A" in 1st league and "B" in 2nd league. Women and junior leagues remain commented out.
+2. `AssociationFactory.populateAssociation()` → registers 30 hardcoded clubs (clubs 25-30 are not placed in any league yet), creates three men's leagues: "1st League Men" (10 "A" teams from the first 10 clubs), "2nd League Men" ("B" teams of the first 4 clubs plus "A" teams of clubs 11-16) and "3rd League Men" ("A" teams of clubs 17-24 plus "B" teams of clubs 5-6). Each team gets 20 random players and each league schedules its season. Forces the user onto `CLUB01`, which plays "A" in 1st league and "B" in 2nd league. Women and junior leagues remain commented out.
 3. `Softman.setupStage()` creates `SimulationController` and wires the confirmation prompt, then `MainLayout.setUp()` builds the UI. The game starts on the initial or loaded date.
 4. User advances time with **Next day** / **Simulate until** in `ActionFrame` → `SimulationController` → `SimulationService` (JavaFX `Service` calling `World.advanceTo(date)`; each day's matches are simulated in parallel by `DayMatchSimulation` on `ForkJoinPool`) → progress spinner.
 5. Matches can also be played in `MatchTab` — *Play game* (one play per click), *Simulate inning*, *Simulate game* — with manual substitutions / position changes for the user's team. `ScheduleRowTile` rows offer simulate / play / view icon buttons.
@@ -194,7 +194,7 @@ Known bugs in the features below are tracked in [.creed/BACKLOG.md](./.creed/BAC
 
 ### Implemented
 
-- World generation: 24 clubs, teams, procedurally-named players with portraits.
+- World generation: 30 clubs, teams, procedurally-named players with portraits.
 - Season scheduling (36 rounds, weekly, 10 teams per league).
 - Three men's leagues with promotion/relegation between neighbouring tiers at each 1 January.
 - League switcher in the app bar (`FocusFrame`): choosing a league selects the user's team in it; `StandingsTab` and `ClubTab` follow the displayed league.
