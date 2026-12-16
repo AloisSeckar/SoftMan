@@ -10,6 +10,9 @@ Group entries under `## YYYY-MM-DD` headings with the newest day at the top (imm
 
 ## 2026-12-15
 
+- League schedule redesign (12 teams, 22 playing weeks): Wednesday games go after the weekend before the summer break and before the weekend after it, so every game stays inside April–September. Summer break ends just before the first Wednesday of August, so games resume then (not centred).
+- Home/away alternation: Hosts are chosen per round from the previous round's roles, separately for weekends and Wednesdays; the second go mirrors the first to keep 3/3 per pair.
+- Wednesday opponent must differ from the weekends around it: using the next circle-method round repeated the following weekend's opponent (fixed by using a round half a go ahead).
 - Substitution strategy is a per-team attribute (`TeamInfo.substitutionStrategy`, persisted, schema v8); `MatchSimulator` resolves one strategy per team at match start. The choice is code-only for now (no UI).
 - `PREFER_*` substitution strategies extend `RandomSubstitutionStrategy` and override only the pinch-hitter roll; pinch runners and defense stay random. The pull odds are `(PA - 1) / 3` (completed PAs without H/BB/HP), so the pull is never certain before the 4th PA.
 

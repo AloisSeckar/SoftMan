@@ -76,26 +76,24 @@ public class AssociationFactory {
          */
 
         var leagueMen1 = world.getLeagues(year).get(0);
-        var leagueMenTeams1 = createTeams(world, PlayerLevel.MSEN, clubs.subList(0, 10));
+        var leagueMenTeams1 = createTeams(world, PlayerLevel.MSEN, clubs.subList(0, 12));
         leagueMenTeams1.forEach(team -> world.registerTeamIntoLeague(leagueMen1.getId(), team));
         leagueMen1.scheduleMatches(world);
 
-        // "B" teams must be formed after 1st league teams so that the 1st league teams are the "A" teams
         var leagueMen2 = world.getLeagues(year).get(1);
-        var leagueMenTeams2 = new ArrayList<Team>();
-        leagueMenTeams2.addAll(createTeams(world, PlayerLevel.MSEN, clubs.subList(0, 4)));
-        leagueMenTeams2.addAll(createTeams(world, PlayerLevel.MSEN, clubs.subList(10, 16)));
+        var leagueMenTeams2 = createTeams(world, PlayerLevel.MSEN, clubs.subList(12, 24));
         leagueMenTeams2.forEach(team -> world.registerTeamIntoLeague(leagueMen2.getId(), team));
         leagueMen2.scheduleMatches(world);
 
         leagueMen1.getLeagueInfo().setLeagueBelow(leagueMen2.getId());
         leagueMen2.getLeagueInfo().setLeagueAbove(leagueMen1.getId());
 
-        // "A" teams of the 8 new clubs and "B" teams of clubs 5-6 (their "A" teams play in 1st league)
+        // "B" teams must be formed after 1st league teams so that the 1st league teams are the "A" teams
+        // league 3: "A" teams of the last 6 clubs and "B" teams of clubs 0-5 (their "A" teams play in 1st league)
         var leagueMen3 = world.getLeagues(year).get(2);
         var leagueMenTeams3 = new ArrayList<Team>();
-        leagueMenTeams3.addAll(createTeams(world, PlayerLevel.MSEN, clubs.subList(16, 24)));
-        leagueMenTeams3.addAll(createTeams(world, PlayerLevel.MSEN, clubs.subList(4, 6)));
+        leagueMenTeams3.addAll(createTeams(world, PlayerLevel.MSEN, clubs.subList(24, 30)));
+        leagueMenTeams3.addAll(createTeams(world, PlayerLevel.MSEN, clubs.subList(0, 6)));
         leagueMenTeams3.forEach(team -> world.registerTeamIntoLeague(leagueMen3.getId(), team));
         leagueMen3.scheduleMatches(world);
 

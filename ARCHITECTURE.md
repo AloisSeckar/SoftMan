@@ -164,7 +164,7 @@ The last four have no domain counterpart — they are join/snapshot rows (`TeamP
 Entry points: `Softman` (JavaFX `Application`), `AssociationFactory.populateAssociation()` (world generation), `SqliteGameRepository` (save/load) with the schema in `TableConfigs`.
 
 1. `Softman.setupGame()` → installs `SqliteNameSource` and `SqliteGameRepository`, then **loads `sav/game-career.db` if it exists**; world generation runs only when there is no save file or the load fails.
-2. `AssociationFactory.populateAssociation()` → registers 30 hardcoded clubs (clubs 25-30 are not placed in any league yet), creates three men's leagues: "1st League Men" (10 "A" teams from the first 10 clubs), "2nd League Men" ("B" teams of the first 4 clubs plus "A" teams of clubs 11-16) and "3rd League Men" ("A" teams of clubs 17-24 plus "B" teams of clubs 5-6). Each team gets 20 random players and each league schedules its season. Forces the user onto `CLUB01`, which plays "A" in 1st league and "B" in 2nd league. Women and junior leagues remain commented out.
+2. `AssociationFactory.populateAssociation()` → registers 30 hardcoded clubs, creates three men's leagues with 12 teams each: "1st League Men" ("A" teams of clubs 1-12), "2nd League Men" ("A" teams of clubs 13-24) and "3rd League Men" ("A" teams of clubs 25-30 plus "B" teams of clubs 1-6; "B" teams start in tier 3). Each team gets 20 random players and each league schedules its season. Forces the user onto `CLUB01`, which plays "A" in 1st league and "B" in 2nd league. Women and junior leagues remain commented out.
 3. `Softman.setupStage()` creates `SimulationController` and wires the confirmation prompt, then `MainLayout.setUp()` builds the UI. The game starts on the initial or loaded date.
 4. User advances time with **Next day** / **Simulate until** in `ActionFrame` → `SimulationController` → `SimulationService` (JavaFX `Service` calling `World.advanceTo(date)`; each day's matches are simulated in parallel by `DayMatchSimulation` on `ForkJoinPool`) → progress spinner.
 5. Matches can also be played in `MatchTab` — *Play game* (one play per click), *Simulate inning*, *Simulate game* — with manual substitutions / position changes for the user's team. `ScheduleRowTile` rows offer simulate / play / view icon buttons.
@@ -172,8 +172,11 @@ Entry points: `Softman` (JavaFX `Application`), `AssociationFactory.populateAsso
 
 ### Season structure
 
-- The clock starts on `Constants.START_DATE` (1 April); each season starts on `League.LEAGUE_START` (`MonthDay.of(4, 1)`) of the league's year, one round per week.
-- `getTotalRounds() = (teams - 1) * 4` → **36 rounds** for 10 teams (quadruple round-robin), 5 matches per round.
+- The clock starts on `Constants.START_DATE` (1 April). Each season runs from the first whole weekend of April to the last whole weekend of September of the league's year.
+- `getTotalRounds() = (teams - 1) * 2` → **22 playing weeks** for 12 teams. Each week has a Saturday+Sunday doubleheader (one team hosts both games) and one Wednesday game; 44 + 22 = 66 games per team. Every pair meets 6 times (3 home, 3 away).
+- Circle-method pairings: the first go (weeks 1-11) pairs teams per round, the second go repeats them with home/visitor mirrored. Wednesday pairings use the round half a go ahead (round 6 of 11), so they differ from the weekend before, the weekend after and the same week.
+- Home/away: weekend and Wednesday games are oriented separately. In the first go each pair's host is chosen greedily so that a team that was away in its previous weekend (or Wednesday) hosts now; ties are random. The second go is the mirror, so each pair still hosts 3 of its 6 games. Alternation is best effort, not guaranteed every week.
+- Summer break: the weekends in the span minus 22, placed directly before the first Wednesday of August, so games resume then. Wednesdays come after the weekend before the break and before the weekend after it, so all games stay inside the season window.
 - At each 1 January `recreateLeagues()` decides promotion/relegation top-down (the last 2 teams of each league go down, the best 2 of the league below come up; a club's "A" and "B" teams never end up in the same league), creates the new leagues, relinks `leagueAbove` / `leagueBelow` between them and schedules them (the user's focused league is refreshed).
 - Standings points = `wins * 2 + loses` (participation point per loss); tiebreak: points → games → run diff → RF → RA.
 
@@ -195,7 +198,7 @@ Known bugs in the features below are tracked in [.creed/BACKLOG.md](./.creed/BAC
 ### Implemented
 
 - World generation: 30 clubs, teams, procedurally-named players with portraits.
-- Season scheduling (36 rounds, weekly, 10 teams per league).
+- Season scheduling (22 playing weeks, 12 teams per league, weekend doubleheaders plus Wednesday games).
 - Three men's leagues with promotion/relegation between neighbouring tiers at each 1 January.
 - League switcher in the app bar (`FocusFrame`): choosing a league selects the user's team in it; `StandingsTab` and `ClubTab` follow the displayed league.
 - Full match simulation with play-by-play text, box score, mercy rules, substitutions, WBSC 3.2.4 / 3.2.5 DP/FLEX/OPO rules.
