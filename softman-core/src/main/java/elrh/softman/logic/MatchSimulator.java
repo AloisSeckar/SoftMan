@@ -1,6 +1,7 @@
 package elrh.softman.logic;
 
 import elrh.softman.logic.core.Lineup;
+import elrh.softman.logic.core.Team;
 import elrh.softman.logic.core.data.PlayerInfo;
 import elrh.softman.logic.core.data.PlayerRecord;
 import elrh.softman.logic.core.data.MatchPlayByPlay;
@@ -16,6 +17,7 @@ import elrh.softman.logic.core.data.PlayerAttributes;
 import elrh.softman.logic.interfaces.ISubstitutionStrategy;
 import elrh.softman.utils.*;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.UUID;
 import java.util.random.RandomGenerator;
 import lombok.Getter;
@@ -304,7 +306,7 @@ public class MatchSimulator {
     }
 
     /**
-     * Starts a scheduled match by populating match-owned lineups from both teams' current default lineups.
+     * Starts a scheduled match with reassessed lineups, except for a manually managed team.
      * Does nothing if the match has already started.
      */
     public void startMatch() {
@@ -312,8 +314,10 @@ public class MatchSimulator {
             return;
         }
         var matchId = match.getId();
-        var awayDefault = world.getTeamById(match.getMatchInfo().getAwayTeamId()).getDefaultLineup();
-        var homeDefault = world.getTeamById(match.getMatchInfo().getHomeTeamId()).getDefaultLineup();
+        var awayTeam = world.getTeamById(match.getMatchInfo().getAwayTeamId());
+        var homeTeam = world.getTeamById(match.getMatchInfo().getHomeTeamId());
+        var awayDefault = startingLineup(awayTeam, awayStrategy);
+        var homeDefault = startingLineup(homeTeam, homeStrategy);
         var matchStr = String.format("%s @ %s",
             awayDefault.getLineupInfo().getTeamShortName(),
             homeDefault.getLineupInfo().getTeamShortName());
@@ -325,6 +329,46 @@ public class MatchSimulator {
         match.start(awayLineup, homeLineup);
 
         emit(new MatchEvent.GameStart(awayLineup.getLineupInfo().getTeamName(), homeLineup.getLineupInfo().getTeamName()));
+    }
+
+    private Lineup startingLineup(Team team, ISubstitutionStrategy strategy) {
+        if (!autoSimulation && team.getId().equals(managedTeamId)) {
+            return team.getDefaultLineup();
+        }
+        var candidates = strategy.rankCandidates(this, team.getPlayers());
+        if (candidates.size() < Lineup.BATTING_SPOTS) {
+            throw new IllegalStateException("Not enough players for " + team.getName());
+        }
+        boolean useDP = candidates.size() >= Lineup.POSITION_PLAYERS && random.nextBoolean();
+        int starterCount = useDP ? Lineup.POSITION_PLAYERS : Lineup.BATTING_SPOTS;
+        var starters = new ArrayList<>(candidates.subList(0, starterCount));
+        var pitcher = starters.stream().max((a, b) ->
+            Integer.compare(a.getAttributes().getPitchingSkill(), b.getAttributes().getPitchingSkill())).orElseThrow();
+        var positions = new ArrayList<>(Arrays.asList(CATCHER, FIRST_BASE, SECOND_BASE, THIRD_BASE,
+            SHORT_STOP, LEFT_FIELD, CENTER_FIELD, RIGHT_FIELD));
+        var lineup = new Lineup(team.getId(), team.getName(), team.getTeamInfo().getClubInfo().getShortName(), team.getLogo());
+
+        if (useDP) {
+            var flex = starters.remove(random.nextInt(starters.size()));
+            PlayerPosition position = flex == pitcher ? PITCHER : positions.remove(random.nextInt(positions.size()));
+            lineup.initPositionPlayer(Lineup.FLEX_SPOT, new PlayerRecord(flex, position));
+            positions.add(DESIGNATED_PLAYER);
+        }
+        for (int i = 0; i < starters.size(); i++) {
+            var player = starters.get(i);
+            PlayerPosition position;
+            if (player == pitcher) {
+                position = PITCHER;
+            } else {
+                position = positions.remove(random.nextInt(positions.size()));
+            }
+            lineup.initPositionPlayer(i + 1, new PlayerRecord(player, position));
+        }
+        int maxSubs = useDP ? Lineup.SUBSTITUTES - 1 : Lineup.SUBSTITUTES;
+        for (int i = 0; i < maxSubs && starterCount + i < candidates.size(); i++) {
+            lineup.initSubstitute(i + 1, new PlayerRecord(candidates.get(starterCount + i), null));
+        }
+        return lineup;
     }
 
     private void setUpInning() {

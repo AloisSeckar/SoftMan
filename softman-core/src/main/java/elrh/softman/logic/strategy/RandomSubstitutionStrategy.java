@@ -5,6 +5,9 @@ import elrh.softman.logic.core.Lineup;
 import elrh.softman.logic.core.data.PlayerInfo;
 import elrh.softman.logic.enums.PlayerPosition;
 import elrh.softman.logic.interfaces.ISubstitutionStrategy;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.random.RandomGenerator;
 
 public class RandomSubstitutionStrategy implements ISubstitutionStrategy {
@@ -26,6 +29,15 @@ public class RandomSubstitutionStrategy implements ISubstitutionStrategy {
 
     public RandomSubstitutionStrategy(RandomGenerator random) {
         this.random = random;
+    }
+
+    @Override
+    public List<PlayerInfo> rankCandidates(MatchSimulator sim, List<PlayerInfo> candidates) {
+        var ranked = new ArrayList<>(candidates);
+        for (int i = ranked.size() - 1; i > 0; i--) {
+            Collections.swap(ranked, i, random.nextInt(i + 1));
+        }
+        return ranked;
     }
 
     @Override

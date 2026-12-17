@@ -141,7 +141,7 @@ All entities are identified by `UUID`.
 - **Team** → 20 generated **PlayerInfo**s + a `defaultLineup`; belongs to a `LeagueInfo`.
 - **Player** → `PlayerInfo` (name, gender, birth year, jersey #, portrait) + `PlayerAttributes` + per-match `PlayerStats` lines; season, league and career totals are derived from them.
 - **League** → teams, matches, `Standing` map (keyed by team UUID); knows `leagueAbove` / `leagueBelow` for promotion/relegation.
-- **Match** → `MatchInfo` + away/home `Lineup` (`null` while `SCHEDULED`; populated from the teams' current default lineups via `Lineup.forMatch` when started by `StartMatch` or simulation) + `BoxScore` + `MatchPlayByPlay` list.
+- **Match** → `MatchInfo` + away/home `Lineup` (`null` while `SCHEDULED`; created when the match starts, using the managed team's default lineup for manual play and reassessed lineups for other teams) + `BoxScore` + `MatchPlayByPlay` list.
 - **Lineup** → 9 batting spots + 10th non-batting FLEX spot (`ArrayList<PlayerRecord>` per spot to model substitutions) + up to 8 substitutes (7 when DP/FLEX is used, 17-player lineup card cap); implements WBSC 3.2.4 / 3.2.5 DP, FLEX and OPO rules with `flexActive`, `flexInDpSpot`, `dpReEntered` and `flexReEntered` persisted on `LineupInfo`.
 
 ### Player attributes (16, all `1..100`, randomly rolled)
@@ -188,6 +188,7 @@ Entry points: `Softman` (JavaFX `Application`), `AssociationFactory.populateAsso
 - Box score, hits, errors, and full batting/pitching/fielding stat lines are produced by `StatsUtils.saveStats()` into the in-memory model.
 - Every play is emitted as a typed `MatchEvent` (`MatchSimulator.emit`) and stored in `Match.playByPlay` as a `MatchPlayByPlay` row holding the event kind (`eventType`) and its text. Play-by-play is always collected, including auto-simulated matches; `MatchTab` renders it with `Match.getPlayByPlayText()` on each refresh. The stats printout is computed on demand from the match lineups (`StatsUtils.getLineupStatsText`) and appended to `getPlayByPlayText()` of finished matches; matches saved earlier keep it as a play-by-play entry.
 - In-game substitutions: each team's `TeamInfo.substitutionStrategy` (`SubstitutionStrategyType`: `RANDOM`, `PREFER_ATTRIBUTES`, `PREFER_STATS`, `PREFER_YOUNG`; picked at random per team by `TeamFactory` on creation) is resolved per match by `MatchSimulator`; the strategy decides for AI teams and for the user's team during auto-simulation, otherwise the user substitutes manually. The `PREFER_*` strategies pinch hit for a batter with 0 H/BB/HP after 2 PAs, with odds of 1/3, 2/3, then 100% for each further PA; the replacement is the best available by batting skill, current-season AVG, or youngest age (ties random). Pinch runners and defense use the random logic. Defense is re-settled automatically if a lineup becomes invalid.
+- Before a match starts, each automated team ranks its full roster using the same strategy criteria and fills its starters and bench in that order. Ties are random, as is the decision to use DP/FLEX. The best pitcher among the selected starters pitches; other defensive positions are random. When a match is opened for manual play, the managed team's default lineup is kept; direct simulation reassesses both teams. Match lineups do not change the default lineups.
 - Randomness: every roll uses the generator passed in (per-match from `World.getMatchRandom`, or the world RNG for factories). `StatsUtils` mutates player fatigue during simulation, so re-simulating the same players does not reproduce results.
 - Fatigue increases per `ActivityType` after a match and recovers each new day.
 
@@ -234,7 +235,7 @@ Known bugs in the features below are tracked in [.creed/BACKLOG.md](./.creed/BAC
 - **Club selection** — user is force-assigned `CLUB01`.
 - **Player aging / development / retirement** — age is computed, but nothing changes attributes over time.
 - **Finance model** — `START_FUNDS` is set and displayed, never spent or earned.
-- **AI opponent management** — CPU teams never change lineups or rosters.
+- **AI roster management** — CPU teams do not change their rosters.
 - **Playoffs / cups / international competition** — none.
 - Fullscreen mode, custom window chrome, and exit confirmation are all commented out ("before going live").
 

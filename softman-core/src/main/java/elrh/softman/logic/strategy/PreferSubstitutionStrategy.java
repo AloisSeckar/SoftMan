@@ -4,6 +4,8 @@ import elrh.softman.logic.MatchSimulator;
 import elrh.softman.logic.core.Lineup;
 import elrh.softman.logic.core.data.PlayerInfo;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.random.RandomGenerator;
 
 // pinch hits for batters without H/BB/HP after 2 PAs, choosing the best available replacement by rank()
@@ -20,6 +22,13 @@ public abstract class PreferSubstitutionStrategy extends RandomSubstitutionStrat
 
     // higher rank is better; ties are broken randomly
     protected abstract double rank(MatchSimulator sim, PlayerInfo candidate);
+
+    @Override
+    public List<PlayerInfo> rankCandidates(MatchSimulator sim, List<PlayerInfo> candidates) {
+        var ranked = super.rankCandidates(sim, candidates);
+        ranked.sort(Comparator.comparingDouble((PlayerInfo player) -> rank(sim, player)).reversed());
+        return ranked;
+    }
 
     @Override
     protected void evaluatePinchHitter(MatchSimulator sim, Lineup lineup) {

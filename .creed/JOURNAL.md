@@ -8,6 +8,12 @@ Group entries under `## YYYY-MM-DD` headings with the newest day at the top (imm
 
 <!-- ↑↑↑ agentcreed ↑↑↑ -->
 
+## 2026-12-17
+
+- Before matches, automated teams rank the full roster with their existing substitution strategy and choose DP/FLEX randomly. A manually opened match keeps the managed team's default lineup.
+- Same-day matches involving the same team run in order, so lineup selection can use statistics from earlier games without concurrent access to that team's players.
+- Removed same-team daily match sequencing: the current schedule has one match per team per day; the weekend pair is played on separate days.
+
 ## 2026-12-15
 
 - League schedule redesign (12 teams, 22 playing weeks): Wednesday games go after the weekend before the summer break and before the weekend after it, so every game stays inside April–September. Summer break ends just before the first Wednesday of August, so games resume then (not centred).
