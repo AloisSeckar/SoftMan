@@ -76,9 +76,8 @@ final class TableConfigs {
         uuid("awayLineupId"), uuid("homeLineupId"),
         col("status"), col("homeTeamFinishedBatting"));
 
-    static final DatabaseTableConfig<MatchPlayByPlay> MATCH_PLAY_BY_PLAY = config(MatchPlayByPlay.class, "softman_match_pbp",
-        id("matchPlayByPlayId"),
-        uuid("matchId"), col("ord"), col("eventType"), col("play"));
+    static final DatabaseTableConfig<PlayByPlayBlock> MATCH_PLAY_BY_PLAY = config(PlayByPlayBlock.class, "softman_match_pbp",
+        id("matchId"), col("compressed", DataType.BYTE_ARRAY));
 
     static final DatabaseTableConfig<PlayerRecord> PLAYER_RECORD = config(PlayerRecord.class, "softman_player_record",
         id("playerRecordId"),

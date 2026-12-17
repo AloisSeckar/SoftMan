@@ -73,7 +73,7 @@ graph TD
 | desktop | `gui.table` | `LeagueStadingsTable`, `TeamPlayersTable` |
 | desktop | `gui.sim` | `SimulationController`, `SimulationService` |
 | desktop | `gui.utils` | `FormatUtils`, `GUIUtils`, `InfoUtils` |
-| db | `db` | `GameDatabase` (connection + DAOs), `TableConfigs` (the whole schema), `SqliteGameRepository`, `SqliteNameSource`, `LocalDatePersister`, and the persistence-only rows `GameMeta`, `TeamPlayerRow`, `LineupSpotRow`, `BoxScoreRow` |
+| db | `db` | `GameDatabase` (connection + DAOs), `TableConfigs` (the whole schema), `SqliteGameRepository`, `SqliteNameSource`, `LocalDatePersister`, and persistence-only rows including `GameMeta` and `PlayByPlayBlock` |
 | core | `logic` | `World`, `MatchSimulator`, `AdvanceResult`, `DayMatchSimulation`, `Result` (a `record`) |
 | core | `logic.commands` | `Command` (sealed records the GUI sends: `SetLineup`, `Substitute`, `ChangePosition`, `DpPlayDefenseForFlex`, `StartMatch`, `PlayMatch`), `CommandHandler` (validates and executes them, owns the live `MatchSimulator` of each match) |
 | core | `logic.events` | `MatchEvent` (sealed typed match events, each rendering its play-by-play text) |
@@ -95,7 +95,7 @@ graph TD
 - **`Result` record** — `(boolean ok, String message)` returned from most mutating operations instead of exceptions; `ErrorUtils.handleException()` converts throwables into it. `World.advanceTo()` returns an `AdvanceResult` that wraps a `Result` with the day and match counts.
 - **Domain / data split** — rich domain objects (`Player`, `Team`, …) wrap plain Lombok data holders in `logic.core.data` that extend `AbstractEntity` (only `getId()` + `equals`/`hashCode`).
 - **Ports & adapters at the edges** — core defines the ports in `logic.interfaces`. `Softman.setupGame()` wires `SqliteGameRepository` (`IGameRepository`) and `SqliteNameSource` (`INameSource`); `Softman.setupStage()` creates `SimulationController` and wires `InfoUtils::confirm` (`IConfirmationPrompt`). The `ISubstitutionStrategy` implementations are `RandomSubstitutionStrategy` and its `PreferSubstitutionStrategy` subclasses.
-- **Snapshot persistence** — `SqliteGameRepository` saves/loads the whole world in one transaction, guarded by `GameMeta.SCHEMA_VERSION`; nothing touches the database during simulation.
+- **Snapshot persistence** — `SqliteGameRepository` writes the whole world in a transaction to a fresh database and then replaces the previous save. Loading is guarded by `GameMeta.SCHEMA_VERSION`; nothing touches the database during simulation. Each match's play-by-play is stored as a versioned zlib-compressed block that retains event IDs, order, types and text.
 - **Schema lives outside the domain** — OrmLite `DatabaseTableConfig`s are built by hand in `softman-db/TableConfigs`, so no persistence annotations leak into core.
 - **UUID identity** — every entity is keyed by `UUID`; managers hold `LinkedHashMap<UUID, …>` to keep insertion order stable.
 - **Seeded RNG** — `World` owns one `RandomGenerator` (`SplittableRandom`) seeded from a stored `long` (`World.getSeed()`, `World()` draws it with `SecureRandom`, `restoreSeed` on load). Per-match generators come from `World.getMatchRandom(matchId)`, derived from the world seed and match ID. Generators are passed explicitly into simulation and factory code.
@@ -155,9 +155,9 @@ Derived: `battingSkill`, `pitchingSkill`, `fieldingSkill`, `physicalSkill`, `tot
 `softman_club_info`, `softman_league_info`, `softman_team_info`, `softman_lineup_info`, `softman_match_info`,
 `softman_match_pbp`, `softman_player_info`, `softman_player_attributes`, `softman_player_record`,
 `softman_player_stats`, `softman_standing`, `softman_team_player`, `softman_lineup_spot`,
-`softman_box_score`, `softman_game_meta`.
+`softman_box_score`, `softman_training`, `softman_game_meta`.
 
-The last four have no domain counterpart — they are join/snapshot rows (`TeamPlayerRow`, `LineupSpotRow`, `BoxScoreRow`) plus save-file metadata (`GameMeta`: schema version, save date, clock dates, user focus, world seed).
+`softman_match_pbp` holds one compressed block per match with events. Join/snapshot rows (`TeamPlayerRow`, `LineupSpotRow`, `BoxScoreRow`, `TrainingRow`) and save-file metadata (`GameMeta`: schema version, save date, clock dates, user focus, world seed) have no domain counterpart.
 
 ## Game Flow
 
@@ -168,7 +168,7 @@ Entry points: `Softman` (JavaFX `Application`), `AssociationFactory.populateAsso
 3. `Softman.setupStage()` creates `SimulationController` and wires the confirmation prompt, then `MainLayout.setUp()` builds the UI. The game starts on the initial or loaded date.
 4. User advances time with **Next day** / **Simulate until** in `ActionFrame` → `SimulationController` → `SimulationService` (JavaFX `Service` calling `World.advanceTo(date)`; each day's matches are simulated in parallel by `DayMatchSimulation` on `ForkJoinPool`) → progress spinner.
 5. Matches can also be played in `MatchTab` — *Play game* (one play per click), *Simulate inning*, *Simulate game* — with manual substitutions / position changes for the user's team. `ScheduleRowTile` rows offer simulate / play / view icon buttons.
-6. Closing the window by any route (title bar, Esc key, or Game → Exit via `Softman.requestClose()`) passes through the stage's close-request handler (`Softman.onCloseRequest`, where the quit confirmation belongs; currently disabled) and ends in `Softman.stop()` → `saveGame("career")`, which writes the whole world in one transaction.
+6. Closing the window by any route (title bar, Esc key, or Game → Exit via `Softman.requestClose()`) passes through the stage's close-request handler (`Softman.onCloseRequest`, where the quit confirmation belongs; currently disabled) and ends in `Softman.stop()` → `saveGame("career")`, which writes the whole world to a fresh database in one transaction.
 
 ### Season structure
 
@@ -211,7 +211,7 @@ Known bugs in the features below are tracked in [.creed/BACKLOG.md](./.creed/BAC
 - Team tab: left half is a month calendar (Monday-first weeks, January to December of the current year) with home/away match days (opponent logo, team name on hover) and scheduled trainings; cells are two thirds as high as wide; right half is the team roster.
 - Training scheduling — `ScheduleTraining` / `CancelTraining` commands (managed team, today or later, current year, not on a match day). The calendar selects a day by clicking it and changes its training via the *Schedule training* / *Cancel training* buttons. A training runs when the clock leaves its day; `World.conductTraining` is a stub that applies `increaseFatigue(ActivityType.TRAINING)` to all team players. Trainings persist in `softman_training`.
 - Time control: next day, simulate-until-date, simulate single inning, day/round browsing, spinner + background simulation.
-- **Save / load** — the entire world (clubs, leagues, teams, players, lineups, matches, box scores, play-by-play, standings, clock and user focus) round-trips through `SqliteGameRepository` in a single transaction. Auto-load on start, auto-save on exit, plus Game → New game / Load game / Save game (all refresh the UI via `MainLayout.setUp()`).
+- **Save / load** — the persisted world (clubs, leagues, teams, players, lineups, matches, box scores, play-by-play, standings, clock and user focus) is saved through `SqliteGameRepository` in a single transaction and loaded from SQLite. Save schema 9 does not load older saves. Auto-load on start, auto-save on exit, plus Game → New game / Load game / Save game (all refresh the UI via `MainLayout.setUp()`).
 - GUI on AtlantaFX + Ikonli with a light/dark theme toggle.
 
 ### Partially implemented

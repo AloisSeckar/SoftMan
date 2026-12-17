@@ -9,12 +9,13 @@ import lombok.NoArgsConstructor;
 @Data @NoArgsConstructor
 public class GameMeta {
 
+    // 9: play-by-play is stored in one compressed block per match
     // 8: team info stores the substitution strategy of each team
     // 7: lineup info stores WBSC DP/FLEX state (flexActive, flexInDpSpot, dpReEntered, flexReEntered)
     // 6: play-by-play rows store the event type next to the rendered text
     // 5: world seed is stored so simulations replay from the saved seed
     // 4: player stats lines carry leagueLevel and leagueTier
-    static final int SCHEMA_VERSION = 8;
+    static final int SCHEMA_VERSION = 9;
 
     private UUID gameMetaId = UUID.randomUUID();
 

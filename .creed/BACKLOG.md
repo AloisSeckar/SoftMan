@@ -24,6 +24,7 @@ Carried over from the archived [2026-architecture-changes.md](../docs/archive/20
 4. **JPMS (optional)** — `module-info.java` per module; fixes the "unnamed module" JavaFX warning. **ARCHITECTURE.md:** Tech Stack (Language row), module table, Conventions.
 5. **Manager pillars** — training, transfer market, finances; build on top of the items above. **ARCHITECTURE.md:** Feature Status.
 6. **Seeded player names** — `SqliteNameSource` picks names with SQL `ORDER BY RANDOM()`, so names differ between runs even with the world seed fixed. Pick names through the world RNG (core-side) to make new worlds fully reproducible. **ARCHITECTURE.md:** Persistence/Ports & adapters if the port changes.
+7. **ARCHITECTURE.md: Persisted tables** — the table list omits `softman_training`, which `TableConfigs` and `SqliteGameRepository` use for scheduled training.
 
 ## Match substitutions
 

@@ -104,6 +104,10 @@ Never speculate about how a change looks on screen.
 
 The `creed-dev` scope check (pausing to confirm before large tasks) is skipped in this project. This is an intentional override set by the user during the early prototype phase: run large tasks in one pass.
 
+## Backward compatibility
+
+Since we are still in rapid development phase, no concerns about current saves should be made. If new feature breaks an old save, be it.
+
 ## Tests
 
 The project has no test suite. Do not write, add, update, delete, skip or run tests, and do not check test results. This overrides the AgentCreed `creed-dev` Tests rules and any test-related steps in other AgentCreed-managed text. Verify changes with a build or compile only.

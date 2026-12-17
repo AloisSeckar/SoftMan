@@ -9,13 +9,16 @@ import elrh.softman.logic.enums.MatchStatus;
 import elrh.softman.logic.interfaces.IGameRepository;
 import elrh.softman.utils.Constants;
 import elrh.softman.utils.ErrorUtils;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.util.*;
 import java.util.concurrent.Callable;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Writes and reads the whole game world in a single transaction.
+ * Saves the world in a new database transaction and restores it from the saved database.
  * Nothing here is called during simulation - the world lives in memory and is only snapshotted on demand.
  */
 @Slf4j
@@ -28,21 +31,46 @@ public class SqliteGameRepository implements IGameRepository {
 
     @Override
     public Result save(String gameId, World world) {
-        try (var db = GameDatabase.open(gameId, true)) {
-            inTransaction(db, () -> {
-                writeWorld(db, gameId, world);
-                return null;
-            });
+        Path temporaryDb = null;
+        try {
+            if (gameId == null || !gameId.matches("[A-Za-z0-9_-]+")) {
+                throw new IllegalArgumentException("Invalid game ID");
+            }
+            var directory = Path.of(GameDatabase.SAVE_DIR).toAbsolutePath().normalize();
+            Files.createDirectories(directory);
+            if (!directory.toRealPath().equals(directory)) {
+                throw new IllegalArgumentException("Save directory must not be a symbolic link");
+            }
+            temporaryDb = Files.createTempFile(directory, "softman-", ".db.tmp");
+            try (var db = GameDatabase.openFresh(temporaryDb)) {
+                inTransaction(db, () -> {
+                    writeWorld(db, gameId, world);
+                    return null;
+                });
+            }
+            Files.move(temporaryDb, directory.resolve("game-" + gameId + ".db"), StandardCopyOption.REPLACE_EXISTING);
             LOG.info("Game '{}' saved", gameId);
             return Constants.RESULT_OK;
         } catch (Exception ex) {
             return ErrorUtils.handleException("SqliteGameRepository.save", ex);
+        } finally {
+            deleteTemporary(temporaryDb);
+        }
+    }
+
+    private void deleteTemporary(Path file) {
+        if (file != null) {
+            try {
+                Files.deleteIfExists(file);
+            } catch (java.io.IOException ex) {
+                ErrorUtils.handleException("SqliteGameRepository.deleteTemporary", ex);
+            }
         }
     }
 
     @Override
     public Result load(String gameId, World world) {
-        try (var db = GameDatabase.open(gameId, false)) {
+        try (var db = GameDatabase.open(gameId)) {
             var meta = first(db.gameMetas.queryForAll());
             if (meta == null) {
                 return new Result(false, "Save file for '" + gameId + "' holds no game");
@@ -100,7 +128,11 @@ public class SqliteGameRepository implements IGameRepository {
         writeAll(db.lineupSpotRows, lineupSpotRows(lineups.values()));
 
         writeAll(db.matchInfos, world.getAllMatches().stream().map(Match::getMatchInfo).toList());
-        writeAll(db.matchPlayByPlays, world.getAllMatches().stream().flatMap(m -> m.getPlayByPlay().stream()).toList());
+        for (var match : world.getAllMatches()) {
+            if (!match.getPlayByPlay().isEmpty()) {
+                db.matchPlayByPlays.create(new PlayByPlayBlock(match.getId(), match.getPlayByPlay()));
+            }
+        }
         writeAll(db.boxScoreRows, boxScoreRows(world));
         writeAll(db.trainingRows, world.getAllTrainings().stream()
             .map(t -> new TrainingRow(t.teamId(), t.day())).toList());
@@ -269,7 +301,8 @@ public class SqliteGameRepository implements IGameRepository {
             }
         });
 
-        var pbpByMatch = groupBy(db.matchPlayByPlays.queryForAll(), MatchPlayByPlay::getMatchId);
+        var pbpByMatch = new HashMap<UUID, PlayByPlayBlock>();
+        db.matchPlayByPlays.queryForAll().forEach(block -> pbpByMatch.put(block.getMatchId(), block));
         var boxByMatch = groupBy(db.boxScoreRows.queryForAll(), BoxScoreRow::getMatchId);
         for (var info : db.matchInfos.queryForAll()) {
             Lineup away = null;
@@ -279,7 +312,10 @@ public class SqliteGameRepository implements IGameRepository {
                 home = info.getHomeLineupId() != null ? lineups.get(info.getHomeLineupId()) : null;
             }
             var match = Match.restore(info, away, home);
-            match.setPlayByPlay(sortedPlays(pbpByMatch.get(info.getId())));
+            var block = pbpByMatch.get(info.getId());
+            if (block != null) {
+                match.setPlayByPlay(block.unpack());
+            }
             restoreBoxScore(match, boxByMatch.get(info.getId()));
             world.addCurrentMatch(match);
             var league = leagues.get(info.getLeagueId());
@@ -388,13 +424,6 @@ public class SqliteGameRepository implements IGameRepository {
         var map = new LinkedHashMap<K, List<T>>();
         rows.forEach(row -> map.computeIfAbsent(key.apply(row), k -> new ArrayList<>()).add(row));
         return map;
-    }
-
-    private List<MatchPlayByPlay> sortedPlays(List<MatchPlayByPlay> plays) {
-        if (plays == null) {
-            return new ArrayList<>();
-        }
-        return new ArrayList<>(plays.stream().sorted(Comparator.comparingInt(MatchPlayByPlay::getOrd)).toList());
     }
 
     private <T> T first(List<T> rows) {

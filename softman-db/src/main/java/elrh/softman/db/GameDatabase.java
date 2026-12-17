@@ -28,7 +28,7 @@ class GameDatabase implements AutoCloseable {
     final Dao<TeamInfo, UUID> teamInfos;
     final Dao<LineupInfo, UUID> lineupInfos;
     final Dao<MatchInfo, UUID> matchInfos;
-    final Dao<MatchPlayByPlay, UUID> matchPlayByPlays;
+    final Dao<PlayByPlayBlock, UUID> matchPlayByPlays;
     final Dao<PlayerInfo, UUID> playerInfos;
     final Dao<PlayerAttributes, UUID> playerAttributes;
     final Dao<PlayerRecord, UUID> playerRecords;
@@ -40,27 +40,27 @@ class GameDatabase implements AutoCloseable {
     final Dao<TrainingRow, UUID> trainingRows;
     final Dao<GameMeta, UUID> gameMetas;
 
-    private GameDatabase(JdbcPooledConnectionSource conn, boolean recreateTables) throws Exception {
+    private GameDatabase(JdbcPooledConnectionSource conn) throws Exception {
         this.conn = conn;
-        this.clubInfos = initTable(TableConfigs.CLUB_INFO, recreateTables);
-        this.leagueInfos = initTable(TableConfigs.LEAGUE_INFO, recreateTables);
-        this.teamInfos = initTable(TableConfigs.TEAM_INFO, recreateTables);
-        this.lineupInfos = initTable(TableConfigs.LINEUP_INFO, recreateTables);
-        this.matchInfos = initTable(TableConfigs.MATCH_INFO, recreateTables);
-        this.matchPlayByPlays = initTable(TableConfigs.MATCH_PLAY_BY_PLAY, recreateTables);
-        this.playerInfos = initTable(TableConfigs.PLAYER_INFO, recreateTables);
-        this.playerAttributes = initTable(TableConfigs.PLAYER_ATTRIBUTES, recreateTables);
-        this.playerRecords = initTable(TableConfigs.PLAYER_RECORD, recreateTables);
-        this.playerStats = initTable(TableConfigs.PLAYER_STATS, recreateTables);
-        this.standings = initTable(TableConfigs.STANDING, recreateTables);
-        this.teamPlayerRows = initTable(TableConfigs.TEAM_PLAYER_ROW, recreateTables);
-        this.lineupSpotRows = initTable(TableConfigs.LINEUP_SPOT_ROW, recreateTables);
-        this.boxScoreRows = initTable(TableConfigs.BOX_SCORE_ROW, recreateTables);
-        this.trainingRows = initTable(TableConfigs.TRAINING_ROW, recreateTables);
-        this.gameMetas = initTable(TableConfigs.GAME_META, recreateTables);
+        this.clubInfos = initTable(TableConfigs.CLUB_INFO);
+        this.leagueInfos = initTable(TableConfigs.LEAGUE_INFO);
+        this.teamInfos = initTable(TableConfigs.TEAM_INFO);
+        this.lineupInfos = initTable(TableConfigs.LINEUP_INFO);
+        this.matchInfos = initTable(TableConfigs.MATCH_INFO);
+        this.matchPlayByPlays = initTable(TableConfigs.MATCH_PLAY_BY_PLAY);
+        this.playerInfos = initTable(TableConfigs.PLAYER_INFO);
+        this.playerAttributes = initTable(TableConfigs.PLAYER_ATTRIBUTES);
+        this.playerRecords = initTable(TableConfigs.PLAYER_RECORD);
+        this.playerStats = initTable(TableConfigs.PLAYER_STATS);
+        this.standings = initTable(TableConfigs.STANDING);
+        this.teamPlayerRows = initTable(TableConfigs.TEAM_PLAYER_ROW);
+        this.lineupSpotRows = initTable(TableConfigs.LINEUP_SPOT_ROW);
+        this.boxScoreRows = initTable(TableConfigs.BOX_SCORE_ROW);
+        this.trainingRows = initTable(TableConfigs.TRAINING_ROW);
+        this.gameMetas = initTable(TableConfigs.GAME_META);
     }
 
-    static GameDatabase open(String gameId, boolean recreateTables) throws Exception {
+    static GameDatabase open(String gameId) throws Exception {
         if (StringUtils.isBlank(gameId)) {
             throw new IllegalArgumentException("Game ID not specified");
         }
@@ -69,9 +69,19 @@ class GameDatabase implements AutoCloseable {
         var url = "jdbc:sqlite:" + saveFile(gameId);
         var conn = new JdbcPooledConnectionSource(url);
         try {
-            var database = new GameDatabase(conn, recreateTables);
+            var database = new GameDatabase(conn);
             LOG.info("Save file for game '{}' opened", gameId);
             return database;
+        } catch (Exception ex) {
+            conn.close();
+            throw ex;
+        }
+    }
+
+    static GameDatabase openFresh(Path file) throws Exception {
+        var conn = new JdbcPooledConnectionSource("jdbc:sqlite:" + file);
+        try {
+            return new GameDatabase(conn);
         } catch (Exception ex) {
             conn.close();
             throw ex;
@@ -101,10 +111,7 @@ class GameDatabase implements AutoCloseable {
 
     ////////////////////////////////////////////////////////////////////////////
 
-    private <T> Dao<T, UUID> initTable(DatabaseTableConfig<T> config, boolean recreateTables) throws Exception {
-        if (recreateTables) {
-            TableUtils.dropTable(conn, config, true);
-        }
+    private <T> Dao<T, UUID> initTable(DatabaseTableConfig<T> config) throws Exception {
         TableUtils.createTableIfNotExists(conn, config);
         return DaoManager.createDao(conn, config);
     }

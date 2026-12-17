@@ -10,6 +10,7 @@ Group entries under `## YYYY-MM-DD` headings with the newest day at the top (imm
 
 ## 2026-12-17
 
+- Save play-by-play in one compressed block per match; SQLite remains the load source.
 - Before matches, automated teams rank the full roster with their existing substitution strategy and choose DP/FLEX randomly. A manually opened match keeps the managed team's default lineup.
 - Same-day matches involving the same team run in order, so lineup selection can use statistics from earlier games without concurrent access to that team's players.
 - Removed same-team daily match sequencing: the current schedule has one match per team per day; the weekend pair is played on separate days.
