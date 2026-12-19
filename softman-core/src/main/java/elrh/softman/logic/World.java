@@ -106,9 +106,9 @@ public class World {
      * @param matchId ID of the match to simulate
      * @return generator that gives the same results for the same seed and match, in any simulation order
      */
-    public RandomGenerator getMatchRandom(UUID matchId) {
+    public MatchRandom getMatchRandom(UUID matchId) {
         long lower = mix(seed ^ matchId.getMostSignificantBits());
-        return new SplittableRandom(mix(lower ^ matchId.getLeastSignificantBits()));
+        return new MatchRandom(mix(lower ^ matchId.getLeastSignificantBits()));
     }
 
     // SplitMix64 finalizer, spreads similar inputs over the full long range

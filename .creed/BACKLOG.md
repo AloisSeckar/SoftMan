@@ -33,14 +33,10 @@ Carried over from the archived [2026-architecture-changes.md](../docs/archive/20
 ## Match simulation
 
  1. **One simulator per match** — `ScheduleRowTile` creates its own `MatchSimulator` (on every refresh), independent from the one in `MatchTab`, so game state (inning, outs, runners) diverges between them.
- 2. **Simulator state is not persisted** — after loading a saved game, an `ACTIVE` match restarts from inning 1 with empty bases.
- 3. **Random runner actions and extra advances** — `MatchSimulator`: runner handling has no random actions yet; add random advances beyond the guaranteed ones, where runners may be out during them.
- 4. **Runners advancing on strikeouts and outs** — `MatchSimulator`: runners may advance even after a strikeout or an out.
- 5. **RBI and batted-in runs** — `MatchSimulator`: RBI are not credited for walks or hits, and not every run is the batter's (BRB).
- 6. **Extra-base and worse-than-single errors** — `MatchSimulator`: extra-base errors are not modeled; errors can be worse than a 1B outcome.
- 7. **Assists during fielding** — `MatchSimulator`: assists are not recorded.
- 8. **Inherited runners** — `MatchSimulator`: pitcher's PR stat ignores inherited runners.
- 9. **Unearned runs** — `MatchSimulator`: pitcher's PER stat ignores unearned runs.
+ 2. **Runner outs on batted balls** — add throws that can retire runners advancing on batted balls.
+ 3. **Extra-base and worse-than-single errors** — `MatchSimulator`: extra-base errors are not modeled; errors can be worse than a 1B outcome.
+ 4. **Unearned runs** — reconstruct innings without errors and passed balls so pitchers' PER reflects earned runs, including relief-pitcher rules.
+ 5. **Pitcher decisions** — award wins, losses and saves under the supported softball scoring rules.
 
 ## GUI
 

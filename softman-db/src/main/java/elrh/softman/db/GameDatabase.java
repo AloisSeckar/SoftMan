@@ -10,6 +10,7 @@ import elrh.softman.logic.core.data.*;
 import elrh.softman.logic.core.stats.Standing;
 import elrh.softman.utils.ErrorUtils;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
@@ -22,6 +23,7 @@ class GameDatabase implements AutoCloseable {
     static final String SAVE_DIR = "sav";
 
     private final JdbcPooledConnectionSource conn;
+    private final boolean createTables;
 
     final Dao<ClubInfo, UUID> clubInfos;
     final Dao<LeagueInfo, UUID> leagueInfos;
@@ -40,8 +42,9 @@ class GameDatabase implements AutoCloseable {
     final Dao<TrainingRow, UUID> trainingRows;
     final Dao<GameMeta, UUID> gameMetas;
 
-    private GameDatabase(JdbcPooledConnectionSource conn) throws Exception {
+    private GameDatabase(JdbcPooledConnectionSource conn, boolean createTables) throws Exception {
         this.conn = conn;
+        this.createTables = createTables;
         this.clubInfos = initTable(TableConfigs.CLUB_INFO);
         this.leagueInfos = initTable(TableConfigs.LEAGUE_INFO);
         this.teamInfos = initTable(TableConfigs.TEAM_INFO);
@@ -61,15 +64,20 @@ class GameDatabase implements AutoCloseable {
     }
 
     static GameDatabase open(String gameId) throws Exception {
-        if (StringUtils.isBlank(gameId)) {
-            throw new IllegalArgumentException("Game ID not specified");
+        if (StringUtils.isBlank(gameId) || !gameId.matches("[A-Za-z0-9_-]+")) {
+            throw new IllegalArgumentException("Invalid game ID");
         }
-        Files.createDirectories(Path.of(SAVE_DIR));
-
-        var url = "jdbc:sqlite:" + saveFile(gameId);
+        var file = saveFile(gameId).toAbsolutePath().normalize();
+        if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) {
+            throw new IllegalArgumentException("Save file does not exist");
+        }
+        if (!file.getParent().toRealPath().equals(file.getParent())) {
+            throw new IllegalArgumentException("Save directory must not be a symbolic link");
+        }
+        var url = "jdbc:sqlite:" + file.toUri() + "?mode=ro";
         var conn = new JdbcPooledConnectionSource(url);
         try {
-            var database = new GameDatabase(conn);
+            var database = new GameDatabase(conn, false);
             LOG.info("Save file for game '{}' opened", gameId);
             return database;
         } catch (Exception ex) {
@@ -81,7 +89,7 @@ class GameDatabase implements AutoCloseable {
     static GameDatabase openFresh(Path file) throws Exception {
         var conn = new JdbcPooledConnectionSource("jdbc:sqlite:" + file);
         try {
-            return new GameDatabase(conn);
+            return new GameDatabase(conn, true);
         } catch (Exception ex) {
             conn.close();
             throw ex;
@@ -89,7 +97,7 @@ class GameDatabase implements AutoCloseable {
     }
 
     static boolean saveExists(String gameId) {
-        return Files.exists(saveFile(gameId));
+        return Files.exists(saveFile(gameId), LinkOption.NOFOLLOW_LINKS);
     }
 
     static Path saveFile(String gameId) {
@@ -112,7 +120,9 @@ class GameDatabase implements AutoCloseable {
     ////////////////////////////////////////////////////////////////////////////
 
     private <T> Dao<T, UUID> initTable(DatabaseTableConfig<T> config) throws Exception {
-        TableUtils.createTableIfNotExists(conn, config);
+        if (createTables) {
+            TableUtils.createTableIfNotExists(conn, config);
+        }
         return DaoManager.createDao(conn, config);
     }
 }

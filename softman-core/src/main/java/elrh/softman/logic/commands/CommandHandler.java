@@ -9,9 +9,9 @@ import elrh.softman.logic.core.data.TrainingDay;
 import elrh.softman.utils.Constants;
 import elrh.softman.utils.ErrorUtils;
 import java.time.LocalDate;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Validates and executes {@link Command}s. Every request is checked here, so the GUI cannot bypass the rules.
@@ -20,7 +20,7 @@ import java.util.UUID;
 public class CommandHandler {
 
     private final World world;
-    private final Map<UUID, MatchSimulator> liveSimulators = new HashMap<>();
+    private final Map<UUID, MatchSimulator> liveSimulators = new ConcurrentHashMap<>();
 
     public CommandHandler(World world) {
         this.world = world;
@@ -133,7 +133,7 @@ public class CommandHandler {
             return new Result(false, "Match is already finished");
         }
         var sim = getLiveSimulator(match);
-        if (cmd.scope() == Command.PlayMatch.Scope.PLAY) {
+        if (cmd.scope() == Command.PlayMatch.Scope.PLAY || cmd.scope() == Command.PlayMatch.Scope.PITCH) {
             // PH/PR must be settled before the managed team takes the field; unsettled ones at game end don't matter
             var managed = managedLineup(match);
             if (managed != null) {
@@ -144,6 +144,7 @@ public class CommandHandler {
             }
         }
         switch (cmd.scope()) {
+            case PITCH -> sim.simulatePitch();
             case PLAY -> sim.simulatePlay();
             case INNING -> sim.simulateInning();
             case MATCH -> sim.simulateMatch();

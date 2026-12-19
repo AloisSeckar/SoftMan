@@ -74,7 +74,13 @@ final class TableConfigs {
         uuid("leagueId"), col("leagueRound"),
         uuid("awayTeamId"), uuid("homeTeamId"),
         uuid("awayLineupId"), uuid("homeLineupId"),
-        col("status"), col("homeTeamFinishedBatting"));
+        col("status"), col("homeTeamFinishedBatting"),
+        col("simulationStatePresent"), col("simulationRandomState"), col("simulationInning"),
+        col("simulationTop"), col("simulationInningStart"), col("simulationHalfInningStart"),
+        col("simulationOuts"), col("simulationBalls"), col("simulationStrikes"),
+        col("simulationAwayBatter"), col("simulationHomeBatter"), col("simulationPlateAppearanceInProgress"),
+        uuid("simulationBase1"), uuid("simulationBase2"), uuid("simulationBase3"),
+        uuid("simulationBase1Pitcher"), uuid("simulationBase2Pitcher"), uuid("simulationBase3Pitcher"));
 
     static final DatabaseTableConfig<PlayByPlayBlock> MATCH_PLAY_BY_PLAY = config(PlayByPlayBlock.class, "softman_match_pbp",
         id("matchId"), col("compressed", DataType.BYTE_ARRAY));

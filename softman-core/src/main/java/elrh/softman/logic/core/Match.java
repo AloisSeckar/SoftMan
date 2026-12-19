@@ -3,6 +3,7 @@ package elrh.softman.logic.core;
 import elrh.softman.logic.core.data.MatchInfo;
 import elrh.softman.logic.core.data.MatchPlayByPlay;
 import elrh.softman.logic.enums.MatchStatus;
+import elrh.softman.logic.World;
 import elrh.softman.logic.core.stats.*;
 import elrh.softman.utils.*;
 import java.time.LocalDate;
@@ -121,18 +122,13 @@ public class Match {
                 + " (" + matchInfo.getMatchDay() + ")}";
     }
 
-    public String getPlayByPlayText() {
+    public String getPlayByPlayText(World world) {
         var text = new StringBuilder();
-        playByPlay.forEach(pbp -> text.append(pbp.getPlay()));
-        if (matchInfo.getStatus() == MatchStatus.FINISHED && !hasStoredStats() && awayLineup != null && homeLineup != null) {
+        playByPlay.forEach(pbp -> text.append(pbp.event().text(world)));
+        if (matchInfo.getStatus() == MatchStatus.FINISHED && awayLineup != null && homeLineup != null) {
             text.append(STATS_HEADER).append(StatsUtils.getLineupStatsText(awayLineup)).append(StatsUtils.getLineupStatsText(homeLineup));
         }
         return text.toString();
-    }
-
-    // matches saved before stats were computed on demand keep the printout as a play-by-play entry
-    private boolean hasStoredStats() {
-        return playByPlay.stream().anyMatch(pbp -> pbp.getPlay().startsWith(STATS_HEADER));
     }
 
     public boolean isScheduled() {

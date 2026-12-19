@@ -53,7 +53,7 @@ public sealed interface Command {
     record PlayMatch(UUID matchId, Scope scope) implements Command {
 
         public enum Scope {
-            PLAY, INNING, MATCH
+            PITCH, PLAY, INNING, MATCH
         }
     }
 }

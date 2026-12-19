@@ -19,8 +19,6 @@ import org.apache.commons.lang3.StringUtils;
 
 public class StatsUtils {
 
-    private static final double FOUL_PROBABILITY = 0.35;
-
     private static final EnumSet<PlayerPosition> FIELDING_POSITIONS = EnumSet.of(
         PITCHER, CATCHER,
         FIRST_BASE, SECOND_BASE, THIRD_BASE, SHORT_STOP,
@@ -168,37 +166,18 @@ public class StatsUtils {
     }
 
     /**
-     * Records a finished batter faced, optional at-bat, and simulated pitch and strike counts using the given RNG.
+     * Records a finished batter faced and an optional at-bat.
      *
      * @param pitcher pitcher who faced the batter (ignored if null)
-     * @param outcome plate appearance outcome determining valid ball and strike ranges
-     * @param random  random generator for ball, strike, and foul-ball rolls
+     * @param outcome plate appearance outcome determining whether an at-bat is charged
      */
-    public static void handleFinishedBF(PlayerRecord pitcher, PAOutcome outcome, RandomGenerator random) {
+    public static void handleFinishedBF(PlayerRecord pitcher, PAOutcome outcome) {
         if (pitcher == null || outcome == null) {
             return;
         }
         pitcher.getStats().inc(PBF);
         if (outcome.isAtBat()) {
             pitcher.getStats().inc(PAB);
-        }
-        int balls = random.nextInt(outcome.getMinBalls(), outcome.getMaxBalls() + 1);
-        int strikes = random.nextInt(outcome.getMinStrikes(), outcome.getMaxBaseStrikes() + 1);
-        if (strikes == outcome.getMaxBaseStrikes()) {
-            // two-strike counts can be extended indefinitely by foul balls
-            while (random.nextDouble() < FOUL_PROBABILITY) {
-                strikes++;
-            }
-        }
-        incNP(pitcher, balls + strikes, strikes);
-    }
-
-    private static void incNP(PlayerRecord pitcher, int pitches, int strikes) {
-        for (int i = 0; i < pitches; i++) {
-            pitcher.getStats().inc(PNP);
-        }
-        for (int i = 0; i < strikes; i++) {
-            pitcher.getStats().inc(PNS);
         }
     }
 }

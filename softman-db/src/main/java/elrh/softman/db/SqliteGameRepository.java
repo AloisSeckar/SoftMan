@@ -15,6 +15,7 @@ import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.util.*;
 import java.util.concurrent.Callable;
+import java.util.concurrent.ConcurrentHashMap;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -23,6 +24,8 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 public class SqliteGameRepository implements IGameRepository {
+
+    private final Set<String> failedLoads = ConcurrentHashMap.newKeySet();
 
     @Override
     public boolean saveExists(String gameId) {
@@ -36,10 +39,21 @@ public class SqliteGameRepository implements IGameRepository {
             if (gameId == null || !gameId.matches("[A-Za-z0-9_-]+")) {
                 throw new IllegalArgumentException("Invalid game ID");
             }
+            if (failedLoads.contains(gameId)) {
+                return new Result(false, "The existing save could not be loaded and will not be overwritten");
+            }
             var directory = Path.of(GameDatabase.SAVE_DIR).toAbsolutePath().normalize();
             Files.createDirectories(directory);
             if (!directory.toRealPath().equals(directory)) {
                 throw new IllegalArgumentException("Save directory must not be a symbolic link");
+            }
+            if (GameDatabase.saveExists(gameId)) {
+                try (var existing = GameDatabase.open(gameId)) {
+                    var meta = first(existing.gameMetas.queryForAll());
+                    if (meta == null || meta.getSchemaVersion() != GameMeta.SCHEMA_VERSION) {
+                        return new Result(false, "Existing save has an unsupported schema and was not overwritten");
+                    }
+                }
             }
             temporaryDb = Files.createTempFile(directory, "softman-", ".db.tmp");
             try (var db = GameDatabase.openFresh(temporaryDb)) {
@@ -73,9 +87,11 @@ public class SqliteGameRepository implements IGameRepository {
         try (var db = GameDatabase.open(gameId)) {
             var meta = first(db.gameMetas.queryForAll());
             if (meta == null) {
+                failedLoads.add(gameId);
                 return new Result(false, "Save file for '" + gameId + "' holds no game");
             }
             if (meta.getSchemaVersion() != GameMeta.SCHEMA_VERSION) {
+                failedLoads.add(gameId);
                 return new Result(false, String.format(
                     "Save file schema version %d is not supported (expected %d)",
                     meta.getSchemaVersion(), GameMeta.SCHEMA_VERSION));
@@ -83,9 +99,13 @@ public class SqliteGameRepository implements IGameRepository {
             world.reset();
             world.restoreSeed(meta.getWorldSeed());
             readWorld(db, meta, world);
+            failedLoads.remove(gameId);
             LOG.info("Game '{}' loaded", gameId);
             return Constants.RESULT_OK;
         } catch (Exception ex) {
+            if (gameId != null && gameId.matches("[A-Za-z0-9_-]+") && GameDatabase.saveExists(gameId)) {
+                failedLoads.add(gameId);
+            }
             return ErrorUtils.handleException("SqliteGameRepository.load", ex);
         }
     }
@@ -226,6 +246,10 @@ public class SqliteGameRepository implements IGameRepository {
         var leagueInfos = byId(db.leagueInfos.queryForAll());
         var teamInfos = byId(db.teamInfos.queryForAll());
         var lineupInfos = byId(db.lineupInfos.queryForAll());
+        var matchInfos = db.matchInfos.queryForAll();
+        var activeMatches = new HashSet<UUID>();
+        matchInfos.stream().filter(info -> info.getStatus() == MatchStatus.ACTIVE)
+            .forEach(info -> activeMatches.add(info.getId()));
 
         // OrmLite's auto-refresh hands back fresh instances per row; collapse them onto one object per id
         playerInfos.values().forEach(p -> p.setAttributes(canonical(attributes, p.getAttributes())));
@@ -261,7 +285,7 @@ public class SqliteGameRepository implements IGameRepository {
         });
         // season and career totals are derived from the single-game lines, not stored
         stats.values().stream()
-            .filter(s -> s.getPlayerId() != null && s.getMatchId() != null)
+            .filter(s -> s.getPlayerId() != null && s.getMatchId() != null && !activeMatches.contains(s.getMatchId()))
             .forEach(s -> {
                 var player = players.get(s.getPlayerId());
                 if (player != null) {
@@ -304,7 +328,7 @@ public class SqliteGameRepository implements IGameRepository {
         var pbpByMatch = new HashMap<UUID, PlayByPlayBlock>();
         db.matchPlayByPlays.queryForAll().forEach(block -> pbpByMatch.put(block.getMatchId(), block));
         var boxByMatch = groupBy(db.boxScoreRows.queryForAll(), BoxScoreRow::getMatchId);
-        for (var info : db.matchInfos.queryForAll()) {
+        for (var info : matchInfos) {
             Lineup away = null;
             Lineup home = null;
             if (info.getStatus() != MatchStatus.SCHEDULED) {
@@ -340,6 +364,11 @@ public class SqliteGameRepository implements IGameRepository {
         world.getUser().setFocusedClub(clubs.get(meta.getFocusedClubId()));
         if (meta.getFocusedTeamId() != null) {
             world.getUser().setFocusedTeam(world.getTeamById(meta.getFocusedTeamId()));
+        }
+        for (var match : world.getAllMatches()) {
+            if (match.isActive()) {
+                world.getLiveSimulator(match.getId());
+            }
         }
     }
 

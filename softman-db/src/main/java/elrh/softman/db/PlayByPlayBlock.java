@@ -18,7 +18,7 @@ import lombok.NoArgsConstructor;
 @Data @NoArgsConstructor
 public class PlayByPlayBlock {
 
-    private static final int FORMAT_VERSION = 1;
+    private static final int FORMAT_VERSION = 2;
     private static final int MAX_UNCOMPRESSED_BYTES = 64 * 1024 * 1024;
     private static final int MAX_EVENTS = 1_000_000;
 
@@ -42,7 +42,10 @@ public class PlayByPlayBlock {
                 out.writeLong(play.getId().getLeastSignificantBits());
                 out.writeInt(play.getOrd());
                 writeString(out, play.getEventType());
-                writeString(out, play.getPlay());
+                out.writeInt(play.getData().size());
+                for (var value : play.getData()) {
+                    writeString(out, value);
+                }
             }
         }
         if (raw.size() > MAX_UNCOMPRESSED_BYTES) {
@@ -72,7 +75,20 @@ public class PlayByPlayBlock {
                 play.setMatchId(matchId);
                 play.setOrd(in.readInt());
                 play.setEventType(readString(in));
-                play.setPlay(readString(in));
+                int values = in.readInt();
+                if (values < 0 || values > 32) {
+                    throw new IOException("Invalid play-by-play value count: " + values);
+                }
+                var data = new ArrayList<String>(values);
+                for (int j = 0; j < values; j++) {
+                    data.add(readString(in));
+                }
+                play.setData(data);
+                try {
+                    play.event();
+                } catch (IllegalArgumentException ex) {
+                    throw new IOException("Invalid play-by-play event type", ex);
+                }
                 plays.add(play);
             }
             if (in.read() != -1) {

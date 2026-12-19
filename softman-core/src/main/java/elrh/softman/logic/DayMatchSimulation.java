@@ -62,7 +62,8 @@ final class DayMatchSimulation extends RecursiveTask<DayMatchSimulation.Tally> {
             return Tally.NONE;
         }
         try {
-            new MatchSimulator(world, match).simulateMatch();
+            var simulator = match.isActive() ? world.getLiveSimulator(match.getId()) : new MatchSimulator(world, match);
+            simulator.simulateMatch();
             return new Tally(1, 0);
         } catch (Exception ex) {
             ErrorUtils.handleException("DayMatchSimulation.simulate", ex);

@@ -7,6 +7,7 @@ import elrh.softman.logic.core.data.PlayerRecord;
 import elrh.softman.logic.core.data.MatchPlayByPlay;
 import elrh.softman.logic.core.Match;
 import elrh.softman.logic.events.MatchEvent;
+import static elrh.softman.logic.events.MatchEvent.Type.*;
 import elrh.softman.logic.enums.PAOutcome;
 import elrh.softman.logic.enums.PlayerPosition;
 import static elrh.softman.logic.enums.MatchStatus.*;
@@ -18,8 +19,9 @@ import elrh.softman.logic.interfaces.ISubstitutionStrategy;
 import elrh.softman.utils.*;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
-import java.util.random.RandomGenerator;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
@@ -35,7 +37,7 @@ public class MatchSimulator {
 
     private final World world;
     private final Match match;
-    private final RandomGenerator random;
+    private final MatchRandom random;
     private final ISubstitutionStrategy awayStrategy;
     private final ISubstitutionStrategy homeStrategy;
 
@@ -48,9 +50,16 @@ public class MatchSimulator {
     private boolean halfInningStart = false;
     @Getter
     private int inning = 1;
+    @Getter
     private boolean top = true;
     @Getter
     private int outs = 0;
+    @Getter
+    private int balls = 0;
+    @Getter
+    private int strikes = 0;
+    @Getter
+    private boolean plateAppearanceInProgress;
     private int awayBatter = 1;
     private int homeBatter = 1;
     private Lineup battingLineup;
@@ -61,23 +70,144 @@ public class MatchSimulator {
     private PlayerRecord pitcher;
     private PlayerAttributes pitcherAttr;
 
+    @Getter
     private PlayerRecord base1;
+    @Getter
     private PlayerRecord base2;
+    @Getter
     private PlayerRecord base3;
+    private final Map<UUID, UUID> runnerPitchers = new HashMap<>();
 
     public MatchSimulator(World world, Match match) {
         this.world = world;
         this.match = match;
-        this.random = world.getMatchRandom(match.getId());
+        var state = match.getMatchInfo();
+        this.random = state.isSimulationStatePresent()
+            ? new MatchRandom(state.getSimulationRandomState()) : world.getMatchRandom(match.getId());
         this.awayStrategy = strategyOf(match.getMatchInfo().getAwayTeamId());
         this.homeStrategy = strategyOf(match.getMatchInfo().getHomeTeamId());
         awayLineup = match.getAwayLineup();
         homeLineup = match.getHomeLineup();
         boxScore = match.getBoxScore();
+        if (match.isActive()) {
+            restoreState();
+        }
     }
 
     private ISubstitutionStrategy strategyOf(UUID teamId) {
         return world.getTeamById(teamId).getTeamInfo().getSubstitutionStrategy().create(random);
+    }
+
+    private void saveState() {
+        var state = match.getMatchInfo();
+        state.setSimulationStatePresent(true);
+        state.setSimulationRandomState(random.getState());
+        state.setSimulationInning(inning);
+        state.setSimulationTop(top);
+        state.setSimulationInningStart(inningStart);
+        state.setSimulationHalfInningStart(halfInningStart);
+        state.setSimulationOuts(outs);
+        state.setSimulationBalls(balls);
+        state.setSimulationStrikes(strikes);
+        state.setSimulationAwayBatter(awayBatter);
+        state.setSimulationHomeBatter(homeBatter);
+        state.setSimulationPlateAppearanceInProgress(plateAppearanceInProgress);
+        state.setSimulationBase1(base1 == null ? null : base1.getId());
+        state.setSimulationBase2(base2 == null ? null : base2.getId());
+        state.setSimulationBase3(base3 == null ? null : base3.getId());
+        state.setSimulationBase1Pitcher(responsiblePitcherId(base1));
+        state.setSimulationBase2Pitcher(responsiblePitcherId(base2));
+        state.setSimulationBase3Pitcher(responsiblePitcherId(base3));
+    }
+
+    private void restoreState() {
+        var state = match.getMatchInfo();
+        if (!state.isSimulationStatePresent() || awayLineup == null || homeLineup == null
+            || state.getSimulationInning() < 1 || state.getSimulationOuts() < 0 || state.getSimulationOuts() > 2
+            || state.getSimulationBalls() < 0 || state.getSimulationBalls() > 3
+            || state.getSimulationStrikes() < 0 || state.getSimulationStrikes() > 2
+            || state.getSimulationAwayBatter() < 1 || state.getSimulationAwayBatter() > 9
+            || state.getSimulationHomeBatter() < 1 || state.getSimulationHomeBatter() > 9
+            || (state.isSimulationPlateAppearanceInProgress() && state.isSimulationInningStart())) {
+            throw new IllegalStateException("Invalid active match simulation state");
+        }
+        inning = state.getSimulationInning();
+        top = state.isSimulationTop();
+        inningStart = state.isSimulationInningStart();
+        halfInningStart = state.isSimulationHalfInningStart();
+        outs = state.getSimulationOuts();
+        balls = state.getSimulationBalls();
+        strikes = state.getSimulationStrikes();
+        awayBatter = state.getSimulationAwayBatter();
+        homeBatter = state.getSimulationHomeBatter();
+        plateAppearanceInProgress = state.isSimulationPlateAppearanceInProgress();
+        battingLineup = top ? awayLineup : homeLineup;
+        fieldingLineup = top ? homeLineup : awayLineup;
+        base1 = findRunner(state.getSimulationBase1());
+        base2 = findRunner(state.getSimulationBase2());
+        base3 = findRunner(state.getSimulationBase3());
+        restoreResponsibility(base1, state.getSimulationBase1Pitcher());
+        restoreResponsibility(base2, state.getSimulationBase2Pitcher());
+        restoreResponsibility(base3, state.getSimulationBase3Pitcher());
+        if ((base1 != null && (base1 == base2 || base1 == base3)) || (base2 != null && base2 == base3)) {
+            throw new IllegalStateException("A runner occupies more than one base");
+        }
+        if (plateAppearanceInProgress) {
+            batter = battingLineup.getCurrentBatter(top ? awayBatter : homeBatter);
+            pitcher = fieldingLineup.getCurrentPositionPlayer(PITCHER);
+            if (batter == null || pitcher == null) {
+                throw new IllegalStateException("Active plate appearance has no batter or pitcher");
+            }
+            batterAttr = batter.getPlayer().getAttributes();
+            pitcherAttr = pitcher.getPlayer().getAttributes();
+        }
+    }
+
+    private PlayerRecord findRunner(UUID id) {
+        if (id == null) {
+            return null;
+        }
+        for (int order = 1; order <= Lineup.BATTING_SPOTS; order++) {
+            var record = battingLineup.getCurrentBatter(order);
+            if (record != null && id.equals(record.getId())) {
+                return record;
+            }
+        }
+        throw new IllegalStateException("Active runner not found in batting lineup");
+    }
+
+    private UUID responsiblePitcherId(PlayerRecord runner) {
+        if (runner == null) {
+            return null;
+        }
+        var id = runnerPitchers.get(runner.getId());
+        if (id == null) {
+            throw new IllegalStateException("Runner has no responsible pitcher");
+        }
+        return id;
+    }
+
+    private void restoreResponsibility(PlayerRecord runner, UUID pitcherId) {
+        if (runner == null && pitcherId == null) {
+            return;
+        }
+        if (runner == null || pitcherId == null || findPitcher(pitcherId) == null) {
+            throw new IllegalStateException("Invalid runner pitcher responsibility");
+        }
+        runnerPitchers.put(runner.getId(), pitcherId);
+    }
+
+    private PlayerRecord findPitcher(UUID id) {
+        for (var spot : fieldingLineup.getPositionPlayers()) {
+            if (spot != null) {
+                for (var record : spot) {
+                    if (record.getId().equals(id)) {
+                        return record;
+                    }
+                }
+            }
+        }
+        return null;
     }
 
     // keep simulating until the end of the match
@@ -107,32 +237,179 @@ public class MatchSimulator {
         }
     }
 
-    // single new situation
+    // simulate the remainder of the current plate appearance
     public void simulatePlay() {
+        int currentInning = inning;
+        boolean currentTop = top;
+        do {
+            simulatePitch();
+        } while (!match.isFinished() && plateAppearanceInProgress
+            && inning == currentInning && top == currentTop);
+    }
+
+    /** Simulates one pitch and all actions caused by it. */
+    public void simulatePitch() {
         if (match.isScheduled()) {
             startMatch();
         }
 
         if (keepPlaying()) {
-            setUpPlay();
+            if (!plateAppearanceInProgress) {
+                setUpPlay();
+            }
             if (batter != null) {
                 var pitchQuality = pitcherAttr.getPitchingSkill() + random.nextInt(100);
                 var hitQuality = batterAttr.getBattingSkill() + random.nextInt(100);
                 var qualityFactor = hitQuality - pitchQuality;
-                var pitchOutcome = SimUtils.getPseudoRandomPitchOutcome(qualityFactor, random);
-
-
-                emit(new MatchEvent.Pitch(hitQuality, pitchQuality, qualityFactor, pitchOutcome));
-
-                switch (pitchOutcome) {
-                    case SimUtils.O_K -> handleK();
-                    case SimUtils.O_W -> handleW();
-                    default -> handleP(qualityFactor);
+                boolean inZone = random.nextInt(100) < 40 + pitcherAttr.getBallControl() / 4;
+                boolean swing = random.nextInt(100) < (inZone
+                    ? 55 + batterAttr.getSwingControl() / 4
+                    : 35 - batterAttr.getPitchEvaluation() / 4);
+                boolean hitByPitch = !inZone && !swing && random.nextInt(100) == 0;
+                boolean completed = false;
+                boolean runnerActions = false;
+                boolean loosePitchEligible = false;
+                pitcher.getStats().inc(PNP);
+                if (hitByPitch) {
+                    emit(MatchEvent.of(PITCH, "HIT_BY_PITCH"));
+                    handleW(false);
+                    completed = true;
+                } else if (!swing && !inZone) {
+                    emit(MatchEvent.of(PITCH, "BALL"));
+                    if (++balls == 4) {
+                        handleW(true);
+                        completed = true;
+                    }
+                    runnerActions = true;
+                    loosePitchEligible = true;
+                } else if (!swing || random.nextInt(100) >= Math.clamp(65 + qualityFactor / 4, 20, 90)) {
+                    pitcher.getStats().inc(PNS);
+                    emit(MatchEvent.of(PITCH, swing ? "SWINGING_STRIKE" : "CALLED_STRIKE"));
+                    if (++strikes == 3) {
+                        handleK(swing);
+                        completed = true;
+                    }
+                    runnerActions = true;
+                    loosePitchEligible = strikes < 3;
+                } else if (random.nextInt(100) < 30) {
+                    pitcher.getStats().inc(PNS);
+                    emit(MatchEvent.of(PITCH, "FOUL"));
+                    strikes = Math.min(2, strikes + 1);
+                } else {
+                    pitcher.getStats().inc(PNS);
+                    emit(MatchEvent.of(PITCH, "IN_PLAY"));
+                    handleP(qualityFactor);
+                    completed = true;
+                }
+                if (runnerActions && outs < 3 && keepPlaying()) {
+                    handleRunnerActions(loosePitchEligible, !completed);
+                }
+                if (completed) {
+                    wrapUpPlay();
+                } else if (outs == 3 || !keepPlaying()) {
+                    abortPlateAppearance();
                 }
             } else {
                 handleNoBatter();
+                wrapUpPlay();
             }
-            wrapUpPlay();
+            saveState();
+        }
+    }
+
+    private void abortPlateAppearance() {
+        plateAppearanceInProgress = false;
+        balls = 0;
+        strikes = 0;
+        if (outs == 3) {
+            wrapUpInning();
+        }
+        if (!keepPlaying()) {
+            wrapUpMatch();
+        }
+    }
+
+    private void handleRunnerActions(boolean loosePitchEligible, boolean allowSteal) {
+        if (base1 == null && base2 == null && base3 == null) {
+            return;
+        }
+        int loosePitch = loosePitchEligible ? random.nextInt(160) : 2;
+        boolean loose = loosePitch < 2;
+        var catcher = fieldingLineup.getCurrentPositionPlayer(CATCHER);
+        for (int base = 3; base >= 1 && outs < 3 && keepPlaying(); base--) {
+            var runner = runnerAt(base);
+            if (runner == null || !allowSteal || (base < 3 && runnerAt(base + 1) != null)
+                || random.nextInt(100) >= 3 + runner.getPlayer().getAttributes().getSpeed() / 20) {
+                continue;
+            }
+            int chance = Math.clamp(55 + (runner.getPlayer().getAttributes().getSpeed()
+                - catcher.getPlayer().getAttributes().getThrowControl()) / 3, 25, 90);
+            boolean safe = loose || random.nextInt(100) < chance;
+            setRunner(base, null);
+            if (safe) {
+                runner.getStats().inc(BSB);
+                catcher.getStats().inc(CSB);
+                emit(MatchEvent.of(RUNNER_ACTION, playerId(runner), "STOLEN_BASE", base + 1));
+                if (base == 3) {
+                    scoreRun(runner, false);
+                } else {
+                    setRunner(base + 1, runner);
+                }
+            } else {
+                runner.getStats().inc(BCS);
+                runnerPitchers.remove(runner.getId());
+                catcher.getStats().inc(CCS);
+                var covering = fieldingLineup.getCurrentPositionPlayer(base == 1 ? SECOND_BASE : base == 2 ? THIRD_BASE : CATCHER);
+                if (covering != catcher) {
+                    catcher.getStats().inc(FA);
+                }
+                covering.getStats().inc(FPO);
+                StatsUtils.incIP(fieldingLineup);
+                outs++;
+                emit(MatchEvent.of(RUNNER_ACTION, playerId(runner), "CAUGHT_STEALING", base + 1));
+            }
+        }
+        if (loose && outs < 3 && keepPlaying()) {
+            boolean advanced = false;
+            for (int base = 3; base >= 1 && keepPlaying(); base--) {
+                var runner = runnerAt(base);
+                if (runner == null || (base < 3 && runnerAt(base + 1) != null)) {
+                    continue;
+                }
+                setRunner(base, null);
+                emit(MatchEvent.of(RUNNER_ACTION, playerId(runner), loosePitch == 0 ? "WILD_PITCH" : "PASSED_BALL", base + 1));
+                if (base == 3) {
+                    scoreRun(runner, false);
+                } else {
+                    setRunner(base + 1, runner);
+                }
+                advanced = true;
+            }
+            if (advanced) {
+                if (loosePitch == 0) {
+                    pitcher.getStats().inc(PWP);
+                } else {
+                    catcher.getStats().inc(CPB);
+                }
+            }
+        }
+    }
+
+    private PlayerRecord runnerAt(int base) {
+        return switch (base) {
+            case 1 -> base1;
+            case 2 -> base2;
+            case 3 -> base3;
+            default -> throw new IllegalArgumentException("Invalid base: " + base);
+        };
+    }
+
+    private void setRunner(int base, PlayerRecord runner) {
+        switch (base) {
+            case 1 -> base1 = runner;
+            case 2 -> base2 = runner;
+            case 3 -> base3 = runner;
+            default -> throw new IllegalArgumentException("Invalid base: " + base);
         }
     }
 
@@ -180,6 +457,9 @@ public class MatchSimulator {
     public Result substitute(Lineup lineup, int batOrder, PlayerInfo player, PlayerPosition defensivePosition, boolean returnFlexToSpot10) {
         if (!match.isActive()) {
             return new Result(false, "Substitutions are only possible during the game");
+        }
+        if (plateAppearanceInProgress) {
+            return new Result(false, "Substitutions are only possible between plate appearances");
         }
         boolean offense = isBatting(lineup);
         int dpSpot = lineup.getDpSpot();
@@ -232,21 +512,26 @@ public class MatchSimulator {
                 } else if (replaced == base3) {
                     base3 = entering;
                 }
+                var responsible = runnerPitchers.remove(replaced.getId());
+                if (responsible != null) {
+                    runnerPitchers.put(entering.getId(), responsible);
+                }
             }
             if (isFlexEnteringForDp) {
-                emit(new MatchEvent.FlexForDp(String.valueOf(entering), String.valueOf(entering.getPosition()),
-                    String.valueOf(replaced), String.valueOf(replaced.getPosition())));
+                emit(MatchEvent.of(FLEX_FOR_DP, playerId(entering), entering.getPosition(),
+                    playerId(replaced), replaced.getPosition()));
             } else if (isFlexReturningToSpot10) {
                 var flexBack = lineup.getCurrentBatter(Lineup.FLEX_SPOT);
-                emit(new MatchEvent.DpReturn(String.valueOf(entering), String.valueOf(flexBack), String.valueOf(flexBack.getPosition())));
+                emit(MatchEvent.of(DP_RETURN, playerId(entering), playerId(flexBack), flexBack.getPosition()));
             } else if (isFlexEnteringVacantSpot) {
-                emit(new MatchEvent.FlexEnter(String.valueOf(entering), String.valueOf(entering.getPosition())));
+                emit(MatchEvent.of(FLEX_ENTER, playerId(entering), entering.getPosition()));
             } else {
-                emit(new MatchEvent.Substitution(String.valueOf(entering), String.valueOf(entering.getPosition()),
-                    String.valueOf(replaced), String.valueOf(replaced.getPosition())));
+                emit(MatchEvent.of(SUBSTITUTION, playerId(entering), entering.getPosition(),
+                    playerId(replaced), replaced == null ? "" : replaced.getPosition()));
             }
             extraChanges.forEach(changed ->
-                emit(new MatchEvent.DefensiveChange(String.valueOf(changed), String.valueOf(changed.getPosition()))));
+                emit(MatchEvent.of(DEFENSIVE_CHANGE, playerId(changed), changed.getPosition())));
+            saveState();
         }
         return result;
     }
@@ -261,6 +546,9 @@ public class MatchSimulator {
         if (!match.isActive()) {
             return new Result(false, "Substitutions are only possible during the game");
         }
+        if (plateAppearanceInProgress) {
+            return new Result(false, "Substitutions are only possible between plate appearances");
+        }
         if (isBatting(lineup)) {
             return new Result(false, "DP can only play defense for FLEX when the team is in the field");
         }
@@ -270,13 +558,14 @@ public class MatchSimulator {
         var result = lineup.dpPlayDefenseForFlex(extraChanges);
         if (result.ok()) {
             var dpAfter = lineup.getCurrentBatter(dpSpot);
-            emit(new MatchEvent.DpForFlex(String.valueOf(dpAfter), String.valueOf(dpAfter.getPosition()),
-                String.valueOf(flexBefore), String.valueOf(flexBefore.getPosition())));
+            emit(MatchEvent.of(DP_FOR_FLEX, playerId(dpAfter), dpAfter.getPosition(),
+                playerId(flexBefore), flexBefore.getPosition()));
             for (var changed : extraChanges) {
                 if (changed != dpAfter) {
-                    emit(new MatchEvent.DefensiveChange(String.valueOf(changed), String.valueOf(changed.getPosition())));
+                    emit(MatchEvent.of(DEFENSIVE_CHANGE, playerId(changed), changed.getPosition()));
                 }
             }
+            saveState();
         }
         return result;
     }
@@ -285,6 +574,9 @@ public class MatchSimulator {
         if (!match.isActive()) {
             return new Result(false, "Position changes are only possible during the game");
         }
+        if (plateAppearanceInProgress) {
+            return new Result(false, "Position changes are only possible between plate appearances");
+        }
         if (isBatting(lineup)) {
             return new Result(false, "Defensive positions can only be changed when the team is in the field");
         }
@@ -292,7 +584,8 @@ public class MatchSimulator {
         var result = lineup.changePosition(batOrder, position, changes);
         if (result.ok()) {
             changes.forEach(changed ->
-                emit(new MatchEvent.DefensiveChange(String.valueOf(changed), String.valueOf(changed.getPosition()))));
+                emit(MatchEvent.of(DEFENSIVE_CHANGE, playerId(changed), changed.getPosition())));
+            saveState();
         }
         return result;
     }
@@ -328,7 +621,8 @@ public class MatchSimulator {
         homeLineup = Lineup.forMatch(homeDefault, matchId, matchStr, seasonYear, leagueInfo);
         match.start(awayLineup, homeLineup);
 
-        emit(new MatchEvent.GameStart(awayLineup.getLineupInfo().getTeamName(), homeLineup.getLineupInfo().getTeamName()));
+        emit(MatchEvent.of(GAME_START, awayLineup.getLineupInfo().getTeamId(), homeLineup.getLineupInfo().getTeamId()));
+        saveState();
     }
 
     private Lineup startingLineup(Team team, ISubstitutionStrategy strategy) {
@@ -372,7 +666,7 @@ public class MatchSimulator {
     }
 
     private void setUpInning() {
-        emit(new MatchEvent.HalfInningStart(inning, top));
+        emit(MatchEvent.of(HALF_INNING_START, inning, top));
         if (top) {
             battingLineup = awayLineup;
             fieldingLineup = homeLineup;
@@ -395,16 +689,20 @@ public class MatchSimulator {
 
         pitcher = fieldingLineup.getCurrentPositionPlayer(PITCHER);
         pitcherAttr = pitcher.getPlayer().getAttributes();
-        emit(new MatchEvent.PitcherUp(String.valueOf(pitcher), pitcherAttr.getPitchingSkill()));
+        emit(MatchEvent.of(PITCHER_UP, playerId(pitcher)));
 
         batter = battingLineup.getCurrentBatter(top ? awayBatter : homeBatter);
         if (batter != null) {
             batterAttr = batter.getPlayer().getAttributes();
-            emit(new MatchEvent.BatterUp(String.valueOf(batter), batterAttr.getBattingSkill()));
+            emit(MatchEvent.of(BATTER_UP, playerId(batter)));
         }
+        plateAppearanceInProgress = true;
     }
 
     private void wrapUpPlay() {
+        plateAppearanceInProgress = false;
+        balls = 0;
+        strikes = 0;
         if (top) {
             awayBatter++;
             if (awayBatter > 9) {
@@ -432,11 +730,12 @@ public class MatchSimulator {
         base1 = null;
         base2 = null;
         base3 = null;
+        runnerPitchers.clear();
     }
 
     private void wrapUpMatch() {
         boxScore.trimIfNeeded(inning);
-        emit(new MatchEvent.GameOver());
+        emit(MatchEvent.of(GAME_OVER));
         match.getMatchInfo().setStatus(FINISHED);
 
         StatsUtils.saveStats(world, awayLineup);
@@ -498,56 +797,6 @@ public class MatchSimulator {
         return Integer.MAX_VALUE;
     }
 
-    // runs this hit counts before the game ends on it, 0 when it doesn't end the game
-    private int getWalkOffRuns(int bases) {
-        if (top || bases >= 4) {
-            return 0; // over-the-fence home run counts every run
-        }
-        int lead = getHomeLeadToEndGame();
-        if (lead == Integer.MAX_VALUE) {
-            return 0;
-        }
-        int needed = lead - (boxScore.getTotalPoints(false) - boxScore.getTotalPoints(true));
-        int runs = 0;
-        if (base3 != null) {
-            runs++;
-        }
-        if (base2 != null && bases >= 2) {
-            runs++;
-        }
-        if (base1 != null && bases >= 3) {
-            runs++;
-        }
-        return runs >= needed ? needed : 0;
-    }
-
-    // the game ends as the deciding runner scores, so the batter only gets the bases needed for that
-    private int getWalkOffBases(int walkOffRuns) {
-        int count = 0;
-        for (var runner : new PlayerRecord[] {base3, base2}) {
-            if (runner != null && ++count == walkOffRuns) {
-                return 1;
-            }
-        }
-        return 2;
-    }
-
-    private void advanceOnHit(int bases, int walkOffRuns) {
-        if (walkOffRuns > 0) {
-            int scored = 0;
-            for (var runner : new PlayerRecord[] {base3, base2, base1}) {
-                if (runner != null && scored < walkOffRuns) {
-                    scoreRun(runner);
-                    scored++;
-                }
-            }
-            base1 = null;
-            base2 = null;
-            base3 = null;
-        } else {
-            handleAdvances(bases, false);
-        }
-    }
     private void swapLineups() {
         outs = 0;
         top = !top;
@@ -558,8 +807,8 @@ public class MatchSimulator {
     }
 
     private void getScore() {
-        emit(new MatchEvent.InningScore(awayLineup.getLineupInfo().getTeamName(), boxScore.getTotalPoints(true),
-            homeLineup.getLineupInfo().getTeamName(), boxScore.getTotalPoints(false)));
+        emit(MatchEvent.of(INNING_SCORE, awayLineup.getLineupInfo().getTeamId(), boxScore.getTotalPoints(true),
+            homeLineup.getLineupInfo().getTeamId(), boxScore.getTotalPoints(false)));
     }
 
     
@@ -568,19 +817,23 @@ public class MatchSimulator {
         match.getPlayByPlay().add(pbp);
     }
 
+    private UUID playerId(PlayerRecord record) {
+        return record == null ? null : record.getPlayer().getId();
+    }
+
     private void handleNoBatter() {
-        emit(new MatchEvent.NoBatter());
+        emit(MatchEvent.of(NO_BATTER));
         StatsUtils.incFielding(fieldingLineup, CATCHER, FPO);
         StatsUtils.incIP(fieldingLineup);
         outs++;
     }
 
-    private void handleK() {
-        var stance = random.nextInt() % 3 == 0 ? "looking" : "swinging";
-        emit(new MatchEvent.Strikeout(String.valueOf(batter), stance, String.valueOf(pitcher)));
+    private void handleK(boolean swinging) {
+        var stance = swinging ? "swinging" : "looking";
+        emit(MatchEvent.of(STRIKEOUT, playerId(batter), stance, playerId(pitcher)));
 
         StatsUtils.incK(batter);
-        StatsUtils.handleFinishedBF(pitcher, PAOutcome.STRIKEOUT, random);
+        StatsUtils.handleFinishedBF(pitcher, PAOutcome.STRIKEOUT);
         pitcher.getStats().inc(PK);
         StatsUtils.incFielding(fieldingLineup, CATCHER, FPO);
         StatsUtils.incIP(fieldingLineup);
@@ -589,150 +842,211 @@ public class MatchSimulator {
         outs++;
     }
 
-    private void handleW() {
-        boolean walked  = random.nextInt() % 5 != 0;
-        emit(new MatchEvent.Walk(String.valueOf(batter), walked));
+    private void handleW(boolean walked) {
+        emit(MatchEvent.of(AWARD, playerId(batter), walked));
 
         batter.getStats().inc(BPA);
         if (walked) {
             batter.getStats().inc(BBB);
+            pitcher.getStats().inc(PBB);
         } else {
             batter.getStats().inc(BHP);
+            pitcher.getStats().inc(PHP);
         }
-        StatsUtils.handleFinishedBF(pitcher, walked ? PAOutcome.WALK : PAOutcome.HIT_BY_PITCH, random);
-
-        //if (base1 != null && base2 != null && base3 != null) {
-        //    batter.getStats().inc(BRB);
-        //}
-
-        handleAdvances(1, true);
+        StatsUtils.handleFinishedBF(pitcher, walked ? PAOutcome.WALK : PAOutcome.HIT_BY_PITCH);
+        advanceForced(true);
+        runnerPitchers.put(batter.getId(), pitcher.getId());
         base1 = batter;
     }
 
-    private void handleP(int qualityFactor) {
-        var playOutcome = SimUtils.getPseudoRandomPlayOutcome(qualityFactor, random);
-        emit(new MatchEvent.InPlay(playOutcome));
-
-        if (SimUtils.P_H.equals(playOutcome)) {
-            StatsUtils.incH(batter);
-            StatsUtils.handleFinishedBF(pitcher, PAOutcome.IN_PLAY, random);
-            pitcher.getStats().inc(PH);
-
-            String hitString;
-            int bases = SimUtils.getPseudoRandomTotalBases(qualityFactor, random);
-            int walkOffRuns = getWalkOffRuns(bases);
-            if (walkOffRuns > 0) {
-                int credited = Math.min(bases, getWalkOffBases(walkOffRuns));
-                if (credited < bases) {
-                    emit(new MatchEvent.WalkOff(bases, credited));
-                    bases = credited;
-                }
-            }
-            switch (bases) {
-                case 4 -> {
-                    hitString = "HOMERUN";
-                    batter.getStats().inc(BHR);
-                    batter.getStats().inc(BRB);
-                    pitcher.getStats().inc(PHR);
-                    scoreRun(batter);
-                    handleAdvances(4, false);
-                }
-                case 3 -> {
-                    hitString = "TRIPLE";
-                    batter.getStats().inc(B3B);
-                    pitcher.getStats().inc(P3B);
-                    advanceOnHit(3, walkOffRuns);
-                    base3 = batter;
-                }
-                case 2 -> {
-                    hitString = "DOUBLE";
-                    batter.getStats().inc(B2B);
-                    pitcher.getStats().inc(P2B);
-                    advanceOnHit(2, walkOffRuns);
-                    base2 = batter;
-                }
-                default -> {
-                    hitString = "SINGLE";
-                    advanceOnHit(1, walkOffRuns);
-                    base1 = batter;
-                }
-            }
-            emit(new MatchEvent.Hit(String.valueOf(batter), hitString));
-        } else {
-
-
-            var fielder = fieldingLineup.getCurrentPositionPlayer(SimUtils.getRandomPosition(random));
-            var fielderAttr = fielder.getPlayer().getAttributes();
-            emit(new MatchEvent.Fielder(String.valueOf(fielder), fielderAttr.getFieldingSkill()));
-            int fieldingQuality = fielderAttr.getFieldingSkill() + random.nextInt(100);
-            var fieldingFactor = fieldingQuality - qualityFactor;
-            var fieldingOutcome = SimUtils.getPseudoRandomFieldingOutcome(fieldingFactor, random);
-
-            emit(new MatchEvent.FieldingPlay(fieldingQuality, qualityFactor, fieldingFactor, fieldingOutcome));
-
-            if (SimUtils.F_O.equals(fieldingOutcome)) {
-                StatsUtils.incAB(batter);
-                StatsUtils.handleFinishedBF(pitcher, PAOutcome.IN_PLAY, random);
-                fielder.getStats().inc(FPO);
-                StatsUtils.incIP(fieldingLineup);
-
-
-                outs++;
-
-            } else {
-                StatsUtils.incAB(batter);
-                StatsUtils.handleFinishedBF(pitcher, PAOutcome.IN_PLAY, random);
-                fielder.getStats().inc(FE);
-
-                handleAdvances(1, false);
-                base1 = batter;
-
-
-            }
-        }
-    }
-
-    private void handleAdvances(int guarantedAdvance, boolean deadBall) {
-
-
-        if (base3 != null && guarantedAdvance > 0) {
-            scoreRun(base3);
-            base3 = null;
-        }
-
-        if (base2 != null) {
-            if (guarantedAdvance > 0) {
-                if (guarantedAdvance > 1) {
-                    scoreRun(base2);
-                } else {
-                    base3 = base2;
-                }
-                base2 = null;
-            }
-        }
-
+    private void advanceForced(boolean rbi) {
         if (base1 != null) {
-            if (guarantedAdvance > 0) {
-                if (guarantedAdvance > 2) {
-                    scoreRun(base1);
-                } else if (guarantedAdvance > 1) {
-                    base3 = base1;
-                } else {
-                    base2 = base1;
+            if (base2 != null) {
+                if (base3 != null) {
+                    scoreRun(base3, rbi);
                 }
-                base1 = null;
+                base3 = base2;
             }
+            base2 = base1;
+        }
+        base1 = null;
+    }
+
+    private void handleP(int qualityFactor) {
+        boolean fly = random.nextInt(100) < 40 + batterAttr.getBattingPower() / 10;
+        PlayerPosition[] infield = {PITCHER, FIRST_BASE, SECOND_BASE, THIRD_BASE, SHORT_STOP};
+        PlayerPosition[] outfield = {LEFT_FIELD, CENTER_FIELD, RIGHT_FIELD};
+        boolean deep = random.nextInt(100) < (fly ? 75 : 30);
+        var choices = deep ? outfield : infield;
+        var position = choices[random.nextInt(choices.length)];
+        emit(MatchEvent.of(BATTED_BALL, fly ? "FLY" : "GROUND", position));
+
+        int homeRunChance = Math.clamp((batterAttr.getBattingPower() + qualityFactor - 30) / 12, 0, 12);
+        if (fly && deep && random.nextInt(100) < homeRunChance) {
+            handleHit(4);
+            return;
+        }
+
+        var fielder = fieldingLineup.getCurrentPositionPlayer(position);
+        var attributes = fielder.getPlayer().getAttributes();
+        emit(MatchEvent.of(FIELDER, playerId(fielder)));
+        int reach = Math.clamp(45 + attributes.getFieldingReach() / 2 - qualityFactor / 4, 10, 90);
+        if ((!fly && deep) || random.nextInt(100) >= reach) {
+            emit(MatchEvent.of(FIELDING_PLAY, "NO_PLAY"));
+            int bases = Math.clamp(SimUtils.getPseudoRandomTotalBases(qualityFactor, random), 1, 3);
+            handleHit(bases);
+            return;
+        }
+        int errorChance = Math.clamp(15 - attributes.getGloveControl() / 8, 2, 15);
+        if (random.nextInt(100) < errorChance) {
+            emit(MatchEvent.of(FIELDING_PLAY, "ERROR"));
+            StatsUtils.incAB(batter);
+            StatsUtils.handleFinishedBF(pitcher, PAOutcome.IN_PLAY);
+            fielder.getStats().inc(FE);
+            boxScore.addError(!top);
+            advanceForced(false);
+            runnerPitchers.put(batter.getId(), pitcher.getId());
+            base1 = batter;
+            return;
+        }
+
+        emit(MatchEvent.of(FIELDING_PLAY, "OUT"));
+        if (fly || position == FIRST_BASE) {
+            fielder.getStats().inc(FPO);
+        } else {
+            fielder.getStats().inc(FA);
+            StatsUtils.incFielding(fieldingLineup, FIRST_BASE, FPO);
+        }
+        StatsUtils.incIP(fieldingLineup);
+        outs++;
+        boolean sacrifice = fly && outs < 3 && advanceOnFly();
+        if (sacrifice) {
+            batter.getStats().inc(BPA);
+            batter.getStats().inc(BSF);
+            pitcher.getStats().inc(PSF);
+            StatsUtils.handleFinishedBF(pitcher, PAOutcome.SACRIFICE_FLY);
+        } else {
+            StatsUtils.incAB(batter);
+            StatsUtils.handleFinishedBF(pitcher, PAOutcome.IN_PLAY);
         }
     }
+
+    private boolean advanceOnFly() {
+        boolean scored = false;
+        for (int base = 3; base >= 1 && keepPlaying(); base--) {
+            var runner = runnerAt(base);
+            if (runner == null || (base < 3 && runnerAt(base + 1) != null)
+                || random.nextInt(100) >= 15 + runner.getPlayer().getAttributes().getSpeed() / 3) {
+                continue;
+            }
+            setRunner(base, null);
+            emit(MatchEvent.of(RUNNER_ACTION, playerId(runner), "TAG_UP", base + 1));
+            if (base == 3) {
+                scoreRun(runner);
+                scored = true;
+            } else {
+                setRunner(base + 1, runner);
+            }
+        }
+        return scored;
+    }
+
+    private void handleHit(int bases) {
+        var runners = new PlayerRecord[] {null, base1, base2, base3};
+        var moves = new ArrayList<RunnerMove>();
+        int needed = Integer.MAX_VALUE;
+        if (!top && getHomeLeadToEndGame() != Integer.MAX_VALUE) {
+            needed = getHomeLeadToEndGame() - (boxScore.getTotalPoints(false) - boxScore.getTotalPoints(true));
+        }
+        int scored = 0;
+        int decidingBase = 0;
+        for (int base = 3; base >= 1; base--) {
+            var runner = runners[base];
+            if (runner == null) {
+                continue;
+            }
+            runners[base] = null;
+            int target = Math.min(4, base + bases);
+            if (target < 4 && random.nextInt(100) < runner.getPlayer().getAttributes().getSpeed() / 3) {
+                target++;
+            }
+            while (target < 4 && runners[target] != null) {
+                target--;
+            }
+            if (target < 4) {
+                runners[target] = runner;
+            }
+            moves.add(new RunnerMove(runner, base, target));
+            if (target == 4 && ++scored == needed && bases < 4) {
+                decidingBase = base;
+                break;
+            }
+        }
+        int credited = bases;
+        if (decidingBase > 0) {
+            credited = Math.min(bases, decidingBase == 1 ? 2 : 1);
+            if (credited != bases) {
+                emit(MatchEvent.of(WALK_OFF, bases, credited));
+            }
+        }
+        StatsUtils.incH(batter);
+        StatsUtils.handleFinishedBF(pitcher, PAOutcome.IN_PLAY);
+        pitcher.getStats().inc(PH);
+        boxScore.addHit(top);
+        switch (credited) {
+            case 4 -> {
+                batter.getStats().inc(BHR);
+                pitcher.getStats().inc(PHR);
+            }
+            case 3 -> {
+                batter.getStats().inc(B3B);
+                pitcher.getStats().inc(P3B);
+            }
+            case 2 -> {
+                batter.getStats().inc(B2B);
+                pitcher.getStats().inc(P2B);
+            }
+            default -> { }
+        }
+        emit(MatchEvent.of(HIT, playerId(batter), credited));
+        for (var move : moves) {
+            setRunner(move.from(), null);
+            emit(MatchEvent.of(RUNNER_ACTION, playerId(move.runner()), "HIT_ADVANCE", move.to()));
+            if (move.to() == 4) {
+                scoreRun(move.runner());
+            } else {
+                setRunner(move.to(), move.runner());
+            }
+        }
+        if (bases == 4) {
+            runnerPitchers.put(batter.getId(), pitcher.getId());
+            scoreRun(batter);
+        } else if (decidingBase == 0) {
+            runnerPitchers.put(batter.getId(), pitcher.getId());
+            setRunner(credited, batter);
+        }
+    }
+
+    private record RunnerMove(PlayerRecord runner, int from, int to) { }
 
     private void scoreRun(PlayerRecord runner) {
-        runner.getStats().inc(BR);
-        emit(new MatchEvent.RunScored(String.valueOf(runner)));
+        scoreRun(runner, true);
+    }
 
-        batter.getStats().inc(BRB);
-        pitcher.getStats().inc(PR);
-        pitcher.getStats().inc(PER);
-        boxScore.addHit(top);
+    private void scoreRun(PlayerRecord runner, boolean rbi) {
+        runner.getStats().inc(BR);
+        emit(MatchEvent.of(RUN_SCORED, playerId(runner)));
+
+        if (rbi) {
+            batter.getStats().inc(BRB);
+        }
+        var responsible = findPitcher(responsiblePitcherId(runner));
+        if (responsible == null) {
+            throw new IllegalStateException("Responsible pitcher not found in lineup");
+        }
+        runnerPitchers.remove(runner.getId());
+        responsible.getStats().inc(PR);
+        responsible.getStats().inc(PER);
         boxScore.addPoint(inning, top);
     }
 
@@ -757,7 +1071,7 @@ public class MatchSimulator {
         }
         if (!fieldingLineup.checkDefense().ok()) {
             fieldingLineup.settleDefense().forEach(record ->
-                emit(new MatchEvent.DefensiveChange(String.valueOf(record), String.valueOf(record.getPosition()))));
+                emit(MatchEvent.of(DEFENSIVE_CHANGE, playerId(record), record.getPosition())));
         }
         fieldingLineup.markDefenseChecked();
     }

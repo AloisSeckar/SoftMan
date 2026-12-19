@@ -23,7 +23,9 @@ import javafx.scene.input.*;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 import javafx.stage.WindowEvent;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 public class Softman extends Application {
     
     private static Stage primaryStage;
@@ -31,6 +33,7 @@ public class Softman extends Application {
     private static IGameRepository gameRepository;
     private static ProgressIndicator spinner;
     private static SimulationController simulation;
+    private static String startupWarning;
 
     /** Returns the active game world for the desktop client. */
     public static World getWorld() {
@@ -89,6 +92,9 @@ public class Softman extends Application {
         Softman.primaryStage = primaryStage;
         setupStage();
         primaryStage.show();
+        if (startupWarning != null) {
+            InfoUtils.showMessage(startupWarning);
+        }
     }
 
     public static Stage getPrimaryStage() {
@@ -216,9 +222,16 @@ public class Softman extends Application {
 
         var fresh = new World();
         fresh.setGameRepository(gameRepository);
-        if (fresh.hasSaveFile(Constants.DEFAULT_GAME_ID) && fresh.loadGame(Constants.DEFAULT_GAME_ID).ok()) {
-            world = fresh;
-            return;
+        if (fresh.hasSaveFile(Constants.DEFAULT_GAME_ID)) {
+            var result = fresh.loadGame(Constants.DEFAULT_GAME_ID);
+            if (result.ok()) {
+                world = fresh;
+                return;
+            }
+            startupWarning = "Could not load the saved game: " + result.message()
+                + "\nThe existing save will not be overwritten. The new game cannot be saved to this slot.";
+            fresh = new World();
+            fresh.setGameRepository(gameRepository);
         }
         AssociationFactory.populateAssociation(fresh);
         world = fresh;
@@ -226,7 +239,10 @@ public class Softman extends Application {
     
     private static void tearDownGame() {
         if (world != null) {
-            world.saveGame(Constants.DEFAULT_GAME_ID);
+            var result = world.saveGame(Constants.DEFAULT_GAME_ID);
+            if (!result.ok()) {
+                LOG.error("Could not save game on exit: {}", result.message());
+            }
         }
         if (nameSource != null) {
             nameSource.close();

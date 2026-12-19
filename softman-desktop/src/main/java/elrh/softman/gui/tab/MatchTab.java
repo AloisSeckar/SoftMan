@@ -50,6 +50,8 @@ public class MatchTab extends BorderPane {
     private final Button simButton;
     private final Button simInningButton;
     private final Button playButton;
+    private final Button pitchButton;
+    private final Label liveState = new Label();
 
     private final VBox substitutionBar;
     private final ComboBox<SpotItem> spotCB = new ComboBox<>();
@@ -116,8 +118,11 @@ public class MatchTab extends BorderPane {
         matchOverview.getStyleClass().add(Tokens.MONO);
         matchOverview.setEditable(false);
 
-        playButton = new Button("Play game", Icons.of(Feather.PLAY));
-        playButton.getStyleClass().add(Styles.ACCENT);
+        pitchButton = new Button("Simulate pitch", Icons.of(Feather.PLAY));
+        pitchButton.getStyleClass().add(Styles.ACCENT);
+        pitchButton.setOnAction(e -> simulatePitch());
+
+        playButton = new Button("Simulate PA", Icons.of(Feather.PLAY));
         playButton.setOnAction(e -> playMatch());
 
         simInningButton = new Button("Simulate inning", Icons.of(Feather.SKIP_FORWARD));
@@ -129,7 +134,7 @@ public class MatchTab extends BorderPane {
         var refreshButton = Icons.button(Feather.REFRESH_CW, "Refresh");
         refreshButton.setOnAction(e -> refreshMatch());
 
-        var buttonBar = Layouts.row(Space.S, new InputGroup(playButton, simInningButton, simButton), Layouts.spacer(), refreshButton);
+        var buttonBar = Layouts.row(Space.S, new InputGroup(pitchButton, playButton, simInningButton, simButton), Layouts.spacer(), refreshButton);
 
         spotCB.setPromptText("Lineup spot");
         replacementCB.setPromptText("Substitute");
@@ -162,7 +167,7 @@ public class MatchTab extends BorderPane {
 
         var playByPlay = Cards.titled("Play-by-play", matchOverview);
 
-        super.setCenter(Layouts.column(Space.S, boxScore, Layouts.grow(playByPlay), controls));
+        super.setCenter(Layouts.column(Space.S, boxScore, liveState, Layouts.grow(playByPlay), controls));
 
     }
 
@@ -182,6 +187,10 @@ public class MatchTab extends BorderPane {
         handleResult(Softman.getWorld().execute(new Command.PlayMatch(match.getId(), Command.PlayMatch.Scope.PLAY)));
     }
 
+    private void simulatePitch() {
+        handleResult(Softman.getWorld().execute(new Command.PlayMatch(match.getId(), Command.PlayMatch.Scope.PITCH)));
+    }
+
     // during auto-simulation the substitution strategy settles the defense
     private void simulateMatch() {
         handleResult(Softman.getWorld().execute(new Command.PlayMatch(match.getId(), Command.PlayMatch.Scope.MATCH)));
@@ -193,7 +202,7 @@ public class MatchTab extends BorderPane {
 
     private void refreshMatch() {
         managedLineup = findManagedLineup();
-        matchOverview.setText(match.getPlayByPlayText());
+        matchOverview.setText(match.getPlayByPlayText(Softman.getWorld()));
 
         // ensure text area scrolls down to appended text
         matchOverview.positionCaret(matchOverview.getLength());
@@ -218,10 +227,18 @@ public class MatchTab extends BorderPane {
         simButton.setDisable(controlsDisabled);
         simInningButton.setDisable(controlsDisabled);
         playButton.setDisable(controlsDisabled);
+        pitchButton.setDisable(controlsDisabled);
+        liveState.setText(match.isActive() ? String.format("%s %d | %d outs | %d-%d | 1B: %s | 2B: %s | 3B: %s",
+            sim.isTop() ? "Top" : "Bottom", sim.getInning(), sim.getOuts(), sim.getBalls(), sim.getStrikes(),
+            runnerName(sim.getBase1()), runnerName(sim.getBase2()), runnerName(sim.getBase3())) : "");
 
         refreshSubstitutions();
 
         ClubTab.getInstance().refreshSchedule();
+    }
+
+    private String runnerName(PlayerRecord runner) {
+        return runner == null ? "-" : runner.toString();
     }
 
     private Lineup findManagedLineup() {
@@ -242,7 +259,7 @@ public class MatchTab extends BorderPane {
     }
 
     private void refreshSubstitutions() {
-        boolean enabled = managedLineup != null && match.isActive() && !controlsDisabled;
+        boolean enabled = managedLineup != null && match.isActive() && !controlsDisabled && !sim.isPlateAppearanceInProgress();
         substitutionBar.setDisable(!enabled);
         if (!enabled) {
             spotCB.setValue(null);
@@ -251,7 +268,9 @@ public class MatchTab extends BorderPane {
             dpForFlexButton.setManaged(false);
             returnFlexCB.setVisible(false);
             returnFlexCB.setManaged(false);
-            substitutionInfo.setText(userManagesMatch() && match.isScheduled() ? "Substitutions are available once the game starts" : "");
+            substitutionInfo.setText(userManagesMatch() && match.isScheduled() ? "Substitutions are available once the game starts"
+                : userManagesMatch() && match.isActive() && sim.isPlateAppearanceInProgress()
+                    ? "Substitutions are available between plate appearances" : "");
             return;
         }
 

@@ -1,168 +1,122 @@
 package elrh.softman.logic.events;
 
-/**
- * Something that happened during a match. Emitted by the simulation and stored as play-by-play.
- * Event data is captured as text when the event happens, so later changes to players or lineups do not rewrite the log.
- */
-public sealed interface MatchEvent {
+import elrh.softman.logic.World;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
 
-    /** Text shown in the play-by-play log. */
-    String text();
+/** Structured match event; names and descriptions are resolved when the log is viewed. */
+public record MatchEvent(Type type, List<String> data) {
 
-    record GameStart(String awayTeam, String homeTeam) implements MatchEvent {
-        @Override
-        public String text() {
-            return String.format("\n\nGAME BETWEEN %s AND %s\n", awayTeam, homeTeam);
+    public enum Type {
+        GAME_START, HALF_INNING_START, PITCHER_UP, BATTER_UP, PITCH, STRIKEOUT, AWARD,
+        BATTED_BALL, FIELDER, FIELDING_PLAY, NO_BATTER, WALK_OFF, HIT, RUN_SCORED,
+        SUBSTITUTION, DP_FOR_FLEX, FLEX_FOR_DP, FLEX_ENTER, DP_RETURN, DEFENSIVE_CHANGE,
+        INNING_SCORE, GAME_OVER, RUNNER_ACTION
+    }
+
+    public MatchEvent {
+        Objects.requireNonNull(type, "event type");
+        data = List.copyOf(data);
+        int expected = switch (type) {
+            case NO_BATTER, GAME_OVER -> 0;
+            case PITCHER_UP, BATTER_UP, PITCH, FIELDER, FIELDING_PLAY, RUN_SCORED -> 1;
+            case GAME_START, HALF_INNING_START, AWARD, BATTED_BALL, WALK_OFF, HIT, FLEX_ENTER, DEFENSIVE_CHANGE -> 2;
+            case STRIKEOUT, DP_RETURN, RUNNER_ACTION -> 3;
+            case SUBSTITUTION, DP_FOR_FLEX, FLEX_FOR_DP, INNING_SCORE -> 4;
+        };
+        if (data.size() != expected) {
+            throw new IllegalArgumentException("Invalid value count for " + type);
         }
     }
 
-    record HalfInningStart(int inning, boolean top) implements MatchEvent {
-        @Override
-        public String text() {
-            return top ? String.format("\n\nINNING %d\n", inning) + "\n\nTOP\n" : "\n\nBOTTOM\n";
-        }
+    /** Creates an event from its stable type and structured values. */
+    public static MatchEvent of(Type type, Object... values) {
+        return new MatchEvent(type, Arrays.stream(values).map(value -> value == null ? "" : value.toString()).toList());
     }
 
-    record PitcherUp(String pitcher, int pitchingSkill) implements MatchEvent {
-        @Override
-        public String text() {
-            return String.format("PITCHER: %s (%d)\n", pitcher, pitchingSkill);
-        }
+    /** Renders the event with the current names from the world. */
+    public String text(World world) {
+        return switch (type) {
+            case GAME_START -> "\n\nGAME BETWEEN " + team(world, 0) + " AND " + team(world, 1) + "\n";
+            case HALF_INNING_START -> "\n\n" + (Boolean.parseBoolean(data.get(1)) ? "TOP" : "BOTTOM")
+                + " OF INNING " + data.get(0) + "\n";
+            case PITCHER_UP -> "PITCHER: " + player(world, 0) + "\n";
+            case BATTER_UP -> "BATTER: " + player(world, 0) + "\n";
+            case PITCH -> "PITCH: " + switch (data.get(0)) {
+                case "BALL" -> "ball";
+                case "CALLED_STRIKE" -> "called strike";
+                case "SWINGING_STRIKE" -> "swinging strike";
+                case "HIT_BY_PITCH" -> "hit by pitch";
+                case "FOUL" -> "foul";
+                case "IN_PLAY" -> "ball in play";
+                default -> throw new IllegalStateException("Unknown pitch event: " + data.get(0));
+            } + "\n";
+            case STRIKEOUT -> player(world, 0) + " STRUCK OUT " + data.get(1) + " TO " + player(world, 2) + "\n";
+            case AWARD -> player(world, 0) + (Boolean.parseBoolean(data.get(1)) ? " WALKED\n" : " HIT BY PITCH\n");
+            case BATTED_BALL -> "BALL IN PLAY: " + switch (data.get(0)) {
+                case "FLY" -> "fly ball";
+                case "GROUND" -> "ground ball";
+                default -> throw new IllegalStateException("Unknown batted ball: " + data.get(0));
+            } + " toward " + data.get(1) + "\n";
+            case FIELDER -> "FIELDER: " + player(world, 0) + "\n";
+            case FIELDING_PLAY -> "FIELDING: " + switch (data.get(0)) {
+                case "NO_PLAY" -> "no play";
+                case "ERROR" -> "error";
+                case "OUT" -> "out";
+                default -> throw new IllegalStateException("Unknown fielding result: " + data.get(0));
+            } + "\n";
+            case NO_BATTER -> "Batting spot not filled: OUT\n";
+            case WALK_OFF -> "WALK-OFF: hit for " + data.get(0) + " bases credited as " + data.get(1) + "\n";
+            case HIT -> player(world, 0) + " HITS " + switch (data.get(1)) {
+                case "1" -> "A SINGLE";
+                case "2" -> "A DOUBLE";
+                case "3" -> "A TRIPLE";
+                case "4" -> "A HOME RUN";
+                default -> throw new IllegalStateException("Unknown hit: " + data.get(1));
+            } + "\n";
+            case RUN_SCORED -> player(world, 0) + " SCORED\n";
+            case SUBSTITUTION -> "SUBSTITUTION: " + player(world, 0) + " (" + data.get(1) + ") FOR "
+                + player(world, 2) + " (" + data.get(3) + ")\n";
+            case DP_FOR_FLEX -> "SUBSTITUTION: DP " + player(world, 0) + " (" + data.get(1) + ") PLAYS DEFENSE FOR FLEX "
+                + player(world, 2) + " (" + data.get(3) + ")\n";
+            case FLEX_FOR_DP -> "SUBSTITUTION: FLEX " + player(world, 0) + " (" + data.get(1) + ") ENTERS FOR DP "
+                + player(world, 2) + " (" + data.get(3) + ")\n";
+            case FLEX_ENTER -> "SUBSTITUTION: " + player(world, 0) + " (" + data.get(1) + ") ENTERS AS FLEX\n";
+            case DP_RETURN -> "SUBSTITUTION: " + player(world, 0) + " (DP) ENTERS FOR " + player(world, 1)
+                + "; FLEX RETURNS TO " + data.get(2) + "\n";
+            case DEFENSIVE_CHANGE -> "DEFENSIVE CHANGE: " + player(world, 0) + " MOVES TO " + data.get(1) + "\n";
+            case INNING_SCORE -> "\n" + team(world, 0) + ": " + data.get(1) + "\n" + team(world, 2) + ": " + data.get(3) + "\n";
+            case GAME_OVER -> "\nGAME OVER\n";
+            case RUNNER_ACTION -> player(world, 0) + " " + switch (data.get(1)) {
+                case "STOLEN_BASE" -> "STOLE BASE " + data.get(2);
+                case "CAUGHT_STEALING" -> "CAUGHT STEALING BASE " + data.get(2);
+                case "WILD_PITCH" -> "ADVANCED ON A WILD PITCH";
+                case "PASSED_BALL" -> "ADVANCED ON A PASSED BALL";
+                case "TAG_UP" -> "TAGGED UP TO BASE " + data.get(2);
+                case "HIT_ADVANCE" -> "ADVANCED TO BASE " + data.get(2) + " ON THE HIT";
+                default -> throw new IllegalStateException("Unknown runner action: " + data.get(1));
+            } + "\n";
+        };
     }
 
-    record BatterUp(String batter, int battingSkill) implements MatchEvent {
-        @Override
-        public String text() {
-            return String.format("BATTER: %s (%d)\n", batter, battingSkill);
+    private String player(World world, int index) {
+        if (data.get(index).isEmpty()) {
+            return "(vacant)";
         }
+        var player = world.getPlayerById(UUID.fromString(data.get(index)));
+        if (player == null) {
+            throw new IllegalStateException("Play-by-play player not found: " + data.get(index));
+        }
+        return player.getPlayerInfo().toString();
     }
 
-    record Pitch(int hitQuality, int pitchQuality, int qualityFactor, String outcome) implements MatchEvent {
-        @Override
-        public String text() {
-            return String.format("%d vs. %d => q: %d => %s\n", hitQuality, pitchQuality, qualityFactor, outcome);
+    private String team(World world, int index) {
+        var team = world.getTeamById(UUID.fromString(data.get(index)));
+        if (team == null) {
+            throw new IllegalStateException("Play-by-play team not found: " + data.get(index));
         }
-    }
-
-    record Strikeout(String batter, String stance, String pitcher) implements MatchEvent {
-        @Override
-        public String text() {
-            return String.format("%s STRUCK OUT %s TO %s\n", batter, stance, pitcher);
-        }
-    }
-
-    record Walk(String batter, boolean walked) implements MatchEvent {
-        @Override
-        public String text() {
-            return String.format("%s %s\n", batter, walked ? "WALKED" : "HIT BY PITCH");
-        }
-    }
-
-    record InPlay(String outcome) implements MatchEvent {
-        @Override
-        public String text() {
-            return String.format("in play: %s\n", outcome);
-        }
-    }
-
-    record Fielder(String fielder, int fieldingSkill) implements MatchEvent {
-        @Override
-        public String text() {
-            return "FIELDER: " + fielder + " (" + fieldingSkill + ")\n";
-        }
-    }
-
-    record FieldingPlay(int fieldingQuality, int qualityFactor, int fieldingFactor, String outcome) implements MatchEvent {
-        @Override
-        public String text() {
-            return fieldingQuality + " vs. " + qualityFactor + " => f: " + fieldingFactor + " => " + outcome + "\n";
-        }
-    }
-
-    record NoBatter() implements MatchEvent {
-        @Override
-        public String text() {
-            return "Batting spot not filled => OUT\n";
-        }
-    }
-
-    record WalkOff(int bases, int credited) implements MatchEvent {
-        @Override
-        public String text() {
-            return String.format("WALK-OFF: hit for %d bases credited as %d\n", bases, credited);
-        }
-    }
-
-    record Hit(String batter, String hitType) implements MatchEvent {
-        @Override
-        public String text() {
-            return batter + " HITS " + hitType + "\n";
-        }
-    }
-
-    record RunScored(String runner) implements MatchEvent {
-        @Override
-        public String text() {
-            return runner + " SCORED\n";
-        }
-    }
-
-    record Substitution(String entering, String enteringPosition, String replaced, String replacedPosition) implements MatchEvent {
-        @Override
-        public String text() {
-            return String.format("SUBSTITUTION: %s (%s) FOR %s (%s)\n", entering, enteringPosition, replaced, replacedPosition);
-        }
-    }
-
-    record DpForFlex(String dp, String position, String flex, String flexPosition) implements MatchEvent {
-        @Override
-        public String text() {
-            return String.format("SUBSTITUTION: DP %s (%s) PLAYS DEFENSE FOR FLEX %s (%s) [9-player lineup]\n",
-                dp, position, flex, flexPosition);
-        }
-    }
-
-    record FlexForDp(String flex, String flexPosition, String dp, String dpPosition) implements MatchEvent {
-        @Override
-        public String text() {
-            return String.format("SUBSTITUTION: FLEX %s (%s) ENTERS ON OFFENSE FOR DP %s (%s) [9-player lineup]\n",
-                flex, flexPosition, dp, dpPosition);
-        }
-    }
-
-    record FlexEnter(String flex, String position) implements MatchEvent {
-        @Override
-        public String text() {
-            return String.format("SUBSTITUTION: %s (%s) ENTERS AS FLEX [10-player lineup]\n", flex, position);
-        }
-    }
-
-    record DpReturn(String dp, String flex, String flexPosition) implements MatchEvent {
-        @Override
-        public String text() {
-            return String.format("SUBSTITUTION: %s (DP) ENTERS FOR %s — FLEX RETURNS TO SPOT 10 (%s) [10-player lineup]\n",
-                dp, flex, flexPosition);
-        }
-    }
-
-    record DefensiveChange(String player, String position) implements MatchEvent {
-        @Override
-        public String text() {
-            return String.format("DEFENSIVE CHANGE: %s MOVES TO %s\n", player, position);
-        }
-    }
-
-    record InningScore(String awayTeam, int awayRuns, String homeTeam, int homeRuns) implements MatchEvent {
-        @Override
-        public String text() {
-            return String.format("\n\n%s: %d\n%s: %d\n", awayTeam, awayRuns, homeTeam, homeRuns);
-        }
-    }
-
-    record GameOver() implements MatchEvent {
-        @Override
-        public String text() {
-            return "\n\nGAME OVER\n\n";
-        }
+        return team.getName();
     }
 }

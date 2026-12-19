@@ -8,6 +8,14 @@ Group entries under `## YYYY-MM-DD` headings with the newest day at the top (imm
 
 <!-- ↑↑↑ agentcreed ↑↑↑ -->
 
+## 2026-12-19
+
+- For the planned pitch-by-pitch simulator, use supported WBSC fastpitch rules, optional safe advances and tag-ups, sacrifice flies, and no runner outs on batted balls, force plays or double plays.
+- Save compact structured match events with current-name rendering and persist active match state and random progress; reject incompatible saves without overwriting them.
+- Restrict substitutions to between plate appearances, use provisional attribute-based probabilities, and include earned runs and pitcher responsibility in scoring.
+- The planned simulator supports simultaneous runner advances and steal attempts, and awards official pitcher wins, losses and saves for supported games.
+- Save loading must be read-only: creating tables during load and saving after a failed startup load can otherwise alter or replace an incompatible save.
+
 ## 2026-12-17
 
 - Save play-by-play in one compressed block per match; SQLite remains the load source.
