@@ -2,7 +2,6 @@ package elrh.softman.logic.core.data;
 
 import elrh.softman.logic.enums.PlayerLevel;
 import elrh.softman.logic.enums.StatsType;
-import java.util.UUID;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -11,14 +10,14 @@ import lombok.NonNull;
 @Data @EqualsAndHashCode(callSuper=true) @NoArgsConstructor
 public class PlayerStats extends AbstractEntity {
 
-    private UUID playerStatsId = UUID.randomUUID();
+    private Long playerStatsId;
 
-    private UUID matchId;
+    private Long matchId;
 
     @NonNull
     private String matchStr = "";
 
-    private UUID playerId;
+    private Long playerId;
 
     @NonNull
     private String playerStr = "";
@@ -26,7 +25,7 @@ public class PlayerStats extends AbstractEntity {
     // season (match year), league and team the line was played for; copied onto season and career totals
     private int seasonYear = 0;
 
-    private UUID leagueId;
+    private Long leagueId;
 
     @NonNull
     private String leagueStr = "";
@@ -36,7 +35,7 @@ public class PlayerStats extends AbstractEntity {
 
     private int leagueTier = 0;
 
-    private UUID teamId;
+    private Long teamId;
 
     @NonNull
     private String teamStr = "";
@@ -98,15 +97,15 @@ public class PlayerStats extends AbstractEntity {
 
     // helpers
 
-    public void init(UUID matchId, String matchStr, UUID playerId, String playerStr) {
+    public void init(Long matchId, String matchStr, Long playerId, String playerStr) {
         this.matchId = matchId;
         this.matchStr = matchStr;
         this.playerId = playerId;
         this.playerStr = playerStr;
     }
 
-    public void initContext(int seasonYear, UUID leagueId, String leagueStr, PlayerLevel leagueLevel, int leagueTier,
-                            UUID teamId, String teamStr) {
+    public void initContext(int seasonYear, Long leagueId, String leagueStr, PlayerLevel leagueLevel, int leagueTier,
+                            Long teamId, String teamStr) {
         this.seasonYear = seasonYear;
         this.leagueId = leagueId;
         this.leagueStr = leagueStr;
@@ -225,7 +224,7 @@ public class PlayerStats extends AbstractEntity {
     }
 
     @Override
-    public UUID getId() {
+    public Long getId() {
         return getPlayerStatsId();
     }
 

@@ -3,7 +3,6 @@ package elrh.softman.logic.core.data;
 import elrh.softman.logic.enums.MatchStatus;
 import elrh.softman.utils.ErrorUtils;
 import java.time.LocalDate;
-import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -14,7 +13,7 @@ import lombok.Setter;
 @Data @EqualsAndHashCode(callSuper=true) @NoArgsConstructor
 public class MatchInfo extends AbstractEntity {
 
-    private UUID matchId = UUID.randomUUID();
+    private Long matchId;
 
     private int matchNumber;
 
@@ -24,14 +23,14 @@ public class MatchInfo extends AbstractEntity {
 
     private String stadium;
 
-    private UUID leagueId;
+    private Long leagueId;
     private int leagueRound;
 
-    private UUID awayTeamId;
-    private UUID homeTeamId;
+    private Long awayTeamId;
+    private Long homeTeamId;
 
-    private UUID awayLineupId;
-    private UUID homeLineupId;
+    private Long awayLineupId;
+    private Long homeLineupId;
 
     private MatchStatus status;
     private boolean homeTeamFinishedBatting;
@@ -48,12 +47,12 @@ public class MatchInfo extends AbstractEntity {
     private int simulationAwayBatter;
     private int simulationHomeBatter;
     private boolean simulationPlateAppearanceInProgress;
-    private UUID simulationBase1;
-    private UUID simulationBase2;
-    private UUID simulationBase3;
-    private UUID simulationBase1Pitcher;
-    private UUID simulationBase2Pitcher;
-    private UUID simulationBase3Pitcher;
+    private Long simulationBase1;
+    private Long simulationBase2;
+    private Long simulationBase3;
+    private Long simulationBase1Pitcher;
+    private Long simulationBase2Pitcher;
+    private Long simulationBase3Pitcher;
 
     public void setMatchDay(LocalDate matchDay) {
         if (matchDay != null) {
@@ -71,7 +70,7 @@ public class MatchInfo extends AbstractEntity {
     }
 
     @Override
-    public UUID getId() {
+    public Long getId() {
         return getMatchId();
     }
 

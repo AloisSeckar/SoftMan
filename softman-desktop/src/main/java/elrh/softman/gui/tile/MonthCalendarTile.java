@@ -20,7 +20,6 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 import javafx.geometry.HPos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -51,7 +50,7 @@ public class MonthCalendarTile extends Card {
     private final GridPane grid = new GridPane();
     private final Map<LocalDate, Node> dayCells = new HashMap<>();
 
-    private UUID teamId;
+    private Long teamId;
     private int month;
     private LocalDate selectedDay;
 

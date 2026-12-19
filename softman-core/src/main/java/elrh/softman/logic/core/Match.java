@@ -9,7 +9,6 @@ import elrh.softman.utils.*;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
@@ -39,7 +38,7 @@ public class Match {
      * @param awayTeamId away team ID
      * @param homeTeamId home team ID
      */
-    public Match(MatchInfo matchInfo, UUID awayTeamId, UUID homeTeamId) {
+    public Match(MatchInfo matchInfo, Long awayTeamId, Long homeTeamId) {
         if (matchInfo != null) {
             this.matchInfo = matchInfo;
             this.matchInfo.setStatus(MatchStatus.SCHEDULED);
@@ -108,7 +107,7 @@ public class Match {
         this.matchInfo.setStatus(MatchStatus.ACTIVE);
     }
 
-    public UUID getId() {
+    public Long getId() {
         return matchInfo.getMatchId();
     }
 
@@ -143,10 +142,10 @@ public class Match {
         return matchInfo.getStatus() == MatchStatus.FINISHED;
     }
 
-    public boolean belongsToLeagueAndDate(UUID leagueId, LocalDate date) {
+    public boolean belongsToLeagueAndDate(Long leagueId, LocalDate date) {
         return matchInfo.getLeagueId().equals(leagueId) && matchInfo.getMatchDay().compareTo(date) == 0;
     }
-    public boolean belongsToLeagueAndRound(UUID leagueId, int round) {
+    public boolean belongsToLeagueAndRound(Long leagueId, int round) {
         return matchInfo.getLeagueId().equals(leagueId) && matchInfo.getLeagueRound() == round;
     }
 

@@ -98,6 +98,7 @@ public class SqliteGameRepository implements IGameRepository {
             }
             world.reset();
             world.restoreSeed(meta.getWorldSeed());
+            world.getIds().restore(meta.getNextId());
             readWorld(db, meta, world);
             failedLoads.remove(gameId);
             LOG.info("Game '{}' loaded", gameId);
@@ -114,11 +115,11 @@ public class SqliteGameRepository implements IGameRepository {
     // save
 
     private void writeWorld(GameDatabase db, String gameId, World world) throws Exception {
-        var attributes = new LinkedHashMap<UUID, PlayerAttributes>();
-        var playerInfos = new LinkedHashMap<UUID, PlayerInfo>();
-        var stats = new LinkedHashMap<UUID, PlayerStats>();
-        var records = new LinkedHashMap<UUID, PlayerRecord>();
-        var lineups = new LinkedHashMap<UUID, Lineup>();
+        var attributes = new LinkedHashMap<Long, PlayerAttributes>();
+        var playerInfos = new LinkedHashMap<Long, PlayerInfo>();
+        var stats = new LinkedHashMap<Long, PlayerStats>();
+        var records = new LinkedHashMap<Long, PlayerRecord>();
+        var lineups = new LinkedHashMap<Long, Lineup>();
 
         for (var player : world.getPlayers(false)) {
             collectPlayer(player.getPlayerInfo(), playerInfos, attributes);
@@ -145,7 +146,7 @@ public class SqliteGameRepository implements IGameRepository {
         writeAll(db.lineupInfos, lineups.values().stream().map(Lineup::getLineupInfo).toList());
 
         writeAll(db.teamPlayerRows, teamPlayerRows(world));
-        writeAll(db.lineupSpotRows, lineupSpotRows(lineups.values()));
+        writeAll(db.lineupSpotRows, lineupSpotRows(world, lineups.values()));
 
         writeAll(db.matchInfos, world.getAllMatches().stream().map(Match::getMatchInfo).toList());
         for (var match : world.getAllMatches()) {
@@ -154,11 +155,16 @@ public class SqliteGameRepository implements IGameRepository {
             }
         }
         writeAll(db.boxScoreRows, boxScoreRows(world));
-        writeAll(db.trainingRows, world.getAllTrainings().stream()
-            .map(t -> new TrainingRow(t.teamId(), t.day())).toList());
+        writeAll(db.trainingRows, world.getAllTrainings().stream().map(t -> {
+            var row = new TrainingRow(t.teamId(), t.day());
+            row.setTrainingRowId(world.getIds().allocate());
+            return row;
+        }).toList());
         writeAll(db.standings, world.getAllLeagues().stream().flatMap(l -> l.getStandings().stream()).toList());
 
         var meta = new GameMeta();
+        meta.setGameMetaId(world.getIds().allocate());
+        meta.setNextId(world.getIds().nextValue());
         meta.setGameId(gameId);
         meta.setWorldSeed(world.getSeed());
         meta.setSavedAt(LocalDate.now());
@@ -170,7 +176,7 @@ public class SqliteGameRepository implements IGameRepository {
         db.gameMetas.create(meta);
     }
 
-    private void collectPlayer(PlayerInfo info, Map<UUID, PlayerInfo> infos, Map<UUID, PlayerAttributes> attributes) {
+    private void collectPlayer(PlayerInfo info, Map<Long, PlayerInfo> infos, Map<Long, PlayerAttributes> attributes) {
         if (info == null) {
             return;
         }
@@ -180,9 +186,9 @@ public class SqliteGameRepository implements IGameRepository {
         }
     }
 
-    private void collectLineup(Lineup lineup, Map<UUID, Lineup> lineups, Map<UUID, PlayerRecord> records,
-                               Map<UUID, PlayerStats> stats, Map<UUID, PlayerInfo> infos,
-                               Map<UUID, PlayerAttributes> attributes) {
+    private void collectLineup(Lineup lineup, Map<Long, Lineup> lineups, Map<Long, PlayerRecord> records,
+                               Map<Long, PlayerStats> stats, Map<Long, PlayerInfo> infos,
+                               Map<Long, PlayerAttributes> attributes) {
         if (lineup == null || lineups.containsKey(lineup.getLineupInfo().getId())) {
             return;
         }
@@ -201,16 +207,21 @@ public class SqliteGameRepository implements IGameRepository {
         for (var team : world.getAllTeams()) {
             var players = team.getPlayers();
             for (int i = 0; i < players.size(); i++) {
-                rows.add(new TeamPlayerRow(team.getId(), players.get(i).getId(), i));
+                var row = new TeamPlayerRow(team.getId(), players.get(i).getId(), i);
+                row.setTeamPlayerId(world.getIds().allocate());
+                rows.add(row);
             }
         }
         return rows;
     }
 
-    private List<LineupSpotRow> lineupSpotRows(Collection<Lineup> lineups) {
+    private List<LineupSpotRow> lineupSpotRows(World world, Collection<Lineup> lineups) {
         var rows = new ArrayList<LineupSpotRow>();
-        lineups.forEach(lineup -> forEachRecord(lineup, (kind, order, depth, record) ->
-            rows.add(new LineupSpotRow(lineup.getLineupInfo().getId(), kind, order, depth, record.getId()))));
+        lineups.forEach(lineup -> forEachRecord(lineup, (kind, order, depth, record) -> {
+            var row = new LineupSpotRow(lineup.getLineupInfo().getId(), kind, order, depth, record.getId());
+            row.setLineupSpotId(world.getIds().allocate());
+            rows.add(row);
+        }));
         return rows;
     }
 
@@ -222,6 +233,7 @@ public class SqliteGameRepository implements IGameRepository {
             var home = box.getPoints(false);
             for (int i = 0; i < box.getInnings(); i++) {
                 var row = new BoxScoreRow(match.getId(), i + 1, away[i], home[i]);
+                row.setBoxScoreId(world.getIds().allocate());
                 if (i == 0) {
                     row.setAwayHits(box.getHits(true));
                     row.setHomeHits(box.getHits(false));
@@ -238,16 +250,19 @@ public class SqliteGameRepository implements IGameRepository {
     // load
 
     private void readWorld(GameDatabase db, GameMeta meta, World world) throws Exception {
-        var attributes = byId(db.playerAttributes.queryForAll());
-        var playerInfos = byId(db.playerInfos.queryForAll());
-        var stats = byId(db.playerStats.queryForAll());
-        var records = byId(db.playerRecords.queryForAll());
-        var clubInfos = byId(db.clubInfos.queryForAll());
-        var leagueInfos = byId(db.leagueInfos.queryForAll());
-        var teamInfos = byId(db.teamInfos.queryForAll());
-        var lineupInfos = byId(db.lineupInfos.queryForAll());
+        long nextId = meta.getNextId();
+        checkId(meta.getGameMetaId(), nextId);
+        var attributes = byId(db.playerAttributes.queryForAll(), nextId);
+        var playerInfos = byId(db.playerInfos.queryForAll(), nextId);
+        var stats = byId(db.playerStats.queryForAll(), nextId);
+        var records = byId(db.playerRecords.queryForAll(), nextId);
+        var clubInfos = byId(db.clubInfos.queryForAll(), nextId);
+        var leagueInfos = byId(db.leagueInfos.queryForAll(), nextId);
+        var teamInfos = byId(db.teamInfos.queryForAll(), nextId);
+        var lineupInfos = byId(db.lineupInfos.queryForAll(), nextId);
         var matchInfos = db.matchInfos.queryForAll();
-        var activeMatches = new HashSet<UUID>();
+        matchInfos.forEach(info -> checkId(info.getId(), nextId));
+        var activeMatches = new HashSet<Long>();
         matchInfos.stream().filter(info -> info.getStatus() == MatchStatus.ACTIVE)
             .forEach(info -> activeMatches.add(info.getId()));
 
@@ -262,21 +277,21 @@ public class SqliteGameRepository implements IGameRepository {
             t.setLeagueInfo(canonical(leagueInfos, t.getLeagueInfo()));
         });
 
-        var clubs = new LinkedHashMap<UUID, Club>();
+        var clubs = new LinkedHashMap<Long, Club>();
         clubInfos.values().forEach(info -> {
             var club = new Club(info);
             clubs.put(club.getId(), club);
             world.restoreClub(club);
         });
 
-        var leagues = new LinkedHashMap<UUID, League>();
+        var leagues = new LinkedHashMap<Long, League>();
         leagueInfos.values().forEach(info -> {
             var league = new League(info);
             leagues.put(league.getId(), league);
             world.restoreLeague(league);
         });
 
-        var players = new LinkedHashMap<UUID, Player>();
+        var players = new LinkedHashMap<Long, Player>();
         playerInfos.values().forEach(info -> {
             var player = new Player();
             player.setPlayerInfo(info);
@@ -293,16 +308,20 @@ public class SqliteGameRepository implements IGameRepository {
                 }
             });
 
-        var spotsByLineup = groupBy(db.lineupSpotRows.queryForAll(), LineupSpotRow::getLineupId);
-        var lineups = new LinkedHashMap<UUID, Lineup>();
+        var spotRows = db.lineupSpotRows.queryForAll();
+        spotRows.forEach(row -> checkId(row.getLineupSpotId(), nextId));
+        var spotsByLineup = groupBy(spotRows, LineupSpotRow::getLineupId);
+        var lineups = new LinkedHashMap<Long, Lineup>();
         lineupInfos.values().forEach(info ->
-            lineups.put(info.getId(), buildLineup(info, spotsByLineup.get(info.getId()), records)));
+            lineups.put(info.getId(), buildLineup(world, info, spotsByLineup.get(info.getId()), records)));
 
-        var rosterByTeam = groupBy(db.teamPlayerRows.queryForAll(), TeamPlayerRow::getTeamId);
+        var rosterRows = db.teamPlayerRows.queryForAll();
+        rosterRows.forEach(row -> checkId(row.getTeamPlayerId(), nextId));
+        var rosterByTeam = groupBy(rosterRows, TeamPlayerRow::getTeamId);
         teamInfos.values().forEach(info -> {
             var defaultLineup = lineups.values().stream()
                 .filter(l -> info.getId().equals(l.getLineupInfo().getTeamId()))
-                .findFirst().orElseGet(() -> new Lineup(info.getId(), info.getName(), "", ""));
+                .findFirst().orElseGet(() -> new Lineup(world.getIds(), info.getId(), info.getName(), "", ""));
             var team = new Team(info, defaultLineup);
             rosterByTeam.getOrDefault(info.getId(), List.of()).stream()
                 .sorted(Comparator.comparingInt(TeamPlayerRow::getOrd))
@@ -325,9 +344,11 @@ public class SqliteGameRepository implements IGameRepository {
             }
         });
 
-        var pbpByMatch = new HashMap<UUID, PlayByPlayBlock>();
+        var pbpByMatch = new HashMap<Long, PlayByPlayBlock>();
         db.matchPlayByPlays.queryForAll().forEach(block -> pbpByMatch.put(block.getMatchId(), block));
-        var boxByMatch = groupBy(db.boxScoreRows.queryForAll(), BoxScoreRow::getMatchId);
+        var boxRows = db.boxScoreRows.queryForAll();
+        boxRows.forEach(row -> checkId(row.getBoxScoreId(), nextId));
+        var boxByMatch = groupBy(boxRows, BoxScoreRow::getMatchId);
         for (var info : matchInfos) {
             Lineup away = null;
             Lineup home = null;
@@ -338,7 +359,9 @@ public class SqliteGameRepository implements IGameRepository {
             var match = Match.restore(info, away, home);
             var block = pbpByMatch.get(info.getId());
             if (block != null) {
-                match.setPlayByPlay(block.unpack());
+                var plays = block.unpack();
+                plays.forEach(play -> checkId(play.getId(), nextId));
+                match.setPlayByPlay(plays);
             }
             restoreBoxScore(match, boxByMatch.get(info.getId()));
             world.addCurrentMatch(match);
@@ -349,15 +372,17 @@ public class SqliteGameRepository implements IGameRepository {
         }
 
         db.standings.queryForAll().forEach(standing -> {
+            checkId(standing.getStandingId(), nextId);
             var league = leagues.get(standing.getLeagueId());
             if (league != null) {
                 league.restoreStanding(standing);
             }
         });
 
-        // older saves have no training table rows yet, which simply yields no trainings
-        db.trainingRows.queryForAll().forEach(row ->
-            world.addTraining(new TrainingDay(row.getTeamId(), row.getTrainingDay())));
+        db.trainingRows.queryForAll().forEach(row -> {
+            checkId(row.getTrainingRowId(), nextId);
+            world.addTraining(new TrainingDay(row.getTeamId(), row.getTrainingDay()));
+        });
 
         world.getClock().restore(meta.getCurrentDate(), meta.getViewDate());
         world.getUser().setActiveClub(clubs.get(meta.getActiveClubId()));
@@ -372,8 +397,8 @@ public class SqliteGameRepository implements IGameRepository {
         }
     }
 
-    private Lineup buildLineup(LineupInfo info, List<LineupSpotRow> spots, Map<UUID, PlayerRecord> records) {
-        var lineup = new Lineup(info);
+    private Lineup buildLineup(World world, LineupInfo info, List<LineupSpotRow> spots, Map<Long, PlayerRecord> records) {
+        var lineup = new Lineup(world.getIds(), info);
         if (spots == null) {
             return lineup;
         }
@@ -433,19 +458,28 @@ public class SqliteGameRepository implements IGameRepository {
         }
     }
 
-    private <T> void writeAll(Dao<T, UUID> dao, Collection<T> rows) throws Exception {
+    private <T> void writeAll(Dao<T, Long> dao, Collection<T> rows) throws Exception {
         for (T row : rows) {
             dao.create(row);
         }
     }
 
-    private <T extends AbstractEntity> Map<UUID, T> byId(Collection<T> rows) {
-        var map = new LinkedHashMap<UUID, T>();
-        rows.forEach(row -> map.put(row.getId(), row));
+    private <T extends AbstractEntity> Map<Long, T> byId(Collection<T> rows, long nextId) {
+        var map = new LinkedHashMap<Long, T>();
+        rows.forEach(row -> {
+            checkId(row.getId(), nextId);
+            map.put(row.getId(), row);
+        });
         return map;
     }
 
-    private <T extends AbstractEntity> T canonical(Map<UUID, T> known, T candidate) {
+    private void checkId(Long id, long nextId) {
+        if (id == null || id <= 0 || id >= nextId) {
+            throw new IllegalStateException("Save contains an invalid identifier or sequence");
+        }
+    }
+
+    private <T extends AbstractEntity> T canonical(Map<Long, T> known, T candidate) {
         return candidate == null ? null : known.getOrDefault(candidate.getId(), candidate);
     }
 
@@ -459,7 +493,7 @@ public class SqliteGameRepository implements IGameRepository {
         return rows == null || rows.isEmpty() ? null : rows.get(0);
     }
 
-    private UUID idOf(Club club) {
+    private Long idOf(Club club) {
         return club != null ? club.getId() : null;
     }
 

@@ -2,6 +2,7 @@ package elrh.softman.logic.core;
 
 import elrh.softman.logic.Result;
 import elrh.softman.logic.World;
+import elrh.softman.logic.IdSequence;
 import elrh.softman.utils.Constants;
 import elrh.softman.logic.core.data.LeagueInfo;
 import elrh.softman.logic.core.data.MatchInfo;
@@ -17,7 +18,6 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import lombok.Getter;
 import lombok.NonNull;
@@ -48,13 +48,13 @@ public class League {
     @Getter
     private ArrayList<Team> teams = new ArrayList<>();
 
-    private final Map<UUID, Match> matches = new LinkedHashMap<>();
+    private final Map<Long, Match> matches = new LinkedHashMap<>();
 
     private final Map<LocalDate, List<Match>> matchesByDay = new HashMap<>();
 
-    private final Map<UUID, Standing> standings = new LinkedHashMap<>();
+    private final Map<Long, Standing> standings = new LinkedHashMap<>();
 
-    public UUID getId() {
+    public Long getId() {
         return leagueInfo.getLeagueId();
     }
 
@@ -76,10 +76,12 @@ public class League {
         return standings.values().stream().sorted().toList();
     }
 
-    public Result registerTeam(Team team) {
+    public Result registerTeam(Team team, IdSequence ids) {
         try {
             teams.add(team);
-            standings.put(team.getId(), new Standing(getId(), team.getId(), team.getName()));
+            var standing = new Standing(getId(), team.getId(), team.getName());
+            standing.setStandingId(ids.allocate());
+            standings.put(team.getId(), standing);
             team.getTeamInfo().setLeagueInfo(this.leagueInfo);
             LOG.debug("Team {} registered", team.getId());
             return Constants.RESULT_OK;
@@ -197,14 +199,14 @@ public class League {
         standings.put(standing.getTeamId(), standing);
     }
 
-    public UUID[] getAdvancingTeams() {
+    public Long[] getAdvancingTeams() {
         var sorted = getStandings();
-        return new UUID[] {sorted.get(0).getTeamId(), sorted.get(1).getTeamId()};
+        return new Long[] {sorted.get(0).getTeamId(), sorted.get(1).getTeamId()};
     }
 
-    public UUID[] getRelegatedTeams() {
+    public Long[] getRelegatedTeams() {
         var sorted = getStandings();
-        return new UUID[] {sorted.get(sorted.size() - 2).getTeamId(), sorted.get(sorted.size() - 1).getTeamId()};
+        return new Long[] {sorted.get(sorted.size() - 2).getTeamId(), sorted.get(sorted.size() - 1).getTeamId()};
     }
 
     ////////////////////////////////////////////////////////////////////////////
@@ -296,6 +298,7 @@ public class League {
 
     private void scheduleMatch(World world, int matchNumber, LocalDate day, int round, Team home, Team visitor) {
         var info = new MatchInfo();
+        info.setMatchId(world.getIds().allocate());
         info.setMatchNumber(matchNumber);
         info.setMatchDay(day);
         info.setLeagueId(getId());

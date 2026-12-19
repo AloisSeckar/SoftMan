@@ -1,7 +1,6 @@
 package elrh.softman.logic.core.data;
 
 import elrh.softman.logic.enums.PlayerGender;
-import java.util.UUID;
 import java.util.random.RandomGenerator;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -10,7 +9,7 @@ import lombok.NoArgsConstructor;
 @Data @EqualsAndHashCode(callSuper=true) @NoArgsConstructor
 public class PlayerInfo extends AbstractEntity implements Comparable<PlayerInfo> {
 
-    private UUID playerId = UUID.randomUUID();
+    private Long playerId;
 
     private String name;
 
@@ -68,7 +67,7 @@ public class PlayerInfo extends AbstractEntity implements Comparable<PlayerInfo>
     }
 
     @Override
-    public UUID getId() {
+    public Long getId() {
         return getPlayerId();
     }
 

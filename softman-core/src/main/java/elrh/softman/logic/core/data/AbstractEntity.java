@@ -1,10 +1,9 @@
 package elrh.softman.logic.core.data;
 
-import java.util.UUID;
 
 public abstract class AbstractEntity {
 
-    public abstract UUID getId();
+    public abstract Long getId();
 
     @Override
     public int hashCode() {

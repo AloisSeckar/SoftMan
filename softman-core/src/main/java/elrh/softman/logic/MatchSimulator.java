@@ -21,7 +21,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.UUID;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
@@ -31,7 +30,7 @@ public class MatchSimulator {
 
     // the user substitutes for this team, the strategy only takes over during auto-simulation
     @Setter
-    private UUID managedTeamId;
+    private Long managedTeamId;
 
     private boolean autoSimulation = false;
 
@@ -76,7 +75,7 @@ public class MatchSimulator {
     private PlayerRecord base2;
     @Getter
     private PlayerRecord base3;
-    private final Map<UUID, UUID> runnerPitchers = new HashMap<>();
+    private final Map<Long, Long> runnerPitchers = new HashMap<>();
 
     public MatchSimulator(World world, Match match) {
         this.world = world;
@@ -94,7 +93,7 @@ public class MatchSimulator {
         }
     }
 
-    private ISubstitutionStrategy strategyOf(UUID teamId) {
+    private ISubstitutionStrategy strategyOf(Long teamId) {
         return world.getTeamById(teamId).getTeamInfo().getSubstitutionStrategy().create(random);
     }
 
@@ -163,7 +162,7 @@ public class MatchSimulator {
         }
     }
 
-    private PlayerRecord findRunner(UUID id) {
+    private PlayerRecord findRunner(Long id) {
         if (id == null) {
             return null;
         }
@@ -176,7 +175,7 @@ public class MatchSimulator {
         throw new IllegalStateException("Active runner not found in batting lineup");
     }
 
-    private UUID responsiblePitcherId(PlayerRecord runner) {
+    private Long responsiblePitcherId(PlayerRecord runner) {
         if (runner == null) {
             return null;
         }
@@ -187,7 +186,7 @@ public class MatchSimulator {
         return id;
     }
 
-    private void restoreResponsibility(PlayerRecord runner, UUID pitcherId) {
+    private void restoreResponsibility(PlayerRecord runner, Long pitcherId) {
         if (runner == null && pitcherId == null) {
             return;
         }
@@ -197,7 +196,7 @@ public class MatchSimulator {
         runnerPitchers.put(runner.getId(), pitcherId);
     }
 
-    private PlayerRecord findPitcher(UUID id) {
+    private PlayerRecord findPitcher(Long id) {
         for (var spot : fieldingLineup.getPositionPlayers()) {
             if (spot != null) {
                 for (var record : spot) {
@@ -640,12 +639,12 @@ public class MatchSimulator {
             Integer.compare(a.getAttributes().getPitchingSkill(), b.getAttributes().getPitchingSkill())).orElseThrow();
         var positions = new ArrayList<>(Arrays.asList(CATCHER, FIRST_BASE, SECOND_BASE, THIRD_BASE,
             SHORT_STOP, LEFT_FIELD, CENTER_FIELD, RIGHT_FIELD));
-        var lineup = new Lineup(team.getId(), team.getName(), team.getTeamInfo().getClubInfo().getShortName(), team.getLogo());
+        var lineup = new Lineup(world.getIds(), team.getId(), team.getName(), team.getTeamInfo().getClubInfo().getShortName(), team.getLogo());
 
         if (useDP) {
             var flex = starters.remove(random.nextInt(starters.size()));
             PlayerPosition position = flex == pitcher ? PITCHER : positions.remove(random.nextInt(positions.size()));
-            lineup.initPositionPlayer(Lineup.FLEX_SPOT, new PlayerRecord(flex, position));
+            lineup.initPositionPlayer(Lineup.FLEX_SPOT, new PlayerRecord(world.getIds(), flex, position));
             positions.add(DESIGNATED_PLAYER);
         }
         for (int i = 0; i < starters.size(); i++) {
@@ -656,11 +655,11 @@ public class MatchSimulator {
             } else {
                 position = positions.remove(random.nextInt(positions.size()));
             }
-            lineup.initPositionPlayer(i + 1, new PlayerRecord(player, position));
+            lineup.initPositionPlayer(i + 1, new PlayerRecord(world.getIds(), player, position));
         }
         int maxSubs = useDP ? Lineup.SUBSTITUTES - 1 : Lineup.SUBSTITUTES;
         for (int i = 0; i < maxSubs && starterCount + i < candidates.size(); i++) {
-            lineup.initSubstitute(i + 1, new PlayerRecord(candidates.get(starterCount + i), null));
+            lineup.initSubstitute(i + 1, new PlayerRecord(world.getIds(), candidates.get(starterCount + i), null));
         }
         return lineup;
     }
@@ -814,10 +813,11 @@ public class MatchSimulator {
     
     private void emit(MatchEvent event) {
         var pbp = new MatchPlayByPlay(match.getMatchInfo().getMatchId(), match.getPlayByPlay().size() + 1, event);
+        pbp.setMatchPlayByPlayId(world.getIds().allocate());
         match.getPlayByPlay().add(pbp);
     }
 
-    private UUID playerId(PlayerRecord record) {
+    private Long playerId(PlayerRecord record) {
         return record == null ? null : record.getPlayer().getId();
     }
 

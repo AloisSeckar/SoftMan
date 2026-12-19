@@ -1,6 +1,5 @@
 package elrh.softman.db;
 
-import java.util.UUID;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -12,9 +11,9 @@ public class LineupSpotRow {
     static final String KIND_POSITION = "POSITION";
     static final String KIND_SUBSTITUTE = "SUBSTITUTE";
 
-    private UUID lineupSpotId = UUID.randomUUID();
+    private Long lineupSpotId;
 
-    private UUID lineupId;
+    private Long lineupId;
 
     private String slotKind;
 
@@ -23,10 +22,9 @@ public class LineupSpotRow {
     // order within a batting slot: 0 is the starter, higher values are substitutions in sequence
     private int slotDepth;
 
-    private UUID playerRecordId;
+    private Long playerRecordId;
 
-    public LineupSpotRow(UUID lineupId, String slotKind, int slotOrder, int slotDepth, UUID playerRecordId) {
-        this.lineupSpotId = UUID.randomUUID();
+    public LineupSpotRow(Long lineupId, String slotKind, int slotOrder, int slotDepth, Long playerRecordId) {
         this.lineupId = lineupId;
         this.slotKind = slotKind;
         this.slotOrder = slotOrder;

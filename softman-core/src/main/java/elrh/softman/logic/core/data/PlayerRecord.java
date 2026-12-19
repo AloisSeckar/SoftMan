@@ -1,7 +1,7 @@
 package elrh.softman.logic.core.data;
 
+import elrh.softman.logic.IdSequence;
 import elrh.softman.logic.enums.PlayerPosition;
-import java.util.UUID;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -9,7 +9,7 @@ import lombok.NoArgsConstructor;
 @Data @EqualsAndHashCode(callSuper=true) @NoArgsConstructor
 public class PlayerRecord extends AbstractEntity {
 
-    private UUID playerRecordId = UUID.randomUUID();
+    private Long playerRecordId;
 
     private PlayerInfo player;
 
@@ -17,9 +17,11 @@ public class PlayerRecord extends AbstractEntity {
 
     private PlayerStats stats = new PlayerStats();
 
-    public PlayerRecord(PlayerInfo player, PlayerPosition position) {
+    public PlayerRecord(IdSequence ids, PlayerInfo player, PlayerPosition position) {
+        this.playerRecordId = ids.allocate();
         this.player = player;
         this.position = position;
+        this.stats.setPlayerStatsId(ids.allocate());
     }
 
     @Override
@@ -28,7 +30,7 @@ public class PlayerRecord extends AbstractEntity {
     }
 
     @Override
-    public UUID getId() {
+    public Long getId() {
         return playerRecordId;
     }
 }

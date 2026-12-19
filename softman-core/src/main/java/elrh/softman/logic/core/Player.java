@@ -6,7 +6,6 @@ import elrh.softman.logic.core.data.PlayerInfo;
 import elrh.softman.logic.core.data.PlayerStats;
 import elrh.softman.logic.enums.PlayerLevel;
 import java.util.ArrayList;
-import java.util.UUID;
 
 import elrh.softman.logic.enums.ActivityType;
 import java.util.Comparator;
@@ -23,13 +22,13 @@ public class Player {
     // single-game lines only; season and career totals are derived from them
     private final ArrayList<PlayerStats> stats = new ArrayList<>();
 
-    private record SeasonLeagueTeam(int seasonYear, UUID leagueId, UUID teamId) {
+    private record SeasonLeagueTeam(int seasonYear, Long leagueId, Long teamId) {
     }
 
     private record LevelTier(PlayerLevel level, int tier) {
     }
 
-    public UUID getId() {
+    public Long getId() {
         return playerInfo.getPlayerId();
     }
 

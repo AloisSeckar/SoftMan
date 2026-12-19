@@ -3,7 +3,6 @@ package elrh.softman.logic.core.data;
 import elrh.softman.logic.events.MatchEvent;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -11,9 +10,9 @@ import lombok.NoArgsConstructor;
 @Data @EqualsAndHashCode(callSuper=true) @NoArgsConstructor
 public class MatchPlayByPlay extends AbstractEntity {
 
-    private UUID matchPlayByPlayId = UUID.randomUUID();
+    private Long matchPlayByPlayId;
 
-    private UUID matchId;
+    private Long matchId;
 
     private int ord;
 
@@ -21,7 +20,7 @@ public class MatchPlayByPlay extends AbstractEntity {
 
     private List<String> data = new ArrayList<>();
 
-    public MatchPlayByPlay(UUID matchId, int ord, MatchEvent event) {
+    public MatchPlayByPlay(Long matchId, int ord, MatchEvent event) {
         this.matchId = matchId;
         this.ord = ord;
         this.eventType = event.type().name();
@@ -33,7 +32,7 @@ public class MatchPlayByPlay extends AbstractEntity {
     }
 
     @Override
-    public UUID getId() {
+    public Long getId() {
         return getMatchPlayByPlayId();
     }
 

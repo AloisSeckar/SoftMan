@@ -1,6 +1,5 @@
 package elrh.softman.logic.core.data;
 
-import java.util.UUID;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -8,7 +7,7 @@ import lombok.NoArgsConstructor;
 @Data @EqualsAndHashCode(callSuper=true) @NoArgsConstructor
 public class ClubInfo extends AbstractEntity {
 
-    private UUID clubId = UUID.randomUUID();
+    private Long clubId;
 
     private String name;
 
@@ -27,7 +26,7 @@ public class ClubInfo extends AbstractEntity {
     private long money;
 
     @Override
-    public UUID getId() {
+    public Long getId() {
         return getClubId();
     }
 

@@ -4,7 +4,6 @@ import elrh.softman.logic.World;
 import elrh.softman.logic.core.*;
 import elrh.softman.logic.interfaces.*;
 import java.util.HashSet;
-import java.util.UUID;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
@@ -75,7 +74,7 @@ public class UserManager {
         focusedTeamListeners.forEach(l -> l.focusedTeamChanged(null));
     }
 
-    public boolean userManagesTeam(UUID teamId) {
+    public boolean userManagesTeam(Long teamId) {
         if (activeClub != null) {
             return activeClub.getTeamIds().contains(teamId);
         } else {

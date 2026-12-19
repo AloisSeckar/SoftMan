@@ -9,8 +9,8 @@ import java.util.*;
 public class AssociationFactory {
 
     private record ClubSpec(String name, String shortName, String city, String logo, String stadium, String color) {
-        Club create() {
-            return ClubFactory.getClub(name, shortName, city, logo, stadium, color);
+        Club create(World world) {
+            return ClubFactory.getClub(world.getIds().allocate(), name, shortName, city, logo, stadium, color);
         }
     }
 
@@ -48,7 +48,7 @@ public class AssociationFactory {
     );
 
     public static void populateAssociation(World world) {
-        var clubs = CLUB_SPECS.stream().map(ClubSpec::create).toList();
+        var clubs = CLUB_SPECS.stream().map(spec -> spec.create(world)).toList();
         clubs.forEach(world::registerClub);
 
         // create leagues for the initial year
@@ -132,9 +132,9 @@ public class AssociationFactory {
         var previousLeagues = world.getLeagues(year - 1);
 
         // previous league ID -> previous league, team ID -> team, team ID -> previous league ID the team plays in next season
-        var leaguesById = new HashMap<UUID, League>();
-        var teamById = new HashMap<UUID, Team>();
-        var destination = new HashMap<UUID, UUID>();
+        var leaguesById = new HashMap<Long, League>();
+        var teamById = new HashMap<Long, Team>();
+        var destination = new HashMap<Long, Long>();
         previousLeagues.forEach(league -> {
             leaguesById.put(league.getId(), league);
             league.getTeams().forEach(team -> {
@@ -144,7 +144,7 @@ public class AssociationFactory {
         });
 
         // promotion/relegation is decided top-down, so the league above is settled before the league below
-        var depths = new HashMap<UUID, Integer>();
+        var depths = new HashMap<Long, Integer>();
         previousLeagues.forEach(league -> depths.put(league.getId(), leagueDepth(league, leaguesById)));
         var topDown = new ArrayList<>(previousLeagues);
         topDown.sort((a, b) -> Integer.compare(depths.get(a.getId()), depths.get(b.getId())));
@@ -158,7 +158,7 @@ public class AssociationFactory {
             var upperDepth = depths.get(upper.getId());
 
             // relegation: the last 2 teams go down; a team is skipped if its club's other team plays in the lower league
-            var relegated = new ArrayList<UUID>();
+            var relegated = new ArrayList<Long>();
             var upperStandings = upper.getStandings();
             for (int i = upperStandings.size() - 1; i >= 0 && relegated.size() < 2; i--) {
                 var teamId = upperStandings.get(i).getTeamId();
@@ -188,7 +188,7 @@ public class AssociationFactory {
         }
 
         // setup all new leagues, then relink promotion/relegation between them
-        var recreated = new HashMap<UUID, League>(); // previous league ID -> new league
+        var recreated = new HashMap<Long, League>(); // previous league ID -> new league
         previousLeagues.forEach(league -> {
             var info = league.getLeagueInfo();
             world.createNewLeague(info.getLeagueName(), info.getLevel(), info.getTier());
@@ -216,7 +216,7 @@ public class AssociationFactory {
         world.getUser().refreshFocusedLeague();
     }
 
-    private static int leagueDepth(League league, Map<UUID, League> leaguesById) {
+    private static int leagueDepth(League league, Map<Long, League> leaguesById) {
         int depth = 0;
         var above = league.getLeagueInfo().getLeagueAbove();
         while (above != null && leaguesById.containsKey(above)) {
@@ -229,7 +229,7 @@ public class AssociationFactory {
     /**
      * Returns the other team of the same club on the same level (the "A"/"B" pair), or null if there is none.
      */
-    private static Team findPartner(Team team, Map<UUID, Team> teamById) {
+    private static Team findPartner(Team team, Map<Long, Team> teamById) {
         var clubId = team.getTeamInfo().getClubInfo().getClubId();
         var level = team.getTeamInfo().getLevel();
         return teamById.values().stream()
@@ -240,7 +240,7 @@ public class AssociationFactory {
                 .orElse(null);
     }
 
-    private static UUID linkedLeagueId(Map<UUID, League> recreated, UUID previousLeagueId) {
+    private static Long linkedLeagueId(Map<Long, League> recreated, Long previousLeagueId) {
         if (previousLeagueId == null || !recreated.containsKey(previousLeagueId)) {
             return null;
         }
@@ -252,7 +252,7 @@ public class AssociationFactory {
         participants.forEach(club -> {
             var result = club.formTeam(level, world);
             if (result.ok()) {
-                var newTeam = club.getTeamById(UUID.fromString(result.message()));
+                var newTeam = club.getTeamById(Long.valueOf(result.message()));
                 ret.add(newTeam);
             } else {
                 throw new RuntimeException("Failed to create a team");

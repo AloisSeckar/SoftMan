@@ -9,7 +9,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 import java.util.zip.DeflaterOutputStream;
 import java.util.zip.InflaterInputStream;
 import lombok.Data;
@@ -18,14 +17,14 @@ import lombok.NoArgsConstructor;
 @Data @NoArgsConstructor
 public class PlayByPlayBlock {
 
-    private static final int FORMAT_VERSION = 2;
+    private static final int FORMAT_VERSION = 3;
     private static final int MAX_UNCOMPRESSED_BYTES = 64 * 1024 * 1024;
     private static final int MAX_EVENTS = 1_000_000;
 
-    private UUID matchId;
+    private Long matchId;
     private byte[] compressed;
 
-    PlayByPlayBlock(UUID matchId, List<MatchPlayByPlay> plays) throws IOException {
+    PlayByPlayBlock(Long matchId, List<MatchPlayByPlay> plays) throws IOException {
         this.matchId = matchId;
         if (plays.size() > MAX_EVENTS) {
             throw new IOException("Play-by-play event count exceeds the limit");
@@ -38,8 +37,7 @@ public class PlayByPlayBlock {
                 if (!matchId.equals(play.getMatchId())) {
                     throw new IOException("Play-by-play match ID does not match its block");
                 }
-                out.writeLong(play.getId().getMostSignificantBits());
-                out.writeLong(play.getId().getLeastSignificantBits());
+                out.writeLong(play.getId());
                 out.writeInt(play.getOrd());
                 writeString(out, play.getEventType());
                 out.writeInt(play.getData().size());
@@ -71,7 +69,7 @@ public class PlayByPlayBlock {
             var plays = new ArrayList<MatchPlayByPlay>();
             for (int i = 0; i < count; i++) {
                 var play = new MatchPlayByPlay();
-                play.setMatchPlayByPlayId(new UUID(in.readLong(), in.readLong()));
+                play.setMatchPlayByPlayId(in.readLong());
                 play.setMatchId(matchId);
                 play.setOrd(in.readInt());
                 play.setEventType(readString(in));

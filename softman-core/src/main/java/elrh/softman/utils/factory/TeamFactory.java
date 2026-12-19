@@ -13,7 +13,7 @@ public class TeamFactory {
 
     public static Team getTeam(PlayerLevel level, String name, Club club, World world) {
 
-        var team = new Team(level, name, club);
+        var team = new Team(world.getIds(), level, name, club);
         var currentYear = world.getClock().getYear();
 
         var random = world.getRandom();
@@ -25,13 +25,13 @@ public class TeamFactory {
             } while (usedNumbers.contains(number));
             usedNumbers.add(number);
 
-            var player = PlayerFactory.getRandomPlayer(level.getGender(), getRandomBirth(level, random), number, currentYear, random);
+            var player = PlayerFactory.getRandomPlayer(world.getIds(), level.getGender(), getRandomBirth(level, random), number, currentYear, random);
             world.registerPlayer(player);
 
             team.addPlayer(player.getPlayerInfo(), currentYear);
         }
 
-        team.randomizeLineup(random);
+        team.randomizeLineup(world.getIds(), random);
 
         var strategies = SubstitutionStrategyType.values();
         team.getTeamInfo().setSubstitutionStrategy(strategies[random.nextInt(strategies.length)]);

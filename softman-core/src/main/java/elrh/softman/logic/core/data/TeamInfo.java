@@ -2,7 +2,6 @@ package elrh.softman.logic.core.data;
 
 import elrh.softman.logic.enums.PlayerLevel;
 import elrh.softman.logic.enums.SubstitutionStrategyType;
-import java.util.UUID;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -12,7 +11,7 @@ import lombok.RequiredArgsConstructor;
 @Data @EqualsAndHashCode(callSuper=true) @NoArgsConstructor @RequiredArgsConstructor
 public class TeamInfo extends AbstractEntity {
 
-    private UUID teamId = UUID.randomUUID();
+    private Long teamId;
 
     @NonNull
     private PlayerLevel level;
@@ -29,7 +28,7 @@ public class TeamInfo extends AbstractEntity {
     private SubstitutionStrategyType substitutionStrategy = SubstitutionStrategyType.RANDOM;
 
     @Override
-    public UUID getId() {
+    public Long getId() {
         return getTeamId();
     }
 

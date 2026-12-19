@@ -1,6 +1,7 @@
 package elrh.softman.utils.factory;
 
 import elrh.softman.logic.core.Player;
+import elrh.softman.logic.IdSequence;
 import elrh.softman.logic.core.data.PlayerInfo;
 import elrh.softman.logic.enums.PlayerGender;
 import elrh.softman.logic.interfaces.INameSource;
@@ -18,8 +19,10 @@ public class PlayerFactory {
     @Setter
     private static INameSource nameSource;
 
-    public static Player getRandomPlayer(PlayerGender gender, int birth, int number, int currentYear, RandomGenerator random) {
+    public static Player getRandomPlayer(IdSequence ids, PlayerGender gender, int birth, int number, int currentYear, RandomGenerator random) {
         var playerInfo =  new PlayerInfo(getRandomPlayerName(gender), gender, birth, number, random);
+        playerInfo.setPlayerId(ids.allocate());
+        playerInfo.getAttributes().setPlayerAttributesId(ids.allocate());
         setRandomPlayerImg(playerInfo, currentYear, random);
 
         var player = new Player();

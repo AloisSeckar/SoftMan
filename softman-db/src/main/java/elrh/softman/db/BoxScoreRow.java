@@ -1,6 +1,5 @@
 package elrh.softman.db;
 
-import java.util.UUID;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -8,9 +7,9 @@ import lombok.NoArgsConstructor;
 @Data @NoArgsConstructor
 public class BoxScoreRow {
 
-    private UUID boxScoreId = UUID.randomUUID();
+    private Long boxScoreId;
 
-    private UUID matchId;
+    private Long matchId;
 
     private int inning;
 
@@ -27,8 +26,7 @@ public class BoxScoreRow {
 
     private int homeErrors;
 
-    public BoxScoreRow(UUID matchId, int inning, int awayRuns, int homeRuns) {
-        this.boxScoreId = UUID.randomUUID();
+    public BoxScoreRow(Long matchId, int inning, int awayRuns, int homeRuns) {
         this.matchId = matchId;
         this.inning = inning;
         this.awayRuns = awayRuns;

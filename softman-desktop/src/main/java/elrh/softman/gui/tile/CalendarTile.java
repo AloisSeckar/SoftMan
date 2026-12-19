@@ -9,7 +9,6 @@ import elrh.softman.gui.kit.Layouts.Space;
 import elrh.softman.gui.kit.Tokens;
 import elrh.softman.gui.utils.FormatUtils;
 import java.util.ArrayList;
-import java.util.UUID;
 import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
 import org.kordamp.ikonli.feather.Feather;
@@ -20,7 +19,7 @@ public class CalendarTile extends Card {
     private final VBox dailySchedule = new VBox();
     private final ArrayList<ScheduleRowTile> dailyScheduleRows = new ArrayList<>();
 
-    private UUID leagueId;
+    private Long leagueId;
 
     public CalendarTile() {
         titleLabel.getStyleClass().add(Tokens.CARD_TITLE);
@@ -37,7 +36,7 @@ public class CalendarTile extends Card {
         setBody(dailySchedule);
     }
 
-    public void setDailySchedule(UUID leagueId) {
+    public void setDailySchedule(Long leagueId) {
         this.leagueId = leagueId;
         var world = Softman.getWorld();
         var viewDate = world.getClock().getViewDate();

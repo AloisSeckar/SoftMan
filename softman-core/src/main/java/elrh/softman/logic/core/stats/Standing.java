@@ -1,14 +1,13 @@
 package elrh.softman.logic.core.stats;
 
-import java.util.UUID;
 import lombok.Data;
 
 @Data
 public class Standing implements Comparable<Standing> {
 
-    private UUID standingId = UUID.randomUUID();
-    private UUID leagueId;
-    private UUID teamId;
+    private Long standingId;
+    private Long leagueId;
+    private Long teamId;
     private String team;
     
     private int games;
@@ -17,7 +16,7 @@ public class Standing implements Comparable<Standing> {
     private int runsFor;
     private int runsAgainst;
 
-    public Standing(UUID leagueId, UUID teamId, String team) {
+    public Standing(Long leagueId, Long teamId, String team) {
         this.leagueId = leagueId;
         this.teamId = teamId;
         this.team = team;

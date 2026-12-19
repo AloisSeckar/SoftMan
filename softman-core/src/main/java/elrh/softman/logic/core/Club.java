@@ -10,7 +10,6 @@ import elrh.softman.utils.factory.TeamFactory;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 
@@ -20,11 +19,12 @@ public class Club {
     @Getter
     private final ClubInfo clubInfo;
 
-    // LinkedHashMap: UUID keys have no natural order, insertion order must be kept stable
-    private final Map<UUID, Team> teams = new LinkedHashMap<>();
+    // Keep insertion order stable independently of identifier allocation.
+    private final Map<Long, Team> teams = new LinkedHashMap<>();
 
-    public Club(String name, String shortName, String city, String stadium) {
+    public Club(long id, String name, String shortName, String city, String stadium) {
         clubInfo = new ClubInfo();
+        clubInfo.setClubId(id);
         clubInfo.setName(name);
         clubInfo.setShortName(shortName);
         clubInfo.setCity(city);
@@ -50,18 +50,18 @@ public class Club {
         return clubInfo.getName();
     }
 
-    public UUID getId() {
+    public Long getId() {
         return clubInfo.getClubId();
     }
 
     public List<Team> getTeams() {
         return teams.values().stream().toList();
     }
-    public List<UUID> getTeamIds() {
+    public List<Long> getTeamIds() {
         return teams.values().stream().map(Team::getId).toList();
     }
 
-    public Team getTeamById(UUID teamId) {
+    public Team getTeamById(Long teamId) {
         return teams.get(teamId);
     }
 

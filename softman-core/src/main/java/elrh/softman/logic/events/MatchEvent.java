@@ -4,7 +4,6 @@ import elrh.softman.logic.World;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
-import java.util.UUID;
 
 /** Structured match event; names and descriptions are resolved when the log is viewed. */
 public record MatchEvent(Type type, List<String> data) {
@@ -105,7 +104,7 @@ public record MatchEvent(Type type, List<String> data) {
         if (data.get(index).isEmpty()) {
             return "(vacant)";
         }
-        var player = world.getPlayerById(UUID.fromString(data.get(index)));
+        var player = world.getPlayerById(Long.valueOf(data.get(index)));
         if (player == null) {
             throw new IllegalStateException("Play-by-play player not found: " + data.get(index));
         }
@@ -113,7 +112,7 @@ public record MatchEvent(Type type, List<String> data) {
     }
 
     private String team(World world, int index) {
-        var team = world.getTeamById(UUID.fromString(data.get(index)));
+        var team = world.getTeamById(Long.valueOf(data.get(index)));
         if (team == null) {
             throw new IllegalStateException("Play-by-play team not found: " + data.get(index));
         }

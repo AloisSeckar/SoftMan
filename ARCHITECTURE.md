@@ -97,7 +97,7 @@ graph TD
 - **Ports & adapters at the edges** — core defines the ports in `logic.interfaces`. `Softman.setupGame()` wires `SqliteGameRepository` (`IGameRepository`) and `SqliteNameSource` (`INameSource`); `Softman.setupStage()` creates `SimulationController` and wires `InfoUtils::confirm` (`IConfirmationPrompt`). The `ISubstitutionStrategy` implementations are `RandomSubstitutionStrategy` and its `PreferSubstitutionStrategy` subclasses.
 - **Snapshot persistence** — `SqliteGameRepository` writes the whole world in a transaction to a fresh database and then replaces a compatible previous save. Loads open saves read-only and check `GameMeta.SCHEMA_VERSION`. A failed load blocks overwriting that save until a successful load; an incompatible save is never replaced. Nothing touches the database during simulation. Each match's play-by-play is stored as a versioned zlib-compressed block containing event IDs, order, types and structured values, not rendered text. Active matches persist their count, runners, batting order and match RNG state.
 - **Schema lives outside the domain** — OrmLite `DatabaseTableConfig`s are built by hand in `softman-db/TableConfigs`, so no persistence annotations leak into core.
-- **UUID identity** — every entity is keyed by `UUID`; managers hold `LinkedHashMap<UUID, …>` to keep insertion order stable.
+- **Integer identity** — each world allocates positive 64-bit IDs from a thread-safe sequence. Its next value is saved and restored; IDs are unique within a world, not across saves. Managers use `LinkedHashMap<Long, …>` to keep insertion order stable.
 - **Seeded RNG** — `World` owns one `RandomGenerator` (`SplittableRandom`) seeded from a stored `long` (`World.getSeed()`, `World()` draws it with `SecureRandom`, `restoreSeed` on load). Per-match `MatchRandom` generators come from `World.getMatchRandom(matchId)`, derived from the world seed and match ID; their current state is saved for active matches. Generators are passed explicitly into simulation and factory code.
 - **Observer** — `UserManager` broadcasts focused-club/focused-team changes to registered tabs (`IFocusedClubListener` / `IFocusedTeamListener`).
 - **GUI kit** — screens are composed from `gui.kit` factories on AtlantaFX `NordLight`/`NordDark` (starts light on first run, runtime toggle via Settings → Dark Theme / Light Theme, persisted via `java.util.prefs.Preferences`); tab navigation goes through `ContentFrame.switchTo(Screen)`. Every tab sits in a fit-to-size `ScrollPane` (scrollbars only below the content's min size); `MainLayout` carries `sm-compact`, a tighter control density.
@@ -135,12 +135,12 @@ Windows PowerShell 5.1 output redirection rules are in [AGENTS.md](./AGENTS.md#b
 
 ### Domain entities
 
-All entities are identified by `UUID`.
+Entities use 64-bit integer IDs allocated within their world.
 
 - **Club** → owns many **Team**s (one per `PlayerLevel` + squad letter A/B/C), has money (`START_FUNDS = 100 000`), city, stadium, logo, and a colour stored as a hex string (`#ADD8E6`) rather than a JavaFX `Color`.
 - **Team** → 20 generated **PlayerInfo**s + a `defaultLineup`; belongs to a `LeagueInfo`.
 - **Player** → `PlayerInfo` (name, gender, birth year, jersey #, portrait) + `PlayerAttributes` + per-match `PlayerStats` lines; season, league and career totals are derived from them.
-- **League** → teams, matches, `Standing` map (keyed by team UUID); knows `leagueAbove` / `leagueBelow` for promotion/relegation.
+- **League** → teams, matches, `Standing` map (keyed by team ID); knows `leagueAbove` / `leagueBelow` for promotion/relegation.
 - **Match** → `MatchInfo` + away/home `Lineup` (`null` while `SCHEDULED`; created when the match starts, using the managed team's default lineup for manual play and reassessed lineups for other teams) + `BoxScore` + `MatchPlayByPlay` list.
 - **Lineup** → 9 batting spots + 10th non-batting FLEX spot (`ArrayList<PlayerRecord>` per spot to model substitutions) + up to 8 substitutes (7 when DP/FLEX is used, 17-player lineup card cap); implements WBSC 3.2.4 / 3.2.5 DP, FLEX and OPO rules with `flexActive`, `flexInDpSpot`, `dpReEntered` and `flexReEntered` persisted on `LineupInfo`.
 
@@ -157,7 +157,7 @@ Derived: `battingSkill`, `pitchingSkill`, `fieldingSkill`, `physicalSkill`, `tot
 `softman_player_stats`, `softman_standing`, `softman_team_player`, `softman_lineup_spot`,
 `softman_box_score`, `softman_training`, `softman_game_meta`.
 
-`softman_match_pbp` holds one compressed block per match with events. Join/snapshot rows (`TeamPlayerRow`, `LineupSpotRow`, `BoxScoreRow`, `TrainingRow`) and save-file metadata (`GameMeta`: schema version, save date, clock dates, user focus, world seed) have no domain counterpart.
+`softman_match_pbp` holds one compressed block per match with events. Join/snapshot rows (`TeamPlayerRow`, `LineupSpotRow`, `BoxScoreRow`, `TrainingRow`) and save-file metadata (`GameMeta`: schema version, save date, clock dates, user focus, world seed, next ID) have no domain counterpart.
 
 ## Game Flow
 
@@ -210,7 +210,7 @@ Known bugs in the features below are tracked in [.creed/BACKLOG.md](./.creed/BAC
 - Team tab: left half is a month calendar (Monday-first weeks, January to December of the current year) with home/away match days (opponent logo, team name on hover) and scheduled trainings; cells are two thirds as high as wide; right half is the team roster.
 - Training scheduling — `ScheduleTraining` / `CancelTraining` commands (managed team, today or later, current year, not on a match day). The calendar selects a day by clicking it and changes its training via the *Schedule training* / *Cancel training* buttons. A training runs when the clock leaves its day; `World.conductTraining` is a stub that applies `increaseFatigue(ActivityType.TRAINING)` to all team players. Trainings persist in `softman_training`.
 - Time control: next day, simulate-until-date, simulate single inning, day/round browsing, spinner + background simulation.
-- **Save / load** — the persisted world (clubs, leagues, teams, players, lineups, matches, box scores, play-by-play, standings, clock and user focus) is saved through `SqliteGameRepository` in a single transaction and loaded from SQLite. Save schema 10 does not load older saves. Auto-load on start, auto-save on exit, plus Game → New game / Load game / Save game (all refresh the UI via `MainLayout.setUp()`).
+- **Save / load** — the persisted world (clubs, leagues, teams, players, lineups, matches, box scores, play-by-play, standings, clock and user focus) is saved through `SqliteGameRepository` in a single transaction and loaded from SQLite. Save schema 11 does not load older saves. Auto-load on start, auto-save on exit, plus Game → New game / Load game / Save game (all refresh the UI via `MainLayout.setUp()`).
 - GUI on AtlantaFX + Ikonli with a light/dark theme toggle.
 
 ### Partially implemented

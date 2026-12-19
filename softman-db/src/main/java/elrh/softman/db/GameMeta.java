@@ -1,7 +1,6 @@
 package elrh.softman.db;
 
 import java.time.LocalDate;
-import java.util.UUID;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -9,6 +8,7 @@ import lombok.NoArgsConstructor;
 @Data @NoArgsConstructor
 public class GameMeta {
 
+    // 11: integer identifiers and the next world identifier
     // 10: active match simulation state is stored on the match
     // 9: play-by-play is stored in one compressed block per match
     // 8: team info stores the substitution strategy of each team
@@ -16,9 +16,9 @@ public class GameMeta {
     // 6: play-by-play rows store the event type next to the rendered text
     // 5: world seed is stored so simulations replay from the saved seed
     // 4: player stats lines carry leagueLevel and leagueTier
-    static final int SCHEMA_VERSION = 10;
+    static final int SCHEMA_VERSION = 11;
 
-    private UUID gameMetaId = UUID.randomUUID();
+    private Long gameMetaId;
 
     private int schemaVersion = SCHEMA_VERSION;
 
@@ -30,12 +30,14 @@ public class GameMeta {
 
     private LocalDate viewDate;
 
-    private UUID activeClubId;
+    private Long activeClubId;
 
-    private UUID focusedClubId;
+    private Long focusedClubId;
 
-    private UUID focusedTeamId;
+    private Long focusedTeamId;
 
     private long worldSeed;
+
+    private long nextId;
 
 }

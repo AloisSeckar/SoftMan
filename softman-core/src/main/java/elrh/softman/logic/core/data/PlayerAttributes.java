@@ -1,6 +1,5 @@
 package elrh.softman.logic.core.data;
 
-import java.util.UUID;
 import java.util.random.RandomGenerator;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -8,7 +7,7 @@ import lombok.EqualsAndHashCode;
 @Data @EqualsAndHashCode(callSuper=true)
 public class PlayerAttributes extends AbstractEntity {
 
-    private UUID playerAttributesId = UUID.randomUUID();
+    private Long playerAttributesId;
 
     private int battingPower;
 
@@ -89,7 +88,7 @@ public class PlayerAttributes extends AbstractEntity {
     }
 
     @Override
-    public UUID getId() {
+    public Long getId() {
         return getPlayerAttributesId();
     }
 

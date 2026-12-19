@@ -10,7 +10,6 @@ import elrh.softman.utils.Constants;
 import elrh.softman.utils.ErrorUtils;
 import java.time.LocalDate;
 import java.util.Map;
-import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -20,7 +19,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class CommandHandler {
 
     private final World world;
-    private final Map<UUID, MatchSimulator> liveSimulators = new ConcurrentHashMap<>();
+    private final Map<Long, MatchSimulator> liveSimulators = new ConcurrentHashMap<>();
 
     public CommandHandler(World world) {
         this.world = world;
@@ -77,7 +76,7 @@ public class CommandHandler {
         if (!check.ok()) {
             return check;
         }
-        team.setLineup(lineup);
+        team.setLineup(lineup.copyForTeam(world.getIds()));
         return Constants.RESULT_OK;
     }
 
@@ -180,13 +179,13 @@ public class CommandHandler {
         return Constants.RESULT_OK;
     }
 
-    private boolean isMatchDay(UUID teamId, LocalDate day) {
+    private boolean isMatchDay(Long teamId, LocalDate day) {
         return world.getMatchesForTeam(teamId).stream()
             .anyMatch(m -> day.equals(m.getMatchInfo().getMatchDay()));
     }
 
     // trainings can be changed only for a managed team, from today on and within the current season
-    private Result checkTrainingDay(UUID teamId, LocalDate day) {
+    private Result checkTrainingDay(Long teamId, LocalDate day) {
         if (world.getTeamById(teamId) == null) {
             return new Result(false, String.format("Team %s not found", teamId));
         }
@@ -208,7 +207,7 @@ public class CommandHandler {
         }
     }
 
-    private ManagedLineup findManagedLineup(UUID matchId, UUID teamId) {
+    private ManagedLineup findManagedLineup(Long matchId, Long teamId) {
         var match = world.getMatchById(matchId);
         if (match == null) {
             return new ManagedLineup(new Result(false, String.format("Match %s not found", matchId)), null, null);
@@ -231,7 +230,7 @@ public class CommandHandler {
         return new ManagedLineup(new Result(false, "Team is not playing this match"), null, null);
     }
 
-    private UUID managedTeamId(Match match) {
+    private Long managedTeamId(Match match) {
         var user = world.getUser();
         var awayId = match.getMatchInfo().getAwayTeamId();
         var homeId = match.getMatchInfo().getHomeTeamId();

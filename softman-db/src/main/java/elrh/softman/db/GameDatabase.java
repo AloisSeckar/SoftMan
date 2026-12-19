@@ -12,7 +12,6 @@ import elrh.softman.utils.ErrorUtils;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
-import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
@@ -25,22 +24,22 @@ class GameDatabase implements AutoCloseable {
     private final JdbcPooledConnectionSource conn;
     private final boolean createTables;
 
-    final Dao<ClubInfo, UUID> clubInfos;
-    final Dao<LeagueInfo, UUID> leagueInfos;
-    final Dao<TeamInfo, UUID> teamInfos;
-    final Dao<LineupInfo, UUID> lineupInfos;
-    final Dao<MatchInfo, UUID> matchInfos;
-    final Dao<PlayByPlayBlock, UUID> matchPlayByPlays;
-    final Dao<PlayerInfo, UUID> playerInfos;
-    final Dao<PlayerAttributes, UUID> playerAttributes;
-    final Dao<PlayerRecord, UUID> playerRecords;
-    final Dao<PlayerStats, UUID> playerStats;
-    final Dao<Standing, UUID> standings;
-    final Dao<TeamPlayerRow, UUID> teamPlayerRows;
-    final Dao<LineupSpotRow, UUID> lineupSpotRows;
-    final Dao<BoxScoreRow, UUID> boxScoreRows;
-    final Dao<TrainingRow, UUID> trainingRows;
-    final Dao<GameMeta, UUID> gameMetas;
+    final Dao<ClubInfo, Long> clubInfos;
+    final Dao<LeagueInfo, Long> leagueInfos;
+    final Dao<TeamInfo, Long> teamInfos;
+    final Dao<LineupInfo, Long> lineupInfos;
+    final Dao<MatchInfo, Long> matchInfos;
+    final Dao<PlayByPlayBlock, Long> matchPlayByPlays;
+    final Dao<PlayerInfo, Long> playerInfos;
+    final Dao<PlayerAttributes, Long> playerAttributes;
+    final Dao<PlayerRecord, Long> playerRecords;
+    final Dao<PlayerStats, Long> playerStats;
+    final Dao<Standing, Long> standings;
+    final Dao<TeamPlayerRow, Long> teamPlayerRows;
+    final Dao<LineupSpotRow, Long> lineupSpotRows;
+    final Dao<BoxScoreRow, Long> boxScoreRows;
+    final Dao<TrainingRow, Long> trainingRows;
+    final Dao<GameMeta, Long> gameMetas;
 
     private GameDatabase(JdbcPooledConnectionSource conn, boolean createTables) throws Exception {
         this.conn = conn;
@@ -119,7 +118,7 @@ class GameDatabase implements AutoCloseable {
 
     ////////////////////////////////////////////////////////////////////////////
 
-    private <T> Dao<T, UUID> initTable(DatabaseTableConfig<T> config) throws Exception {
+    private <T> Dao<T, Long> initTable(DatabaseTableConfig<T> config) throws Exception {
         if (createTables) {
             TableUtils.createTableIfNotExists(conn, config);
         }

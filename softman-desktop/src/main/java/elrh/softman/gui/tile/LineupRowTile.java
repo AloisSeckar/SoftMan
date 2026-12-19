@@ -115,7 +115,10 @@ public class LineupRowTile extends HBox {
     }
 
     public PlayerRecord getCurrentSelection() {
-        return new PlayerRecord(player, positionCB.getValue());
+        var record = new PlayerRecord();
+        record.setPlayer(player);
+        record.setPosition(positionCB.getValue());
+        return record;
     }
 
     public boolean isFilled() {

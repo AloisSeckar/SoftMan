@@ -1,6 +1,5 @@
 package elrh.softman.logic.core.data;
 
-import java.util.UUID;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -11,9 +10,9 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class LineupInfo extends AbstractEntity {
 
-    private UUID lineupId = UUID.randomUUID();
+    private Long lineupId;
 
-    private final UUID teamId;
+    private final Long teamId;
 
     @NonNull
     private String teamName;
@@ -34,7 +33,7 @@ public class LineupInfo extends AbstractEntity {
     private boolean flexReEntered;
 
     @Override
-    public UUID getId() {
+    public Long getId() {
         return lineupId;
     }
 

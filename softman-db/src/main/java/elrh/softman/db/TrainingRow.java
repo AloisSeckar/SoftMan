@@ -1,7 +1,6 @@
 package elrh.softman.db;
 
 import java.time.LocalDate;
-import java.util.UUID;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -10,14 +9,13 @@ import lombok.NoArgsConstructor;
 @Data @NoArgsConstructor @AllArgsConstructor
 public class TrainingRow {
 
-    private UUID trainingRowId = UUID.randomUUID();
+    private Long trainingRowId;
 
-    private UUID teamId;
+    private Long teamId;
 
     private LocalDate trainingDay;
 
-    public TrainingRow(UUID teamId, LocalDate trainingDay) {
-        this.trainingRowId = UUID.randomUUID();
+    public TrainingRow(Long teamId, LocalDate trainingDay) {
         this.teamId = teamId;
         this.trainingDay = trainingDay;
     }

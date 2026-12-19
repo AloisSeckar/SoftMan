@@ -1,6 +1,5 @@
 package elrh.softman.db;
 
-import java.util.UUID;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -9,16 +8,15 @@ import lombok.NoArgsConstructor;
 @Data @NoArgsConstructor @AllArgsConstructor
 public class TeamPlayerRow {
 
-    private UUID teamPlayerId = UUID.randomUUID();
+    private Long teamPlayerId;
 
-    private UUID teamId;
+    private Long teamId;
 
-    private UUID playerId;
+    private Long playerId;
 
     private int ord;
 
-    public TeamPlayerRow(UUID teamId, UUID playerId, int ord) {
-        this.teamPlayerId = UUID.randomUUID();
+    public TeamPlayerRow(Long teamId, Long playerId, int ord) {
         this.teamId = teamId;
         this.playerId = playerId;
         this.ord = ord;

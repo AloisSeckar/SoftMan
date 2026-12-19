@@ -31,13 +31,16 @@ public class World {
     @Getter
     private final UserManager user = new UserManager(this);
 
-    // LinkedHashMap: UUID keys have no natural order, insertion order must be kept stable
-    private final Map<UUID, League> managedLeagues = new LinkedHashMap<>();
-    private final Map<UUID, Club> registeredClubs = new LinkedHashMap<>();
-    private final Map<UUID, Player> registeredPlayers = new LinkedHashMap<>();
-    private final Map<UUID, Team> currentTeams = new LinkedHashMap<>();
-    private final Map<UUID, Match> currentMatches = new LinkedHashMap<>();
+    // Keep insertion order stable independently of identifier allocation.
+    private final Map<Long, League> managedLeagues = new LinkedHashMap<>();
+    private final Map<Long, Club> registeredClubs = new LinkedHashMap<>();
+    private final Map<Long, Player> registeredPlayers = new LinkedHashMap<>();
+    private final Map<Long, Team> currentTeams = new LinkedHashMap<>();
+    private final Map<Long, Match> currentMatches = new LinkedHashMap<>();
     private final Set<TrainingDay> trainings = new LinkedHashSet<>();
+
+    @Getter
+    private final IdSequence ids = new IdSequence();
 
     // the only way the GUI changes game state; validates requests and keeps live match simulators
     private final CommandHandler commands = new CommandHandler(this);
@@ -95,7 +98,7 @@ public class World {
      * @param matchId ID of a registered match
      * @return live simulator, or {@code null} when the match is not registered
      */
-    public MatchSimulator getLiveSimulator(UUID matchId) {
+    public MatchSimulator getLiveSimulator(Long matchId) {
         var match = getMatchById(matchId);
         return match == null ? null : commands.getLiveSimulator(match);
     }
@@ -106,9 +109,8 @@ public class World {
      * @param matchId ID of the match to simulate
      * @return generator that gives the same results for the same seed and match, in any simulation order
      */
-    public MatchRandom getMatchRandom(UUID matchId) {
-        long lower = mix(seed ^ matchId.getMostSignificantBits());
-        return new MatchRandom(mix(lower ^ matchId.getLeastSignificantBits()));
+    public MatchRandom getMatchRandom(Long matchId) {
+        return new MatchRandom(mix(seed ^ matchId));
     }
 
     // SplitMix64 finalizer, spreads similar inputs over the full long range
@@ -152,7 +154,7 @@ public class World {
         return List.copyOf(currentMatches.values());
     }
 
-    public League getLeagueById(UUID leagueId) {
+    public League getLeagueById(Long leagueId) {
         return managedLeagues.get(leagueId);
     }
 
@@ -161,6 +163,7 @@ public class World {
             var year = clock.getYear();
             var matchNumber = level.getMatchNumber() + ((tier - 1) * 200);
             LeagueInfo leagueInfo = new LeagueInfo(name, level, year, tier, matchNumber);
+            leagueInfo.setLeagueId(ids.allocate());
             League newLeague = new League(leagueInfo);
             managedLeagues.put(newLeague.getLeagueInfo().getLeagueId(), newLeague);
             LOG.debug("New league {} created", newLeague);
@@ -170,11 +173,11 @@ public class World {
         }
     }
 
-    public Result registerTeamIntoLeague(UUID leagueId, Team team) {
+    public Result registerTeamIntoLeague(Long leagueId, Team team) {
         try {
             League league = managedLeagues.get(leagueId);
             if (league != null) {
-                var res = league.registerTeam(team);
+                var res = league.registerTeam(team, ids);
                 if (res.ok()) {
                     addCurrentTeam(team);
                 }
@@ -196,7 +199,7 @@ public class World {
         }
     }
 
-    public Club getClubById(UUID clubId) {
+    public Club getClubById(Long clubId) {
         return registeredClubs.get(clubId);
     }
 
@@ -232,7 +235,7 @@ public class World {
         registeredPlayers.values().stream().filter(player -> player.isActive(year)).forEach(action);
     }
 
-    public Player getPlayerById(UUID playerId) {
+    public Player getPlayerById(Long playerId) {
         return registeredPlayers.get(playerId);
     }
 
@@ -271,7 +274,7 @@ public class World {
         registeredPlayers.put(player.getId(), player);
     }
 
-    public Team getTeamById(UUID teamId) {
+    public Team getTeamById(Long teamId) {
         return currentTeams.get(teamId);
     }
 
@@ -279,11 +282,11 @@ public class World {
         currentMatches.put(match.getId(), match);
     }
 
-    public Match getMatchById(UUID matchId) {
+    public Match getMatchById(Long matchId) {
         return currentMatches.get(matchId);
     }
 
-    public List<Match> getMatchesForTeam(UUID teamId) {
+    public List<Match> getMatchesForTeam(Long teamId) {
         return currentMatches.values().stream()
                 .filter(m -> teamId.equals(m.getMatchInfo().getHomeTeamId())
                         || teamId.equals(m.getMatchInfo().getAwayTeamId()))
@@ -298,7 +301,7 @@ public class World {
         trainings.remove(training);
     }
 
-    public Set<LocalDate> getTrainingDays(UUID teamId) {
+    public Set<LocalDate> getTrainingDays(Long teamId) {
         return trainings.stream().filter(t -> t.teamId().equals(teamId))
                 .map(TrainingDay::day).collect(java.util.stream.Collectors.toCollection(TreeSet::new));
     }
@@ -307,8 +310,8 @@ public class World {
         return List.copyOf(trainings);
     }
 
-    public  Map<UUID, List<Match>> getDailyMatches() {
-        var ret = new LinkedHashMap<UUID, List<Match>>();
+    public  Map<Long, List<Match>> getDailyMatches() {
+        var ret = new LinkedHashMap<Long, List<Match>>();
         getLeagues(clock.getYear()).forEach(league -> {
             var leagueId = league.getLeagueInfo().getLeagueId();
             var leagueMatches = new ArrayList<>(league.getMatchesForDay(clock.getCurrentDate()));
@@ -330,11 +333,11 @@ public class World {
         return ret;
     }
 
-    public List<Match> getDailyMatchesForLeague(UUID leagueId) {
+    public List<Match> getDailyMatchesForLeague(Long leagueId) {
         return currentMatches.values().stream().filter(m -> m.belongsToLeagueAndDate(leagueId, clock.getViewDate())).toList();
     }
 
-    public List<Match> getRoundMatchesForLeague(UUID leagueId, int round) {
+    public List<Match> getRoundMatchesForLeague(Long leagueId, int round) {
         return currentMatches.values().stream().filter(m -> m.belongsToLeagueAndRound(leagueId, round)).toList();
     }
 

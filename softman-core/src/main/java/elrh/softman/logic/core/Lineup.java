@@ -1,6 +1,7 @@
 package elrh.softman.logic.core;
 
 import elrh.softman.logic.Result;
+import elrh.softman.logic.IdSequence;
 import elrh.softman.logic.core.data.LeagueInfo;
 import elrh.softman.logic.core.data.LineupInfo;
 import elrh.softman.logic.core.data.PlayerInfo;
@@ -13,6 +14,8 @@ import java.util.*;
 import lombok.Getter;
 
 public class Lineup {
+
+    private final IdSequence ids;
 
     public static final int BATTING_SPOTS = 9;
     public static final int POSITION_PLAYERS = 10;
@@ -38,15 +41,44 @@ public class Lineup {
     // set by every lineup change, cleared once the defense has been checked
     private boolean defenseUnchecked = true;
 
-    public Lineup(UUID teamId, String teamName, String teamShortName, String teamLogo) {
+    public Lineup(IdSequence ids, Long teamId, String teamName, String teamShortName, String teamLogo) {
+        this.ids = ids;
         this.lineupInfo = new LineupInfo(teamId, teamName, teamShortName, teamLogo);
+        this.lineupInfo.setLineupId(ids.allocate());
         reset();
     }
 
     // used when reassembling a loaded world, so the stored lineup identity and DP/FLEX flags are kept
-    public Lineup(LineupInfo lineupInfo) {
+    public Lineup(IdSequence ids, LineupInfo lineupInfo) {
+        this.ids = ids;
         this.lineupInfo = lineupInfo;
         initEmptySlots();
+    }
+
+    /**
+     * Creates an unnumbered lineup draft for editing.
+     *
+     * @param teamId team identifier
+     * @param teamName team name
+     * @param teamShortName short team name
+     * @param teamLogo team logo
+     * @return lineup draft that has not changed the world
+     */
+    public static Lineup draft(Long teamId, String teamName, String teamShortName, String teamLogo) {
+        return new Lineup(null, new LineupInfo(teamId, teamName, teamShortName, teamLogo));
+    }
+
+    /**
+     * Creates a numbered team lineup from this draft.
+     *
+     * @param ids identifier sequence of the world receiving the lineup
+     * @return independent lineup with numbered player records
+     */
+    public Lineup copyForTeam(IdSequence ids) {
+        var copy = new Lineup(ids, lineupInfo.getTeamId(), lineupInfo.getTeamName(),
+            lineupInfo.getTeamShortName(), lineupInfo.getTeamLogo());
+        copy.copyRecordsFrom(this);
+        return copy;
     }
 
     public boolean isDefenseUnchecked() {
@@ -741,27 +773,21 @@ public class Lineup {
      * @param league        league metadata for stats context
      * @return match-owned lineup isolated from the team's default lineup
      */
-    public static Lineup forMatch(Lineup defaultLineup, UUID matchId, String matchStr, int seasonYear, LeagueInfo league) {
+    public static Lineup forMatch(Lineup defaultLineup, Long matchId, String matchStr, int seasonYear, LeagueInfo league) {
         var info = defaultLineup.lineupInfo;
-        var copy = new Lineup(info.getTeamId(), info.getTeamName(), info.getTeamShortName(), info.getTeamLogo());
+        var copy = new Lineup(defaultLineup.ids, info.getTeamId(), info.getTeamName(), info.getTeamShortName(), info.getTeamLogo());
         copy.copyRecordsFrom(defaultLineup);
 
         for (int i = 0; i < POSITION_PLAYERS; i++) {
             var lineupSpot = copy.positionPlayers.get(i);
             if (Utils.listNotEmpty(lineupSpot)) {
                 var first = lineupSpot.getFirst();
-                var stats = new PlayerStats();
+                var stats = first.getStats();
                 var playerString = String.format("%s, %s", first, first.getPosition());
                 stats.init(matchId, matchStr, first.getPlayer().getPlayerId(), playerString);
                 stats.initContext(seasonYear, league.getLeagueId(), league.getLeagueName(), league.getLevel(), league.getTier(),
                     copy.lineupInfo.getTeamId(), copy.lineupInfo.getTeamName());
                 first.setStats(stats);
-            }
-        }
-        for (int i = 0; i < SUBSTITUTES; i++) {
-            var substitute = copy.substitutes[i];
-            if (substitute != null) {
-                substitute.setStats(new PlayerStats());
             }
         }
         copy.defenseUnchecked = true;
@@ -774,14 +800,14 @@ public class Lineup {
             var spot = source.positionPlayers.get(i);
             if (Utils.listNotEmpty(spot)) {
                 var first = spot.getFirst();
-                starters[i] = new PlayerRecord(first.getPlayer(), first.getPosition());
+                starters[i] = new PlayerRecord(ids, first.getPlayer(), first.getPosition());
             }
         }
         var bench = new PlayerRecord[SUBSTITUTES];
         for (int i = 0; i < SUBSTITUTES; i++) {
             var substitute = source.substitutes[i];
             if (substitute != null) {
-                bench[i] = new PlayerRecord(substitute.getPlayer(), substitute.getPosition());
+                bench[i] = new PlayerRecord(ids, substitute.getPlayer(), substitute.getPosition());
             }
         }
         reset();
@@ -811,7 +837,7 @@ public class Lineup {
 
     // new record per change keeps the starter record intact; the same player keeps one stats line across spots
     private PlayerRecord appendRecord(List<PlayerRecord> spot, PlayerInfo player, PlayerPosition position) {
-        var record = new PlayerRecord(player, position);
+        var record = new PlayerRecord(ids, player, position);
         var previous = findPreviousRecord(player);
         if (previous != null) {
             record.setStats(previous.getStats());

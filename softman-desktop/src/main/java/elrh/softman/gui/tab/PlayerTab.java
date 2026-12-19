@@ -22,7 +22,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.TreeSet;
-import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.ToIntFunction;
 import javafx.collections.FXCollections;
@@ -54,7 +53,7 @@ public class PlayerTab extends BorderPane implements IFocusedTeamListener {
     private final TableView<StatsRow> careerStatsTable = statsTable("Season", true);
 
     // one stats table line; matchId is set for single-game rows only, total marks the bold summary rows
-    private record StatsRow(String label, String league, String team, UUID matchId, int games, PlayerStats stats, boolean total) {
+    private record StatsRow(String label, String league, String team, Long matchId, int games, PlayerStats stats, boolean total) {
     }
 
     // player shown in the stats tables, resolved on reload
@@ -240,7 +239,7 @@ public class PlayerTab extends BorderPane implements IFocusedTeamListener {
         return Tables.<StatsRow, String>column(title, row -> value.apply(row.stats())).numeric().width(4.5).build();
     }
 
-    private static void openMatch(UUID matchId) {
+    private static void openMatch(Long matchId) {
         MatchTab.getInstance().setMatch(Softman.getWorld().getMatchById(matchId));
         ContentFrame.getInstance().switchTo(Screen.MATCH);
     }

@@ -22,7 +22,7 @@ final class TableConfigs {
 
     static final DatabaseTableConfig<LeagueInfo> LEAGUE_INFO = config(LeagueInfo.class, "softman_league_info",
         id("leagueId"),
-        uuid("leagueAbove"), uuid("leagueBelow"),
+        reference("leagueAbove"), reference("leagueBelow"),
         col("leagueName"), col("level"), col("year"), col("tier"), col("matchNumber"));
 
     static final DatabaseTableConfig<PlayerAttributes> PLAYER_ATTRIBUTES = config(PlayerAttributes.class, "softman_player_attributes",
@@ -40,9 +40,9 @@ final class TableConfigs {
 
     static final DatabaseTableConfig<PlayerStats> PLAYER_STATS = config(PlayerStats.class, "softman_player_stats",
         id("playerStatsId"),
-        uuid("matchId"), col("matchStr"), uuid("playerId"), col("playerStr"),
-        col("seasonYear"), uuid("leagueId"), col("leagueStr"), col("leagueLevel"), col("leagueTier"),
-        uuid("teamId"), col("teamStr"), col("games"),
+        reference("matchId"), col("matchStr"), reference("playerId"), col("playerStr"),
+        col("seasonYear"), reference("leagueId"), col("leagueStr"), col("leagueLevel"), col("leagueTier"),
+        reference("teamId"), col("teamStr"), col("games"),
         // batter
         col("bPA"), col("bAB"), col("bR"), col("bH"), col("b2B"), col("b3B"), col("bHR"),
         col("bSH"), col("bSF"), col("bBB"), col("bHP"), col("bSB"), col("bCS"), col("bK"), col("bRB"),
@@ -62,7 +62,7 @@ final class TableConfigs {
 
     static final DatabaseTableConfig<LineupInfo> LINEUP_INFO = config(LineupInfo.class, "softman_lineup_info",
         id("lineupId"),
-        uuid("teamId"),
+        reference("teamId"),
         col("teamName"), col("teamShortName"), col("teamLogo"),
         col("flexActive"), col("flexInDpSpot"), col("dpReEntered"), col("flexReEntered"));
 
@@ -71,16 +71,16 @@ final class TableConfigs {
         col("matchNumber"),
         localDate("matchDay"),
         col("stadium"),
-        uuid("leagueId"), col("leagueRound"),
-        uuid("awayTeamId"), uuid("homeTeamId"),
-        uuid("awayLineupId"), uuid("homeLineupId"),
+        reference("leagueId"), col("leagueRound"),
+        reference("awayTeamId"), reference("homeTeamId"),
+        reference("awayLineupId"), reference("homeLineupId"),
         col("status"), col("homeTeamFinishedBatting"),
         col("simulationStatePresent"), col("simulationRandomState"), col("simulationInning"),
         col("simulationTop"), col("simulationInningStart"), col("simulationHalfInningStart"),
         col("simulationOuts"), col("simulationBalls"), col("simulationStrikes"),
         col("simulationAwayBatter"), col("simulationHomeBatter"), col("simulationPlateAppearanceInProgress"),
-        uuid("simulationBase1"), uuid("simulationBase2"), uuid("simulationBase3"),
-        uuid("simulationBase1Pitcher"), uuid("simulationBase2Pitcher"), uuid("simulationBase3Pitcher"));
+        reference("simulationBase1"), reference("simulationBase2"), reference("simulationBase3"),
+        reference("simulationBase1Pitcher"), reference("simulationBase2Pitcher"), reference("simulationBase3Pitcher"));
 
     static final DatabaseTableConfig<PlayByPlayBlock> MATCH_PLAY_BY_PLAY = config(PlayByPlayBlock.class, "softman_match_pbp",
         id("matchId"), col("compressed", DataType.BYTE_ARRAY));
@@ -91,45 +91,45 @@ final class TableConfigs {
 
     static final DatabaseTableConfig<Standing> STANDING = config(Standing.class, "softman_standing",
         id("standingId"),
-        uuid("leagueId"), uuid("teamId"), col("team"),
+        reference("leagueId"), reference("teamId"), col("team"),
         col("games"), col("wins"), col("loses"), col("runsFor"), col("runsAgainst"));
 
     static final DatabaseTableConfig<TeamPlayerRow> TEAM_PLAYER_ROW = config(TeamPlayerRow.class, "softman_team_player",
         id("teamPlayerId"),
-        uuid("teamId"), uuid("playerId"), col("ord"));
+        reference("teamId"), reference("playerId"), col("ord"));
 
     static final DatabaseTableConfig<TrainingRow> TRAINING_ROW = config(TrainingRow.class, "softman_training",
         id("trainingRowId"),
-        uuid("teamId"), localDate("trainingDay"));
+        reference("teamId"), localDate("trainingDay"));
 
     static final DatabaseTableConfig<LineupSpotRow> LINEUP_SPOT_ROW = config(LineupSpotRow.class, "softman_lineup_spot",
         id("lineupSpotId"),
-        uuid("lineupId"), col("slotKind"), col("slotOrder"), col("slotDepth"),
-        uuid("playerRecordId"));
+        reference("lineupId"), col("slotKind"), col("slotOrder"), col("slotDepth"),
+        reference("playerRecordId"));
 
     static final DatabaseTableConfig<BoxScoreRow> BOX_SCORE_ROW = config(BoxScoreRow.class, "softman_box_score",
         id("boxScoreId"),
-        uuid("matchId"), col("inning"), col("awayRuns"), col("homeRuns"),
+        reference("matchId"), col("inning"), col("awayRuns"), col("homeRuns"),
         col("awayHits"), col("homeHits"), col("awayErrors"), col("homeErrors"));
 
     static final DatabaseTableConfig<GameMeta> GAME_META = config(GameMeta.class, "softman_game_meta",
         id("gameMetaId"),
-        col("schemaVersion"), col("gameId"), col("worldSeed"),
+        col("schemaVersion"), col("gameId"), col("worldSeed"), col("nextId"),
         localDate("savedAt"), localDate("currentDate"), localDate("viewDate"),
-        uuid("activeClubId"), uuid("focusedClubId"), uuid("focusedTeamId"));
+        reference("activeClubId"), reference("focusedClubId"), reference("focusedTeamId"));
 
     private static <T> DatabaseTableConfig<T> config(Class<T> type, String tableName, DatabaseFieldConfig... fields) {
         return new DatabaseTableConfig<>(type, tableName, new ArrayList<>(List.of(fields)));
     }
 
     private static DatabaseFieldConfig id(String fieldName) {
-        var config = uuid(fieldName);
+        var config = reference(fieldName);
         config.setId(true);
         return config;
     }
 
-    private static DatabaseFieldConfig uuid(String fieldName) {
-        return col(fieldName, DataType.UUID);
+    private static DatabaseFieldConfig reference(String fieldName) {
+        return col(fieldName);
     }
 
     private static DatabaseFieldConfig col(String fieldName) {
