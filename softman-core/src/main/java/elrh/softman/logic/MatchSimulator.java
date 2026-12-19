@@ -686,6 +686,7 @@ public class MatchSimulator {
         evaluateSubstitutions();
         ensureDefense();
 
+        StatsUtils.recordFieldingAppearance(fieldingLineup);
         pitcher = fieldingLineup.getCurrentPositionPlayer(PITCHER);
         pitcherAttr = pitcher.getPlayer().getAttributes();
         emit(MatchEvent.of(PITCHER_UP, playerId(pitcher)));

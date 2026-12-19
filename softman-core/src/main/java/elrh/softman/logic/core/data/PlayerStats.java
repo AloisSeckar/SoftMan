@@ -45,6 +45,7 @@ public class PlayerStats extends AbstractEntity {
     private int games = 0;
 
     // batter
+    private int bG = 0;
     private int bPA = 0;
     private int bAB = 0;
     private int bR = 0;
@@ -62,6 +63,7 @@ public class PlayerStats extends AbstractEntity {
     private int bRB = 0;
 
     // fielder
+    private int fG = 0;
     private int fPO = 0;
     private int fA = 0;
     private int fE = 0;
@@ -69,6 +71,8 @@ public class PlayerStats extends AbstractEntity {
     private int fIP = 0;
 
     // pitcher
+    private int pG = 0;
+    private int pIP = 0;
     private int pW = 0;
     private int pL = 0;
     private int pS = 0;
@@ -148,6 +152,7 @@ public class PlayerStats extends AbstractEntity {
             case FDP -> setFDP(getFDP() + 1);
             case FIP -> setFIP(getFIP() + 1);
             // pitcher
+            case PIP -> setPIP(getPIP() + 1);
             case PW  -> setPW(getPW() + 1);
             case PL  -> setPL(getPL() + 1);
             case PS  -> setPS(getPS() + 1);
@@ -176,6 +181,7 @@ public class PlayerStats extends AbstractEntity {
 
     public void include(PlayerStats stats) {
         games += 1;
+        bG += stats.getBG();
         bPA += stats.getBPA();
         bAB += stats.getBAB();
         bR += stats.getBR();
@@ -192,12 +198,15 @@ public class PlayerStats extends AbstractEntity {
         bK += stats.getBK();
         bRB += stats.getBRB();
 
+        fG += stats.getFG();
         fPO += stats.getFPO();
         fA += stats.getFA();
         fE += stats.getFE();
         fDP += stats.getFDP();
         fIP += stats.getFIP();
 
+        pG += stats.getPG();
+        pIP += stats.getPIP();
         pW += stats.getPW();
         pL += stats.getPL();
         pS += stats.getPS();

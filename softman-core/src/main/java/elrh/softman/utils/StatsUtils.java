@@ -88,18 +88,18 @@ public class StatsUtils {
             }
         }
         out.append("\nPITCHING\n");
-        out.append("PLAYER                         | BF | AB |  H | 2B | 3B | HR |  R | ER | SF | BB | HP |  K | WP |  P |  S |\n");
+        out.append("PLAYER                         |   IP | BF | AB |  H | 2B | 3B | HR |  R | ER | SF | BB | HP |  K | WP |  NP |   S |\n");
         var pitchers = Collections.newSetFromMap(new IdentityHashMap<PlayerStats, Boolean>());
         for (var spot : lineup.getPositionPlayers()) {
             if (Utils.listNotEmpty(spot)) {
                 for (var player : spot) {
                     var stats = player.getStats();
-                    if (stats.getPNP() == 0 || !pitchers.add(stats)) {
+                    if (stats.getPG() == 0 || !pitchers.add(stats)) {
                         continue;
                     }
                     out.append(StringUtils.rightPad(player.getPlayer().getName(), 30, " "));
-                    out.append(String.format(" | %2d | %2d | %2d | %2d | %2d | %2d | %2d | %2d | %2d | %2d | %2d | %2d | %2d | %2d | %2d |%n",
-                        stats.getPBF(), stats.getPAB(), stats.getPH(), stats.getP2B(), stats.getP3B(), stats.getPHR(),
+                    out.append(String.format(" | %4s | %2d | %2d | %2d | %2d | %2d | %2d | %2d | %2d | %2d | %2d | %2d | %2d | %2d | %3d | %3d |%n",
+                        getIP(stats.getPIP()), stats.getPBF(), stats.getPAB(), stats.getPH(), stats.getP2B(), stats.getP3B(), stats.getPHR(),
                         stats.getPR(), stats.getPER(), stats.getPSF(), stats.getPBB(), stats.getPHP(), stats.getPK(),
                         stats.getPWP(), stats.getPNP(), stats.getPNS()));
                 }
@@ -134,8 +134,8 @@ public class StatsUtils {
         return String.format("%.3f", (float) pER / Constants.INNINGS);
     }
 
-    public static String getIP(int fIP) {
-        return String.format("%d.%d", fIP / 3, fIP % 3);
+    public static String getIP(int outs) {
+        return String.format("%d.%d", outs / 3, outs % 3);
     }
 
     public static String getFLD(int fPO, int fA, int fE) {
@@ -164,6 +164,23 @@ public class StatsUtils {
         }
     }
 
+    /**
+     * Records a defensive appearance for the active fielders and pitcher.
+     *
+     * @param lineup lineup currently on defense
+     */
+    public static void recordFieldingAppearance(Lineup lineup) {
+        for (int i = 1; i <= Lineup.POSITION_PLAYERS; i++) {
+            var fielder = lineup.getCurrentBatter(i);
+            if (fielder != null && FIELDING_POSITIONS.contains(fielder.getPosition())) {
+                fielder.getStats().setFG(1);
+                if (fielder.getPosition() == PITCHER) {
+                    fielder.getStats().setPG(1);
+                }
+            }
+        }
+    }
+
     public static void incIP(Lineup lineup) {
         if (lineup == null) {
             return;
@@ -172,6 +189,9 @@ public class StatsUtils {
             var fielder = lineup.getCurrentBatter(i);
             if (fielder != null && FIELDING_POSITIONS.contains(fielder.getPosition())) {
                 fielder.getStats().inc(FIP);
+                if (fielder.getPosition() == PITCHER) {
+                    fielder.getStats().inc(PIP);
+                }
             }
         }
     }

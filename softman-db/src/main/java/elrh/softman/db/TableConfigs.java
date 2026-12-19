@@ -44,12 +44,12 @@ final class TableConfigs {
         col("seasonYear"), reference("leagueId"), col("leagueStr"), col("leagueLevel"), col("leagueTier"),
         reference("teamId"), col("teamStr"), col("games"),
         // batter
-        col("bPA"), col("bAB"), col("bR"), col("bH"), col("b2B"), col("b3B"), col("bHR"),
+        col("bG"), col("bPA"), col("bAB"), col("bR"), col("bH"), col("b2B"), col("b3B"), col("bHR"),
         col("bSH"), col("bSF"), col("bBB"), col("bHP"), col("bSB"), col("bCS"), col("bK"), col("bRB"),
         // fielder
-        col("fPO"), col("fA"), col("fE"), col("fDP"), col("fIP"),
+        col("fG"), col("fPO"), col("fA"), col("fE"), col("fDP"), col("fIP"),
         // pitcher
-        col("pW"), col("pL"), col("pS"), col("pBF"), col("pAB"), col("pR"), col("pER"),
+        col("pG"), col("pIP"), col("pW"), col("pL"), col("pS"), col("pBF"), col("pAB"), col("pR"), col("pER"),
         col("pH"), col("p2B"), col("p3B"), col("pHR"), col("pSH"), col("pSF"), col("pBB"),
         col("pHP"), col("pK"), col("pWP"), col("pNP"), col("pNS"),
         // catcher

@@ -26,6 +26,7 @@ import java.util.function.Function;
 import java.util.function.ToIntFunction;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.collections.transformation.FilteredList;
 import javafx.collections.transformation.SortedList;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
@@ -56,11 +57,19 @@ public class PlayerTab extends BorderPane implements IFocusedTeamListener {
     private final ObservableList<StatsRow> careerRows = FXCollections.observableArrayList();
 
     private enum StatsCategory {
-        BATTING, FIELDING, PITCHING
+        BATTING, FIELDING, PITCHING;
+
+        int games(PlayerStats stats) {
+            return switch (this) {
+                case BATTING -> stats.getBG();
+                case FIELDING -> stats.getFG();
+                case PITCHING -> stats.getPG();
+            };
+        }
     }
 
     // one stats table line; matchId is set for single-game rows only, total marks the bold summary rows
-    private record StatsRow(String label, String league, String team, Long matchId, int games, PlayerStats stats, boolean total) {
+    private record StatsRow(String label, String league, String team, Long matchId, PlayerStats stats, boolean total) {
     }
 
     // player shown in the stats tables, resolved on reload
@@ -161,9 +170,9 @@ public class PlayerTab extends BorderPane implements IFocusedTeamListener {
 
             // one row per season, league and team, then a total per league at the bottom
             shown.getSeasonLeagueTeamTotals().forEach(total -> updatedCareerRows.add(new StatsRow(
-                String.valueOf(total.getSeasonYear()), total.getLeagueStr(), total.getTeamStr(), null, total.getGames(), total, false)));
+                String.valueOf(total.getSeasonYear()), total.getLeagueStr(), total.getTeamStr(), null, total, false)));
             shown.getLeagueTotals().forEach(total -> updatedCareerRows.add(new StatsRow(
-                "League total", total.getLeagueStr(), null, null, total.getGames(), total, true)));
+                "League total", total.getLeagueStr(), null, null, total, true)));
         }
         seasonRows.setAll(updatedSeasonRows);
         careerRows.setAll(updatedCareerRows);
@@ -188,11 +197,11 @@ public class PlayerTab extends BorderPane implements IFocusedTeamListener {
     }
 
     private static StatsRow gameRow(PlayerStats line) {
-        return new StatsRow(line.getMatchStr(), null, line.getTeamStr(), line.getMatchId(), 1, line, false);
+        return new StatsRow(line.getMatchStr(), null, line.getTeamStr(), line.getMatchId(), line, false);
     }
 
     private static StatsRow totalRow(String label, PlayerStats total) {
-        return new StatsRow(label, null, null, null, total.getGames(), total, true);
+        return new StatsRow(label, null, null, null, total, true);
     }
 
     private static ToggleButton toggle(ToggleGroup group, String text, Ikon icon, String pill, Node view) {
@@ -221,7 +230,8 @@ public class PlayerTab extends BorderPane implements IFocusedTeamListener {
                                                   ObservableList<StatsRow> rows, StatsCategory category) {
         var table = Tables.<StatsRow>table(Styles.DENSE);
         table.setColumnResizePolicy(TableView.UNCONSTRAINED_RESIZE_POLICY);
-        var sorted = new SortedList<>(rows);
+        var filtered = new FilteredList<>(rows, row -> (!withTeam && row.total()) || category.games(row.stats()) > 0);
+        var sorted = new SortedList<>(filtered);
         sorted.comparatorProperty().bind(table.comparatorProperty());
         table.setItems(sorted);
         var columns = new ArrayList<TableColumn<StatsRow, ?>>();
@@ -230,9 +240,7 @@ public class PlayerTab extends BorderPane implements IFocusedTeamListener {
             columns.add(Tables.<StatsRow, String>column("League", StatsRow::league).width(14).sortable(false).build());
             columns.add(Tables.<StatsRow, String>column("Team", StatsRow::team).width(14).sortable(false).build());
         }
-        if (category != StatsCategory.PITCHING) {
-            columns.add(Tables.<StatsRow, Integer>column("G", StatsRow::games).numeric().width(3.5).build());
-        }
+        columns.add(Tables.<StatsRow, Integer>column("G", row -> category.games(row.stats())).numeric().width(3.5).build());
         switch (category) {
         case BATTING -> columns.addAll(List.of(
             stat("PA", PlayerStats::getBPA),
@@ -256,12 +264,13 @@ public class PlayerTab extends BorderPane implements IFocusedTeamListener {
             stat("PO", PlayerStats::getFPO),
             stat("A", PlayerStats::getFA),
             stat("E", PlayerStats::getFE),
-            text("IP", s -> StatsUtils.getIP(s.getFIP())),
+            innings(PlayerStats::getFIP),
             text("FLD", s -> StatsUtils.getFLD(s.getFPO(), s.getFA(), s.getFE())),
             stat("PB", PlayerStats::getCPB),
             stat("SB", PlayerStats::getCSB),
             stat("CS", PlayerStats::getCCS)));
         case PITCHING -> columns.addAll(List.of(
+            innings(PlayerStats::getPIP),
             stat("BF", PlayerStats::getPBF),
             stat("AB", PlayerStats::getPAB),
             stat("H", PlayerStats::getPH),
@@ -275,7 +284,7 @@ public class PlayerTab extends BorderPane implements IFocusedTeamListener {
             stat("HP", PlayerStats::getPHP),
             stat("K", PlayerStats::getPK),
             stat("WP", PlayerStats::getPWP),
-            stat("P", PlayerStats::getPNP),
+            stat("NP", PlayerStats::getPNP),
             stat("S", PlayerStats::getPNS)));
         }
         table.getColumns().setAll(columns);
@@ -288,6 +297,17 @@ public class PlayerTab extends BorderPane implements IFocusedTeamListener {
 
     private static TableColumn<StatsRow, String> text(String title, Function<PlayerStats, String> value) {
         return Tables.<StatsRow, String>column(title, row -> value.apply(row.stats())).numeric().width(4.5).build();
+    }
+
+    private static TableColumn<StatsRow, Integer> innings(ToIntFunction<PlayerStats> value) {
+        return Tables.<StatsRow, Integer>column("IP", row -> value.applyAsInt(row.stats()))
+            .numeric().width(4.5).cells(c -> new TableCell<>() {
+                @Override
+                protected void updateItem(Integer outs, boolean empty) {
+                    super.updateItem(outs, empty);
+                    setText(empty || outs == null ? null : StatsUtils.getIP(outs));
+                }
+            }).build();
     }
 
     private static void openMatch(Long matchId) {

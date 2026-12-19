@@ -787,6 +787,9 @@ public class Lineup {
                 stats.init(matchId, matchStr, first.getPlayer().getPlayerId(), playerString);
                 stats.initContext(seasonYear, league.getLeagueId(), league.getLeagueName(), league.getLevel(), league.getTier(),
                     copy.lineupInfo.getTeamId(), copy.lineupInfo.getTeamName());
+                if (i < BATTING_SPOTS) {
+                    stats.setBG(1);
+                }
                 first.setStats(stats);
             }
         }
@@ -847,6 +850,9 @@ public class Lineup {
                 String.format("%s, %s", player, position));
             record.getStats().initContext(matchStats.getSeasonYear(), matchStats.getLeagueId(), matchStats.getLeagueStr(),
                 matchStats.getLeagueLevel(), matchStats.getLeagueTier(), matchStats.getTeamId(), matchStats.getTeamStr());
+        }
+        if (spot != positionPlayers.get(FLEX_SPOT - 1) && record.getStats().getMatchId() != null) {
+            record.getStats().setBG(1);
         }
         spot.add(record);
         return record;

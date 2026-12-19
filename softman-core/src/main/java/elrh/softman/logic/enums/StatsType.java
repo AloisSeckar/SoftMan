@@ -33,6 +33,7 @@ public enum StatsType {
     FIP("fIP"),
 
     // pitcher
+    PIP("pIP"),
     PW("pW"),
     PL("pL"),
     PS("pS"),
@@ -59,7 +60,7 @@ public enum StatsType {
     CCS("cCS");
 
     // possible future additions
-    // B: GDP, IBB, IO, RISP; P: IBB, IO, IP, GS, CG, Hold, BS; etc.?
+    // B: GDP, IBB, IO, RISP; P: IBB, IO, GS, CG, Hold, BS; etc.?
 
     private final String code;
 
