@@ -38,6 +38,7 @@ Carried over from the archived [2026-architecture-changes.md](../docs/archive/20
  3. **Extra-base and worse-than-single errors** — `MatchSimulator`: extra-base errors are not modeled; errors can be worse than a 1B outcome.
  4. **Unearned runs** — reconstruct innings without errors and passed balls so pitchers' PER reflects earned runs, including relief-pitcher rules.
  5. **Pitcher decisions** — award wins, losses and saves under the supported softball scoring rules.
+ 6. **Pitching innings and ERA** — record outs pitched separately from fielding innings, and calculate ERA from pitching innings; `StatsUtils.getERA` currently divides earned runs by the regulation innings instead. Pitching IP and ERA are not displayed.
 
 ## GUI
 

@@ -26,11 +26,14 @@ import java.util.function.Function;
 import java.util.function.ToIntFunction;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.collections.transformation.SortedList;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
@@ -49,8 +52,12 @@ public class PlayerTab extends BorderPane implements IFocusedTeamListener {
     private final PlayerInfoTile playerInfo = new PlayerInfoTile(false);
     private final PlayerAttributesTile playerAttributesTA = new PlayerAttributesTile();
     private final ComboBox<Integer> seasonCB = new ComboBox<>();
-    private final TableView<StatsRow> seasonStatsTable = statsTable("Match", false);
-    private final TableView<StatsRow> careerStatsTable = statsTable("Season", true);
+    private final ObservableList<StatsRow> seasonRows = FXCollections.observableArrayList();
+    private final ObservableList<StatsRow> careerRows = FXCollections.observableArrayList();
+
+    private enum StatsCategory {
+        BATTING, FIELDING, PITCHING
+    }
 
     // one stats table line; matchId is set for single-game rows only, total marks the bold summary rows
     private record StatsRow(String label, String league, String team, Long matchId, int games, PlayerStats stats, boolean total) {
@@ -83,8 +90,10 @@ public class PlayerTab extends BorderPane implements IFocusedTeamListener {
         var content = new StackPane();
         var group = new ToggleGroup();
         var attributesToggle = toggle(group, "Attributes", Feather.SLIDERS, Styles.LEFT_PILL, playerAttributesTA);
-        var seasonToggle = toggle(group, "Season stats", Feather.CALENDAR, Styles.CENTER_PILL, Cards.titled("Season stats", seasonStatsTable));
-        toggle(group, "Career stats", Feather.AWARD, Styles.RIGHT_PILL, Cards.titled("Career stats", careerStatsTable));
+        var seasonToggle = toggle(group, "Season stats", Feather.CALENDAR, Styles.CENTER_PILL,
+            Cards.titled("Season stats", statsTabs("Match", false, seasonRows)));
+        toggle(group, "Career stats", Feather.AWARD, Styles.RIGHT_PILL,
+            Cards.titled("Career stats", statsTabs("Season", true, careerRows)));
         group.selectedToggleProperty().addListener((ov, oldValue, newValue) -> {
             if (newValue == null) {
                 // keep one view selected when the active toggle is clicked again
@@ -141,23 +150,23 @@ public class PlayerTab extends BorderPane implements IFocusedTeamListener {
     }
 
     private void refreshStats() {
-        var seasonRows = new ArrayList<StatsRow>();
-        var careerRows = new ArrayList<StatsRow>();
+        var updatedSeasonRows = new ArrayList<StatsRow>();
+        var updatedCareerRows = new ArrayList<StatsRow>();
         if (shown != null) {
             int year = seasonCB.getValue() == null ? currentYear() : seasonCB.getValue();
             shown.getStats().stream()
                 .filter(line -> line.getSeasonYear() == year)
-                .forEach(line -> seasonRows.add(gameRow(line)));
-            seasonRows.add(totalRow("Season total", shown.getSeasonTotal(year)));
+                .forEach(line -> updatedSeasonRows.add(gameRow(line)));
+            updatedSeasonRows.add(totalRow("Season total", shown.getSeasonTotal(year)));
 
             // one row per season, league and team, then a total per league at the bottom
-            shown.getSeasonLeagueTeamTotals().forEach(total -> careerRows.add(new StatsRow(
+            shown.getSeasonLeagueTeamTotals().forEach(total -> updatedCareerRows.add(new StatsRow(
                 String.valueOf(total.getSeasonYear()), total.getLeagueStr(), total.getTeamStr(), null, total.getGames(), total, false)));
-            shown.getLeagueTotals().forEach(total -> careerRows.add(new StatsRow(
+            shown.getLeagueTotals().forEach(total -> updatedCareerRows.add(new StatsRow(
                 "League total", total.getLeagueStr(), null, null, total.getGames(), total, true)));
         }
-        seasonStatsTable.getItems().setAll(seasonRows);
-        careerStatsTable.getItems().setAll(careerRows);
+        seasonRows.setAll(updatedSeasonRows);
+        careerRows.setAll(updatedCareerRows);
     }
 
     private static int currentYear() {
@@ -194,18 +203,38 @@ public class PlayerTab extends BorderPane implements IFocusedTeamListener {
         return toggle;
     }
 
-    private static TableView<StatsRow> statsTable(String labelTitle, boolean withTeam) {
+    private static TabPane statsTabs(String labelTitle, boolean withTeam, ObservableList<StatsRow> rows) {
+        var tabs = new TabPane();
+        tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+        for (var category : StatsCategory.values()) {
+            var title = switch (category) {
+                case BATTING -> "Batting";
+                case FIELDING -> "Fielding";
+                case PITCHING -> "Pitching";
+            };
+            tabs.getTabs().add(new Tab(title, statsTable(labelTitle, withTeam, rows, category)));
+        }
+        return tabs;
+    }
+
+    private static TableView<StatsRow> statsTable(String labelTitle, boolean withTeam,
+                                                  ObservableList<StatsRow> rows, StatsCategory category) {
         var table = Tables.<StatsRow>table(Styles.DENSE);
-        // too many columns to squeeze; scroll horizontally instead
         table.setColumnResizePolicy(TableView.UNCONSTRAINED_RESIZE_POLICY);
+        var sorted = new SortedList<>(rows);
+        sorted.comparatorProperty().bind(table.comparatorProperty());
+        table.setItems(sorted);
         var columns = new ArrayList<TableColumn<StatsRow, ?>>();
         columns.add(Tables.<StatsRow, StatsRow>column(labelTitle, row -> row).width(12).sortable(false).cells(c -> new LabelCell()).build());
         if (withTeam) {
             columns.add(Tables.<StatsRow, String>column("League", StatsRow::league).width(14).sortable(false).build());
             columns.add(Tables.<StatsRow, String>column("Team", StatsRow::team).width(14).sortable(false).build());
         }
-        columns.addAll(List.of(
-            Tables.<StatsRow, Integer>column("G", StatsRow::games).numeric().width(3.5).build(),
+        if (category != StatsCategory.PITCHING) {
+            columns.add(Tables.<StatsRow, Integer>column("G", StatsRow::games).numeric().width(3.5).build());
+        }
+        switch (category) {
+        case BATTING -> columns.addAll(List.of(
             stat("PA", PlayerStats::getBPA),
             stat("AB", PlayerStats::getBAB),
             stat("R", PlayerStats::getBR),
@@ -222,11 +251,33 @@ public class PlayerTab extends BorderPane implements IFocusedTeamListener {
             stat("K", PlayerStats::getBK),
             stat("RBI", PlayerStats::getBRB),
             text("AVG", s -> StatsUtils.getAVG(s.getBAB(), s.getBH())),
-            text("SLG", s -> StatsUtils.getSLG(s.getBAB(), s.getBH(), s.getB2B(), s.getB3B(), s.getBHR())),
+            text("SLG", s -> StatsUtils.getSLG(s.getBAB(), s.getBH(), s.getB2B(), s.getB3B(), s.getBHR()))));
+        case FIELDING -> columns.addAll(List.of(
             stat("PO", PlayerStats::getFPO),
             stat("A", PlayerStats::getFA),
             stat("E", PlayerStats::getFE),
-            text("IP", s -> StatsUtils.getIP(s.getFIP()))));
+            text("IP", s -> StatsUtils.getIP(s.getFIP())),
+            text("FLD", s -> StatsUtils.getFLD(s.getFPO(), s.getFA(), s.getFE())),
+            stat("PB", PlayerStats::getCPB),
+            stat("SB", PlayerStats::getCSB),
+            stat("CS", PlayerStats::getCCS)));
+        case PITCHING -> columns.addAll(List.of(
+            stat("BF", PlayerStats::getPBF),
+            stat("AB", PlayerStats::getPAB),
+            stat("H", PlayerStats::getPH),
+            stat("2B", PlayerStats::getP2B),
+            stat("3B", PlayerStats::getP3B),
+            stat("HR", PlayerStats::getPHR),
+            stat("R", PlayerStats::getPR),
+            stat("ER", PlayerStats::getPER),
+            stat("SF", PlayerStats::getPSF),
+            stat("BB", PlayerStats::getPBB),
+            stat("HP", PlayerStats::getPHP),
+            stat("K", PlayerStats::getPK),
+            stat("WP", PlayerStats::getPWP),
+            stat("P", PlayerStats::getPNP),
+            stat("S", PlayerStats::getPNS)));
+        }
         table.getColumns().setAll(columns);
         return table;
     }

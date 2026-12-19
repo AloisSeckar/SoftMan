@@ -87,6 +87,24 @@ public class StatsUtils {
                 }
             }
         }
+        out.append("\nPITCHING\n");
+        out.append("PLAYER                         | BF | AB |  H | 2B | 3B | HR |  R | ER | SF | BB | HP |  K | WP |  P |  S |\n");
+        var pitchers = Collections.newSetFromMap(new IdentityHashMap<PlayerStats, Boolean>());
+        for (var spot : lineup.getPositionPlayers()) {
+            if (Utils.listNotEmpty(spot)) {
+                for (var player : spot) {
+                    var stats = player.getStats();
+                    if (stats.getPNP() == 0 || !pitchers.add(stats)) {
+                        continue;
+                    }
+                    out.append(StringUtils.rightPad(player.getPlayer().getName(), 30, " "));
+                    out.append(String.format(" | %2d | %2d | %2d | %2d | %2d | %2d | %2d | %2d | %2d | %2d | %2d | %2d | %2d | %2d | %2d |%n",
+                        stats.getPBF(), stats.getPAB(), stats.getPH(), stats.getP2B(), stats.getP3B(), stats.getPHR(),
+                        stats.getPR(), stats.getPER(), stats.getPSF(), stats.getPBB(), stats.getPHP(), stats.getPK(),
+                        stats.getPWP(), stats.getPNP(), stats.getPNS()));
+                }
+            }
+        }
         return out.toString();
     }
 

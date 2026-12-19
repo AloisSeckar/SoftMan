@@ -10,6 +10,7 @@ Group entries under `## YYYY-MM-DD` headings with the newest day at the top (imm
 
 ## 2026-12-19
 
+- Do not display pitching IP or ERA until pitching outs are tracked separately from all fielding innings; the existing ERA helper does not calculate an ERA.
 - For the proposed integer-ID redesign, use a thread-safe 64-bit sequence per world, persist its next value, and keep incompatible saves protected. The user approved a one-time exception to the CSPRNG requirement for internal IDs.
 - For the planned pitch-by-pitch simulator, use supported WBSC fastpitch rules, optional safe advances and tag-ups, sacrifice flies, and no runner outs on batted balls, force plays or double plays.
 - Save compact structured match events with current-name rendering and persist active match state and random progress; reject incompatible saves without overwriting them.
