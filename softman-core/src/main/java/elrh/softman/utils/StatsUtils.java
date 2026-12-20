@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.IdentityHashMap;
+import java.util.Locale;
 import java.util.random.RandomGenerator;
 import org.apache.commons.lang3.StringUtils;
 
@@ -120,7 +121,7 @@ public class StatsUtils {
     }
 
     public static String getAVG(int bAB, int bH) {
-        return bAB > 0 ? String.format("%.3f", (float) bH / bAB) : "0,000";
+        return bAB > 0 ? String.format(Locale.ROOT, "%.3f", (float) bH / bAB) : "0.000";
     }
 
     public static String getSLG(int bAB, int bH, int b2B, int b3B, int bHR) {
@@ -133,7 +134,7 @@ public class StatsUtils {
     }
 
     public static String getERA(int earnedRuns, int pitchingOuts) {
-        return String.format("%.2f", pitchingOuts > 0
+        return String.format(Locale.ROOT, "%.2f", pitchingOuts > 0
             ? (float) earnedRuns * Constants.INNINGS * 3 / pitchingOuts : 0f);
     }
 
