@@ -10,6 +10,8 @@ Group entries under `## YYYY-MM-DD` headings with the newest day at the top (imm
 
 ## 2026-12-20
 
+- User decision: a save with any incompatible schema, older or newer, may be overwritten by the next save. Other load failures still block overwriting.
+- The initial safeguard blocked later saves after any failed load, even if a world was already open. It logged the original failure when blocking a save; see the later schema exception above.
 - Stats qualification uses decimal 2.1 PA but scorekeeping 2.1 IP (seven outs) per completed team game. Overall counts only team seasons with an appearance in the selected role. Unchecking Qualified still requires a role appearance.
 - For initial earned-run scoring, reconstruct each responsible pitcher's inning separately; relief pitchers start from the actual outs and bases, while inherited runners keep the prior pitcher's reconstruction. Ignore team unearned runs.
 - In the reconstructed inning, hits advance by their credited bases; also use an actual extra advance when the runner starts on the same real and ideal base. Walks and hit batters force runners, and wild pitches advance runners. Ignore errors and passed balls; allow steals and tag-ups only when the actual and ideal bases match. A runner caught stealing remains in the reconstruction if those bases differ.

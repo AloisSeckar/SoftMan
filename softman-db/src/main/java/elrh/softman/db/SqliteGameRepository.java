@@ -25,7 +25,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class SqliteGameRepository implements IGameRepository {
 
-    private final Set<String> failedLoads = ConcurrentHashMap.newKeySet();
+    private final Map<String, String> failedLoads = new ConcurrentHashMap<>();
 
     @Override
     public boolean saveExists(String gameId) {
@@ -39,7 +39,9 @@ public class SqliteGameRepository implements IGameRepository {
             if (gameId == null || !gameId.matches("[A-Za-z0-9_-]+")) {
                 throw new IllegalArgumentException("Invalid game ID");
             }
-            if (failedLoads.contains(gameId)) {
+            var loadFailure = failedLoads.get(gameId);
+            if (loadFailure != null) {
+                LOG.error("Cannot save game '{}': previous load failed: {}", gameId, loadFailure);
                 return new Result(false, "The existing save could not be loaded and will not be overwritten");
             }
             var directory = Path.of(GameDatabase.SAVE_DIR).toAbsolutePath().normalize();
@@ -50,8 +52,12 @@ public class SqliteGameRepository implements IGameRepository {
             if (GameDatabase.saveExists(gameId)) {
                 try (var existing = GameDatabase.open(gameId)) {
                     var meta = first(existing.gameMetas.queryForAll());
-                    if (meta == null || meta.getSchemaVersion() != GameMeta.SCHEMA_VERSION) {
-                        return new Result(false, "Existing save has an unsupported schema and was not overwritten");
+                    if (meta == null) {
+                        return new Result(false, "Existing save holds no game and was not overwritten");
+                    }
+                    if (meta.getSchemaVersion() != GameMeta.SCHEMA_VERSION) {
+                        LOG.warn("Saving game '{}' will replace a save with schema version {} (expected {})",
+                            gameId, meta.getSchemaVersion(), GameMeta.SCHEMA_VERSION);
                     }
                 }
             }
@@ -87,14 +93,18 @@ public class SqliteGameRepository implements IGameRepository {
         try (var db = GameDatabase.open(gameId)) {
             var meta = first(db.gameMetas.queryForAll());
             if (meta == null) {
-                failedLoads.add(gameId);
-                return new Result(false, "Save file for '" + gameId + "' holds no game");
+                var result = new Result(false, "Save file for '" + gameId + "' holds no game");
+                failedLoads.put(gameId, result.message());
+                LOG.error("Could not load game '{}': {}", gameId, result.message());
+                return result;
             }
             if (meta.getSchemaVersion() != GameMeta.SCHEMA_VERSION) {
-                failedLoads.add(gameId);
-                return new Result(false, String.format(
+                var result = new Result(false, String.format(
                     "Save file schema version %d is not supported (expected %d)",
                     meta.getSchemaVersion(), GameMeta.SCHEMA_VERSION));
+                failedLoads.remove(gameId);
+                LOG.error("Could not load game '{}': {}", gameId, result.message());
+                return result;
             }
             world.reset();
             world.restoreSeed(meta.getWorldSeed());
@@ -104,10 +114,11 @@ public class SqliteGameRepository implements IGameRepository {
             LOG.info("Game '{}' loaded", gameId);
             return Constants.RESULT_OK;
         } catch (Exception ex) {
+            var result = ErrorUtils.handleException("SqliteGameRepository.load", ex);
             if (gameId != null && gameId.matches("[A-Za-z0-9_-]+") && GameDatabase.saveExists(gameId)) {
-                failedLoads.add(gameId);
+                failedLoads.put(gameId, result.message());
             }
-            return ErrorUtils.handleException("SqliteGameRepository.load", ex);
+            return result;
         }
     }
 

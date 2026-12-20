@@ -229,7 +229,8 @@ public class Softman extends Application {
                 return;
             }
             startupWarning = "Could not load the saved game: " + result.message()
-                + "\nThe existing save will not be overwritten. The new game cannot be saved to this slot.";
+                + "\nA new game will start. Saving it will replace an incompatible save;"
+                + " other load failures prevent saving to this slot.";
             fresh = new World();
             fresh.setGameRepository(gameRepository);
         }
