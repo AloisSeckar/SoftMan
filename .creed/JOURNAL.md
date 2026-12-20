@@ -8,6 +8,10 @@ Group entries under `## YYYY-MM-DD` headings with the newest day at the top (imm
 
 <!-- ↑↑↑ agentcreed ↑↑↑ -->
 
+## 2026-12-20
+
+- Pitcher decisions use the user-confirmed adapted scoring policy: starter wins require four innings (three in games of five innings or fewer); an ineligible starter gives the win to the most effective reliever (lowest runs per out, tie-break most outs). Saves require a finishing reliever other than the winning pitcher; the long-outing threshold is three innings (two in games of five innings or fewer), with lead-size and tying-run conditions also qualifying.
+
 ## 2026-12-19
 
 - Record appearances by batting spot and by defensive play, and pitching outs separately, so role-specific game totals and pitching IP remain correct after position changes and substitutions.

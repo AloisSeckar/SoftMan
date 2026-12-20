@@ -270,6 +270,9 @@ public class PlayerTab extends BorderPane implements IFocusedTeamListener {
             stat("SB", PlayerStats::getCSB),
             stat("CS", PlayerStats::getCCS)));
         case PITCHING -> columns.addAll(List.of(
+            stat("W", PlayerStats::getPW),
+            stat("L", PlayerStats::getPL),
+            stat("S", PlayerStats::getPS),
             innings(PlayerStats::getPIP),
             stat("BF", PlayerStats::getPBF),
             stat("AB", PlayerStats::getPAB),
@@ -285,7 +288,7 @@ public class PlayerTab extends BorderPane implements IFocusedTeamListener {
             stat("K", PlayerStats::getPK),
             stat("WP", PlayerStats::getPWP),
             stat("NP", PlayerStats::getPNP),
-            stat("S", PlayerStats::getPNS)));
+            stat("STR", PlayerStats::getPNS)));
         }
         table.getColumns().setAll(columns);
         return table;

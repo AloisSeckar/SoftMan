@@ -4,12 +4,14 @@ import elrh.softman.logic.core.Lineup;
 import elrh.softman.logic.core.Team;
 import elrh.softman.logic.core.data.PlayerInfo;
 import elrh.softman.logic.core.data.PlayerRecord;
+import elrh.softman.logic.core.data.PlayerStats;
 import elrh.softman.logic.core.data.MatchPlayByPlay;
 import elrh.softman.logic.core.Match;
 import elrh.softman.logic.events.MatchEvent;
 import static elrh.softman.logic.events.MatchEvent.Type.*;
 import elrh.softman.logic.enums.PAOutcome;
 import elrh.softman.logic.enums.PlayerPosition;
+import elrh.softman.logic.enums.StatsType;
 import static elrh.softman.logic.enums.MatchStatus.*;
 import static elrh.softman.logic.enums.PlayerPosition.*;
 import static elrh.softman.logic.enums.StatsType.*;
@@ -20,6 +22,7 @@ import elrh.softman.utils.*;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import lombok.Getter;
 import lombok.Setter;
@@ -76,6 +79,23 @@ public class MatchSimulator {
     @Getter
     private PlayerRecord base3;
     private final Map<Long, Long> runnerPitchers = new HashMap<>();
+    private final Map<Long, Long> activePitchers = new HashMap<>();
+
+    private record PitcherRef(Long teamId, Long playerId) { }
+
+    private record PitcherEntry(int lead, int runnersOnBase) { }
+
+    private static final class LeadDecision {
+        private Long pitcherId;
+        private Long losingPitcherId;
+        private boolean takenByStarter;
+
+        private void clear() {
+            pitcherId = null;
+            losingPitcherId = null;
+            takenByStarter = false;
+        }
+    }
 
     public MatchSimulator(World world, Match match) {
         this.world = world;
@@ -88,8 +108,26 @@ public class MatchSimulator {
         awayLineup = match.getAwayLineup();
         homeLineup = match.getHomeLineup();
         boxScore = match.getBoxScore();
+        restoreActivePitchers();
         if (match.isActive()) {
             restoreState();
+        }
+    }
+
+    private void restoreActivePitchers() {
+        boolean eventTop = true;
+        for (var play : match.getPlayByPlay()) {
+            var event = play.event();
+            switch (event.type()) {
+                case HALF_INNING_START -> eventTop = Boolean.parseBoolean(event.data().get(1));
+                case PITCHER_ENTRY -> activePitchers.put(
+                    Long.valueOf(event.data().get(1)), Long.valueOf(event.data().get(0)));
+                case PITCHER_UP -> {
+                    var teamId = eventTop ? match.getMatchInfo().getHomeTeamId() : match.getMatchInfo().getAwayTeamId();
+                    activePitchers.put(teamId, Long.valueOf(event.data().get(0)));
+                }
+                default -> { }
+            }
         }
     }
 
@@ -621,6 +659,8 @@ public class MatchSimulator {
         match.start(awayLineup, homeLineup);
 
         emit(MatchEvent.of(GAME_START, awayLineup.getLineupInfo().getTeamId(), homeLineup.getLineupInfo().getTeamId()));
+        recordPitcherEntry(awayLineup, awayLineup.getCurrentPositionPlayer(PITCHER), 0, 0);
+        recordPitcherEntry(homeLineup, homeLineup.getCurrentPositionPlayer(PITCHER), 0, 0);
         saveState();
     }
 
@@ -689,6 +729,14 @@ public class MatchSimulator {
         StatsUtils.recordFieldingAppearance(fieldingLineup);
         pitcher = fieldingLineup.getCurrentPositionPlayer(PITCHER);
         pitcherAttr = pitcher.getPlayer().getAttributes();
+        var fieldingTeamId = fieldingLineup.getLineupInfo().getTeamId();
+        var pitcherId = playerId(pitcher);
+        if (!pitcherId.equals(activePitchers.get(fieldingTeamId))) {
+            boolean away = fieldingTeamId.equals(match.getMatchInfo().getAwayTeamId());
+            int lead = boxScore.getTotalPoints(away) - boxScore.getTotalPoints(!away);
+            int runners = (base1 == null ? 0 : 1) + (base2 == null ? 0 : 1) + (base3 == null ? 0 : 1);
+            recordPitcherEntry(fieldingLineup, pitcher, lead, runners);
+        }
         emit(MatchEvent.of(PITCHER_UP, playerId(pitcher)));
 
         batter = battingLineup.getCurrentBatter(top ? awayBatter : homeBatter);
@@ -735,6 +783,7 @@ public class MatchSimulator {
 
     private void wrapUpMatch() {
         boxScore.trimIfNeeded(inning);
+        awardPitcherDecisions();
         emit(MatchEvent.of(GAME_OVER));
         match.getMatchInfo().setStatus(FINISHED);
 
@@ -748,6 +797,187 @@ public class MatchSimulator {
         } else {
             ErrorUtils.raise(String.format("Unknown leagueId %s", leagueId));
         }
+    }
+
+    private void recordPitcherEntry(Lineup lineup, PlayerRecord pitcher, int lead, int runnersOnBase) {
+        if (pitcher == null) {
+            throw new IllegalStateException("Pitcher entry has no active pitcher");
+        }
+        Long teamId = lineup.getLineupInfo().getTeamId();
+        Long pitcherId = playerId(pitcher);
+        activePitchers.put(teamId, pitcherId);
+        emit(MatchEvent.of(PITCHER_ENTRY, pitcherId, teamId, lead, runnersOnBase));
+    }
+
+    private void awardPitcherDecisions() {
+        Long awayTeamId = match.getMatchInfo().getAwayTeamId();
+        Long homeTeamId = match.getMatchInfo().getHomeTeamId();
+        var startingPitchers = new HashMap<Long, Long>();
+        var entries = new LinkedHashMap<PitcherRef, PitcherEntry>();
+        var awayLead = new LeadDecision();
+        var homeLead = new LeadDecision();
+        int awayRuns = 0;
+        int homeRuns = 0;
+        boolean eventTop = true;
+        Long chargedRunnerId = null;
+        Long chargedPitcherId = null;
+
+        for (var play : match.getPlayByPlay()) {
+            var event = play.event();
+            switch (event.type()) {
+                case HALF_INNING_START -> eventTop = Boolean.parseBoolean(event.data().get(1));
+                case PITCHER_ENTRY -> {
+                    Long pitcherId = Long.valueOf(event.data().get(0));
+                    Long teamId = Long.valueOf(event.data().get(1));
+                    activePitchers.put(teamId, pitcherId);
+                    startingPitchers.putIfAbsent(teamId, pitcherId);
+                    entries.put(new PitcherRef(teamId, pitcherId),
+                        new PitcherEntry(Integer.parseInt(event.data().get(2)), Integer.parseInt(event.data().get(3))));
+                }
+                case PITCHER_UP -> {
+                    Long teamId = eventTop ? homeTeamId : awayTeamId;
+                    Long pitcherId = Long.valueOf(event.data().get(0));
+                    activePitchers.put(teamId, pitcherId);
+                    startingPitchers.putIfAbsent(teamId, pitcherId);
+                }
+                case RUN_CHARGED_TO -> {
+                    chargedRunnerId = Long.valueOf(event.data().get(0));
+                    chargedPitcherId = Long.valueOf(event.data().get(1));
+                }
+                case RUN_SCORED -> {
+                    Long runnerId = Long.valueOf(event.data().get(0));
+                    if (!runnerId.equals(chargedRunnerId) || chargedPitcherId == null) {
+                        throw new IllegalStateException("Run is missing its responsible pitcher");
+                    }
+                    int previousAwayRuns = awayRuns;
+                    int previousHomeRuns = homeRuns;
+                    if (eventTop) {
+                        awayRuns++;
+                    } else {
+                        homeRuns++;
+                    }
+                    updateLeadDecision(awayLead, awayTeamId, previousAwayRuns - previousHomeRuns,
+                        awayRuns - homeRuns, chargedPitcherId, startingPitchers);
+                    updateLeadDecision(homeLead, homeTeamId, previousHomeRuns - previousAwayRuns,
+                        homeRuns - awayRuns, chargedPitcherId, startingPitchers);
+                    chargedRunnerId = null;
+                    chargedPitcherId = null;
+                }
+                default -> { }
+            }
+        }
+
+        if (awayRuns != boxScore.getTotalPoints(true) || homeRuns != boxScore.getTotalPoints(false)) {
+            throw new IllegalStateException("Pitcher decisions do not match the final score");
+        }
+        if (awayRuns == homeRuns) {
+            return;
+        }
+
+        boolean awayWon = awayRuns > homeRuns;
+        Long winningTeamId = awayWon ? awayTeamId : homeTeamId;
+        LeadDecision winningLead = awayWon ? awayLead : homeLead;
+        Long starterId = startingPitchers.get(winningTeamId);
+        if (winningLead.pitcherId == null || winningLead.losingPitcherId == null || starterId == null) {
+            throw new IllegalStateException("Could not determine pitcher decisions for the winning lead");
+        }
+
+        int starterMinimumOuts = boxScore.getInnings() <= 5 ? 9 : 12;
+        int saveMinimumOuts = boxScore.getInnings() <= 5 ? 6 : 9;
+        PlayerRecord starter = findPitcherRecord(starterId);
+        Long winningPitcherId;
+        if (winningLead.takenByStarter && starter.getStats().getPIP() >= starterMinimumOuts) {
+            winningPitcherId = starterId;
+        } else if (winningLead.takenByStarter) {
+            winningPitcherId = mostEffectiveReliever(winningTeamId, starterId, entries);
+        } else {
+            winningPitcherId = winningLead.pitcherId;
+        }
+        if (winningPitcherId == null) {
+            throw new IllegalStateException("No eligible winning pitcher was recorded");
+        }
+
+        Long losingPitcherId = winningLead.losingPitcherId;
+        Long finishingPitcherId = activePitchers.get(winningTeamId);
+        Long savePitcherId = null;
+        if (finishingPitcherId != null && !finishingPitcherId.equals(starterId)
+            && !finishingPitcherId.equals(winningPitcherId)) {
+            var entry = entries.get(new PitcherRef(winningTeamId, finishingPitcherId));
+            if (entry != null && entry.lead() > 0
+                && (entry.lead() <= 3 || entry.runnersOnBase() + 2 >= entry.lead()
+                    || findPitcherRecord(finishingPitcherId).getStats().getPIP() >= saveMinimumOuts)) {
+                savePitcherId = finishingPitcherId;
+            }
+        }
+
+        awardDecision(winningPitcherId, PW, "W");
+        awardDecision(losingPitcherId, PL, "L");
+        if (savePitcherId != null) {
+            awardDecision(savePitcherId, PS, "S");
+        }
+    }
+
+    private void updateLeadDecision(LeadDecision lead, Long teamId, int previousLead, int currentLead,
+                                    Long losingPitcherId, Map<Long, Long> startingPitchers) {
+        if (previousLead <= 0 && currentLead > 0) {
+            Long pitcherId = activePitchers.get(teamId);
+            if (pitcherId == null || losingPitcherId == null) {
+                throw new IllegalStateException("Lead change is missing a pitcher");
+            }
+            lead.pitcherId = pitcherId;
+            lead.losingPitcherId = losingPitcherId;
+            lead.takenByStarter = pitcherId.equals(startingPitchers.get(teamId));
+        } else if (previousLead > 0 && currentLead <= 0) {
+            lead.clear();
+        }
+    }
+
+    private Long mostEffectiveReliever(Long teamId, Long starterId,
+                                       Map<PitcherRef, PitcherEntry> pitcherEntries) {
+        Long bestPitcherId = null;
+        PlayerStats bestStats = null;
+        for (var entry : pitcherEntries.entrySet()) {
+            var ref = entry.getKey();
+            if (!ref.teamId().equals(teamId) || ref.playerId().equals(starterId)) {
+                continue;
+            }
+            var stats = findPitcherRecord(ref.playerId()).getStats();
+            if (bestStats == null || isMoreEffective(stats, bestStats)) {
+                bestPitcherId = ref.playerId();
+                bestStats = stats;
+            }
+        }
+        return bestPitcherId;
+    }
+
+    private boolean isMoreEffective(PlayerStats candidate, PlayerStats current) {
+        if (candidate.getPIP() == 0 || current.getPIP() == 0) {
+            return candidate.getPIP() > current.getPIP();
+        }
+        long candidateRate = (long) candidate.getPR() * current.getPIP();
+        long currentRate = (long) current.getPR() * candidate.getPIP();
+        return candidateRate < currentRate
+            || (candidateRate == currentRate && candidate.getPIP() > current.getPIP());
+    }
+
+    private PlayerRecord findPitcherRecord(Long playerId) {
+        for (var lineup : new Lineup[] {awayLineup, homeLineup}) {
+            for (var spot : lineup.getPositionPlayers()) {
+                if (spot != null) {
+                    for (var record : spot) {
+                        if (playerId.equals(record.getPlayer().getId())) {
+                            return record;
+                        }
+                    }
+                }
+            }
+        }
+        throw new IllegalStateException("Decision pitcher not found in either lineup");
+    }
+
+    private void awardDecision(Long playerId, StatsType stat, String decision) {
+        findPitcherRecord(playerId).getStats().inc(stat);
+        emit(MatchEvent.of(PITCHER_DECISION, playerId, decision));
     }
 
     private boolean keepPlaying() {
@@ -1036,14 +1266,15 @@ public class MatchSimulator {
 
     private void scoreRun(PlayerRecord runner, boolean rbi) {
         runner.getStats().inc(BR);
+        var responsible = findPitcher(responsiblePitcherId(runner));
+        if (responsible == null) {
+            throw new IllegalStateException("Responsible pitcher not found in lineup");
+        }
+        emit(MatchEvent.of(RUN_CHARGED_TO, playerId(runner), playerId(responsible)));
         emit(MatchEvent.of(RUN_SCORED, playerId(runner)));
 
         if (rbi) {
             batter.getStats().inc(BRB);
-        }
-        var responsible = findPitcher(responsiblePitcherId(runner));
-        if (responsible == null) {
-            throw new IllegalStateException("Responsible pitcher not found in lineup");
         }
         runnerPitchers.remove(runner.getId());
         responsible.getStats().inc(PR);

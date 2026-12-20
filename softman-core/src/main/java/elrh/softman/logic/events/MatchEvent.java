@@ -9,9 +9,9 @@ import java.util.Objects;
 public record MatchEvent(Type type, List<String> data) {
 
     public enum Type {
-        GAME_START, HALF_INNING_START, PITCHER_UP, BATTER_UP, PITCH, STRIKEOUT, AWARD,
+        GAME_START, HALF_INNING_START, PITCHER_ENTRY, PITCHER_DECISION, PITCHER_UP, BATTER_UP, PITCH, STRIKEOUT, AWARD,
         BATTED_BALL, FIELDER, FIELDING_PLAY, NO_BATTER, WALK_OFF, HIT, RUN_SCORED,
-        SUBSTITUTION, DP_FOR_FLEX, FLEX_FOR_DP, FLEX_ENTER, DP_RETURN, DEFENSIVE_CHANGE,
+        RUN_CHARGED_TO, SUBSTITUTION, DP_FOR_FLEX, FLEX_FOR_DP, FLEX_ENTER, DP_RETURN, DEFENSIVE_CHANGE,
         INNING_SCORE, GAME_OVER, RUNNER_ACTION
     }
 
@@ -22,6 +22,8 @@ public record MatchEvent(Type type, List<String> data) {
             case NO_BATTER, GAME_OVER -> 0;
             case PITCHER_UP, BATTER_UP, PITCH, FIELDER, FIELDING_PLAY, RUN_SCORED -> 1;
             case GAME_START, HALF_INNING_START, AWARD, BATTED_BALL, WALK_OFF, HIT, FLEX_ENTER, DEFENSIVE_CHANGE -> 2;
+            case PITCHER_DECISION, RUN_CHARGED_TO -> 2;
+            case PITCHER_ENTRY -> 4;
             case STRIKEOUT, DP_RETURN, RUNNER_ACTION -> 3;
             case SUBSTITUTION, DP_FOR_FLEX, FLEX_FOR_DP, INNING_SCORE -> 4;
         };
@@ -41,6 +43,7 @@ public record MatchEvent(Type type, List<String> data) {
             case GAME_START -> "\n\nGAME BETWEEN " + team(world, 0) + " AND " + team(world, 1) + "\n";
             case HALF_INNING_START -> "\n\n" + (Boolean.parseBoolean(data.get(1)) ? "TOP" : "BOTTOM")
                 + " OF INNING " + data.get(0) + "\n";
+            case PITCHER_ENTRY, PITCHER_DECISION, RUN_CHARGED_TO -> "";
             case PITCHER_UP -> "PITCHER: " + player(world, 0) + "\n";
             case BATTER_UP -> "BATTER: " + player(world, 0) + "\n";
             case PITCH -> "PITCH: " + switch (data.get(0)) {
