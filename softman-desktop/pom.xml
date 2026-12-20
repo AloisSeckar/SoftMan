@@ -116,14 +116,18 @@
                 <artifactId>javafx-maven-plugin</artifactId>
                 <configuration>
                     <skip>false</skip>
-                    <mainClass>elrh.softman.Softman</mainClass>
+                    <mainClass>elrh.softman.desktop/elrh.softman.Softman</mainClass>
                     <workingDirectory>${project.basedir}/..</workingDirectory>
+                    <options>
+                        <option>--enable-native-access=javafx.graphics,org.xerial.sqlitejdbc, --enable-final-field-mutation=ormlite.jdbc</option>
+                    </options>
                 </configuration>
                 <executions>
                     <execution>
                         <id>debug</id>
                         <configuration>
                             <options>
+                                <option>--enable-native-access=javafx.graphics,org.xerial.sqlitejdbc</option>
                                 <option>-agentlib:jdwp=transport=dt_socket,server=y,suspend=y,address=*:8000</option>
                             </options>
                         </configuration>

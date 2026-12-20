@@ -10,6 +10,7 @@ Group entries under `## YYYY-MM-DD` headings with the newest day at the top (imm
 
 ## 2026-12-20
 
+- JPMS exports do not permit OrmLite to access private persisted fields. Open the mapped core data/stats packages and persistence rows only to `ormlite.jdbc`; keep core free of an OrmLite dependency.
 - User decision: a save with any incompatible schema, older or newer, may be overwritten by the next save. Other load failures still block overwriting.
 - The initial safeguard blocked later saves after any failed load, even if a world was already open. It logged the original failure when blocking a save; see the later schema exception above.
 - Stats qualification uses decimal 2.1 PA but scorekeeping 2.1 IP (seven outs) per completed team game. Overall counts only team seasons with an appearance in the selected role. Unchecking Qualified still requires a role appearance.

@@ -6,7 +6,9 @@ Softball manager and simulator game in JavaFX.
 
 - Clone repo from GitHub
 - `mvn clean install` to re-compile the project
-- `mvn -pl softman-desktop -am javafx:run` to run the application
+- `mvn -q -pl softman-desktop -am javafx:run` to run the application with quiet Maven output
+
+Omit `-q` when diagnosing build or launch problems. Quiet mode hides Maven INFO and WARNING messages, but leaves errors and application logging visible.
 
 ## Status
 

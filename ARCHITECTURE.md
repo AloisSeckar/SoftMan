@@ -17,14 +17,14 @@ This file describes the current state. Pending work, known bugs and the backlog 
 
 | Category | Technology |
 | --- | --- |
-| Language | Java 27 (`maven.compiler.release` 27), OpenJDK; no `module-info.java`, JavaFX runs on the classpath |
+| Language | Java 27 (`maven.compiler.release` 27), OpenJDK; JPMS named modules, including JavaFX on the module path |
 | Build | Maven multi-module (`elrh:softman:1.0-SNAPSHOT`, packaging `pom`), compiler plugin 3.15.0 (Lombok annotation processor), surefire 3.5.4, `maven-build-cache-extension` 1.3.0 (`.mvn/`) |
 | UI | JavaFX 27 (base/controls/graphics; programmatic, **no FXML**, built through `gui.kit`), AtlantaFX 3.0.0 (`NordLight` / `NordDark`, `Card`), Ikonli 12.4.0 + Feather pack, ControlsFX 11.2.4 (`GridView`) |
 | Persistence | SQLite (`sqlite-jdbc` 3.51.1.0) via `ormlite-jdbc` 6.1 — snapshot save/load, not active record |
 | Utilities | Lombok 1.18.48 (`LOG` field via `lombok.config`), commons-lang3 3.20.0 |
 | Logging | SLF4J 2.0.17 API + Logback 1.6.8 (`logback-classic`, see Repository Layout and Resources) |
 | Testing | None — test sources were deleted. JUnit, Hamcrest and TestFX dependencies remain in the POMs |
-| Run plugin | `javafx-maven-plugin` 0.0.8 — main class `elrh.softman.Softman`, extra `debug` execution (JDWP on `*:8000`, `suspend=y`) |
+| Run plugin | `javafx-maven-plugin` 0.0.8 — module main `elrh.softman.desktop/elrh.softman.Softman`, native access enabled only for `javafx.graphics` and `org.xerial.sqlitejdbc` in normal and debug launches; extra `debug` execution (JDWP on `*:8000`, `suspend=y`) |
 | CI / infra | None — no CI workflows, no containers |
 
 ## Architecture
@@ -34,9 +34,9 @@ the boundary is enforced by the module POMs (no JavaFX or JDBC dependency in cor
 
 | Module | Packages | Allowed dependencies |
 | --- | --- | --- |
-| `softman-core` | `elrh.softman.logic`, `elrh.softman.utils` | commons-lang3, Lombok, SLF4J only — **no JavaFX, no JDBC** |
-| `softman-db` | `elrh.softman.db` | core + sqlite-jdbc + ORMLite |
-| `softman-desktop` | `elrh.softman` (main class `Softman`), `elrh.softman.gui.*` | core + db + JavaFX and UI libraries |
+| `softman-core` (`elrh.softman.core`) | `elrh.softman.logic`, `elrh.softman.utils` | commons-lang3, Lombok, SLF4J only — **no JavaFX, no JDBC** |
+| `softman-db` (`elrh.softman.db`) | `elrh.softman.db` | core + sqlite-jdbc + ORMLite |
+| `softman-desktop` (`elrh.softman.desktop`) | `elrh.softman` (main class `Softman`), `elrh.softman.gui.*` | core + db + JavaFX and UI libraries |
 
 ### Runtime wiring
 
@@ -96,7 +96,7 @@ graph TD
 - **Domain / data split** — rich domain objects (`Player`, `Team`, …) wrap plain Lombok data holders in `logic.core.data` that extend `AbstractEntity` (only `getId()` + `equals`/`hashCode`).
 - **Ports & adapters at the edges** — core defines the ports in `logic.interfaces`. `Softman.setupGame()` wires `SqliteGameRepository` (`IGameRepository`) and `SqliteNameSource` (`INameSource`); `Softman.setupStage()` creates `SimulationController` and wires `InfoUtils::confirm` (`IConfirmationPrompt`). The `ISubstitutionStrategy` implementations are `RandomSubstitutionStrategy` and its `PreferSubstitutionStrategy` subclasses.
 - **Snapshot persistence** — `SqliteGameRepository` writes the whole world in a transaction to a fresh database and then replaces the previous save. Loads open saves read-only and check `GameMeta.SCHEMA_VERSION`. A save with an incompatible schema is replaced on the next save; other load failures block overwriting until a successful load. The load failure is logged and repeated when it blocks a save. Nothing touches the database during simulation. Each match's play-by-play is stored as a versioned zlib-compressed block containing event IDs, order, types and structured values, not rendered text. Active matches persist their count, runners, earned-run reconstructions, batting order and match RNG state.
-- **Schema lives outside the domain** — OrmLite `DatabaseTableConfig`s are built by hand in `softman-db/TableConfigs`, so no persistence annotations leak into core.
+- **Schema lives outside the domain** — OrmLite `DatabaseTableConfig`s are built by hand in `softman-db/TableConfigs`, so no persistence annotations leak into core. JPMS opens `logic.core.data`, `logic.core.stats` and `db` only to `ormlite.jdbc` for reflective field access; core has no dependency on OrmLite.
 - **Integer identity** — each world allocates positive 64-bit IDs from a thread-safe sequence. Its next value is saved and restored; IDs are unique within a world, not across saves. Managers use `LinkedHashMap<Long, …>` to keep insertion order stable.
 - **Seeded RNG** — `World` owns one `RandomGenerator` (`SplittableRandom`) seeded from a stored `long` (`World.getSeed()`, `World()` draws it with `SecureRandom`, `restoreSeed` on load). Per-match `MatchRandom` generators come from `World.getMatchRandom(matchId)`, derived from the world seed and match ID; their current state is saved for active matches. Generators are passed explicitly into simulation and factory code.
 - **Observer** — `UserManager` broadcasts focused-club/focused-team changes to registered tabs (`IFocusedClubListener` / `IFocusedTeamListener`).
@@ -112,6 +112,7 @@ graph TD
 - **Commands** — GUI code changes game state only through `World.execute(Command)`; never call `Lineup`, `Team` or `MatchSimulator` mutators directly from `softman-desktop`. Queries (reads) may use the domain objects directly.
 - **Lombok** — Explicit imports only (`import lombok.*` breaks javac 27 on `var`); logging uses `@Slf4j` with the logger field renamed to `LOG` in `lombok.config`.
 - **Core purity** — `softman-core` has no JavaFX or JDBC dependencies; domain classes carry no persistence annotations (schema lives in `TableConfigs`).
+- **JPMS** — each Maven module declares `module-info.java`; exported packages define the cross-module API, and JavaFX runs as a named module.
 - **Randomness** — no `new Random()` or `Math.random()` in `softman-core`; take the world RNG (`World.getRandom()`) or the per-match generator (`World.getMatchRandom(matchId)`) as a parameter.
 - **GUI** — Plain Java with no FXML; UI is built via `gui.kit`, hex colours live only in the `.root` token block of `softman.css`, `sm-` prefixed style classes are mirrored in `Tokens`, and layout avoids pixel positioning (history: [docs/archive/2026-javafx-gui-update.md](./docs/archive/2026-javafx-gui-update.md)).
 - **Working directory** — Runtime paths (`softman.db`, `sav/`, `log/`) resolve relative to the repo root; surefire and `javafx-maven-plugin` set `workingDirectory` to `${project.basedir}/..`.
@@ -124,8 +125,10 @@ graph TD
 | Full build | `mvn clean install` |
 | Fast compile check | `mvn -pl softman-desktop -am compile` |
 | Rebuild all (fallback for stale-module errors) | `mvn clean -pl softman-desktop -am compile` |
-| Run | `mvn -pl softman-desktop -am javafx:run` |
+| Run (quiet Maven output) | `mvn -q -pl softman-desktop -am javafx:run` |
 | Debug (JDWP :8000, waits for the debugger) | `mvn -pl softman-desktop -am javafx:run@debug` |
+
+Normal launches use `-q` to hide Maven INFO and WARNING messages, including OrmLite's filename-based automatic-module warning. Maven errors and application logging remain visible. Omit `-q` when diagnosing build or launch problems.
 
 Local Maven build cache (`.mvn/maven-build-cache-config.xml`) is enabled by default: unchanged modules restore compiled classes/artifacts from `~/.m2/build-cache/` and skip the compile step. Keep `-am` with `-pl` to ensure fresh module resolution (cache will be used if no changes since last build). Use `clean` or `-Dmaven.build.cache.enabled=false` to force re-build w/o cache only when stale-module errors appear.
 

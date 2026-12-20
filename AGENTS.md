@@ -87,6 +87,7 @@ Skip `docs\archive` folder when performing `creed-scan` or `creed-check` skill.
 ## Build and shell
 
 - Run builds and the app from the repository root. On Windows PowerShell 5.1, redirect Maven output to a temporary file instead of piping `2>&1` so JDK warnings on stderr do not surface as failed commands.
+- Recommend `mvn -q -pl softman-desktop -am javafx:run` for normal app launches. Omit `-q` when diagnosing build or launch problems; quiet mode hides all Maven INFO and WARNING messages, not application logging.
 
 ## GUI work
 

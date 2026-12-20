@@ -20,12 +20,9 @@ Carried over from the archived [2026-architecture-changes.md](../docs/archive/20
 
 1. **Orders + deadline model** — orders accumulate, the tick resolves them; AI managers are just another order source.
 2. **Identity and ownership** — a `ManagerId` that teams reference; split "who am I" (`activeClub`) from "what am I looking at" (`focusedClub`/`focusedTeam`) in `UserManager`; authorization checks in core.
-3. **Reconsider OrmLite (optional)** — slowly maintained; plain JDBC + records or JDBI 3 are the candidates. Now a `softman-db`-only change behind `IGameRepository`. **ARCHITECTURE.md:** Tech Stack (Persistence row), module table (`softman-db` row), Package map (`db` row), Persisted tables.
-4. **JPMS (optional)** — `module-info.java` per module; fixes the "unnamed module" JavaFX warning. **ARCHITECTURE.md:** Tech Stack (Language row), module table, Conventions.
-5. **Manager pillars** — training, transfer market, finances; build on top of the items above. **ARCHITECTURE.md:** Feature Status.
-6. **Seeded player names** — `SqliteNameSource` picks names with SQL `ORDER BY RANDOM()`, so names differ between runs even with the world seed fixed. Pick names through the world RNG (core-side) to make new worlds fully reproducible. **ARCHITECTURE.md:** Persistence/Ports & adapters if the port changes.
-7. **ARCHITECTURE.md: Persisted tables** — the table list omits `softman_training`, which `TableConfigs` and `SqliteGameRepository` use for scheduled training.
-8. **Optimize save DB data size** — reduce the on-disk footprint of `sav/game-*.db` (312.46 MB in a 5-year career save), focusing on `softman_match_pbp`, `softman_player_stats`, `softman_lineup_spot`, `softman_player_record`, and their index overhead; see [2026-db-size-analysis.md](../docs/2026-db-size-analysis.md). **ARCHITECTURE.md:** Persisted tables (if schema or storage format changes).
+3. **Manager pillars** — training, transfer market, finances; build on top of the items above. **ARCHITECTURE.md:** Feature Status.
+4. **Seeded player names** — `SqliteNameSource` picks names with SQL `ORDER BY RANDOM()`, so names differ between runs even with the world seed fixed. Pick names through the world RNG (core-side) to make new worlds fully reproducible. **ARCHITECTURE.md:** Persistence/Ports & adapters if the port changes.
+5. **Optimize save DB data size** — reduce the on-disk footprint of `sav/game-*.db` (312.46 MB in a 5-year career save), focusing on `softman_match_pbp`, `softman_player_stats`, `softman_lineup_spot`, `softman_player_record`, and their index overhead; see [2026-db-size-analysis.md](../docs/2026-db-size-analysis.md). **ARCHITECTURE.md:** Persisted tables (if schema or storage format changes).
 
 ## Match substitutions
 
