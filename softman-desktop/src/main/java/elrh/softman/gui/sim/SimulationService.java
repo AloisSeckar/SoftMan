@@ -4,6 +4,7 @@ import elrh.softman.gui.frame.ActionFrame;
 import elrh.softman.gui.frame.FocusFrame;
 import elrh.softman.gui.tab.ClubTab;
 import elrh.softman.gui.tab.StandingsTab;
+import elrh.softman.gui.tab.StatsTab;
 import elrh.softman.gui.tab.TeamTab;
 import elrh.softman.logic.AdvanceResult;
 import elrh.softman.logic.World;
@@ -56,6 +57,7 @@ public class SimulationService extends Service<AdvanceResult> {
                 FocusFrame.getInstance().refresh();
                 ClubTab.getInstance().setDailySchedule();
                 StandingsTab.getInstance().refresh();
+                StatsTab.getInstance().refresh();
                 TeamTab.getInstance().focusCurrentMonth();
             });
         }

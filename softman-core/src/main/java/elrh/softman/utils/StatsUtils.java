@@ -126,7 +126,7 @@ public class StatsUtils {
 
     public static String getSLG(int bAB, int bH, int b2B, int b3B, int bHR) {
         if (bAB > 0) {
-            var totalBases = bH + b2B + b3B + bHR;
+            var totalBases = bH + b2B + 2 * b3B + 3 * bHR;
             return String.format("%.3f", (float) totalBases / bAB);
         } else {
             return "0,000";

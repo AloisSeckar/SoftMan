@@ -11,6 +11,7 @@ import elrh.softman.gui.tab.LineupTab;
 import elrh.softman.gui.tab.MatchTab;
 import elrh.softman.gui.tab.PlayerTab;
 import elrh.softman.gui.tab.StandingsTab;
+import elrh.softman.gui.tab.StatsTab;
 import elrh.softman.gui.tab.TeamTab;
 import elrh.softman.utils.Utils;
 import java.util.EnumMap;
@@ -65,7 +66,9 @@ public class ContentFrame extends TabPane {
         addTab(Screen.PLAYER, PlayerTab.getInstance());
         addTab(Screen.LINEUP, LineupTab.getInstance());
         addTab(Screen.STANDINGS, StandingsTab.getInstance());
-        addTab(Screen.STATS, placeholder(Screen.STATS, "Statistics center"));
+        var stats = StatsTab.getInstance();
+        addTab(Screen.STATS, stats);
+        tabs.get(Screen.STATS).setOnSelectionChanged(e -> stats.setActive(tabs.get(Screen.STATS).isSelected()));
         addTab(Screen.MARKET, placeholder(Screen.MARKET, "Buy and sell players"));
     }
 
@@ -78,6 +81,7 @@ public class ContentFrame extends TabPane {
         user.registerFocusedTeamListener(LineupTab.getInstance());
         user.registerFocusedTeamListener(PlayerTab.getInstance());
         user.registerFocusedTeamListener(StandingsTab.getInstance());
+        user.registerFocusedTeamListener(StatsTab.getInstance());
         user.registerFocusedClubListener(TeamTab.getInstance());
         user.registerFocusedTeamListener(TeamTab.getInstance());
 

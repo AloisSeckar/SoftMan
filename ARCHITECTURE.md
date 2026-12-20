@@ -68,9 +68,9 @@ graph TD
 | desktop | `gui` | `MainLayout` (BorderPane root) |
 | desktop | `gui.frame` | `MenuFrame`, `FocusFrame`, `ContentFrame` (+ `Screen` enum for navigation), `ActionFrame` |
 | desktop | `gui.kit` | `Cards`, `Tables`, `Ratings`, `Icons`, `Images`, `Layouts`, `Tokens` — shared UI component and styling factories |
-| desktop | `gui.tab` | `ClubTab`, `MatchTab`, `TeamTab`, `PlayerTab`, `LineupTab`, `StandingsTab` |
+| desktop | `gui.tab` | `ClubTab`, `MatchTab`, `TeamTab`, `PlayerTab`, `LineupTab`, `StandingsTab`, `StatsTab` |
 | desktop | `gui.tile` | `ClubInfoTile`, `CalendarTile`, `MonthCalendarTile`, `ScheduleRowTile`, `MatchHeaderTile`, `BoxScoreTile`, `LineupTile`, `LineupRowTile`, `PlayerChip`, `LineupPlayerTile`, `DefenseTile`, `PlayerInfoTile`, `PlayerAttributesTile` |
-| desktop | `gui.table` | `LeagueStadingsTable`, `TeamPlayersTable` |
+| desktop | `gui.table` | `LeagueStadingsTable`, `TeamPlayersTable`, `StatsTable` |
 | desktop | `gui.sim` | `SimulationController`, `SimulationService` |
 | desktop | `gui.utils` | `FormatUtils`, `GUIUtils`, `InfoUtils` |
 | db | `db` | `GameDatabase` (connection + DAOs), `TableConfigs` (the whole schema), `SqliteGameRepository`, `SqliteNameSource`, `LocalDatePersister`, and persistence-only rows including `GameMeta` and `PlayByPlayBlock` |
@@ -79,9 +79,9 @@ graph TD
 | core | `logic.events` | `MatchEvent` (sealed typed match events, each rendering its play-by-play text) |
 | core | `logic.core` | `League`, `Club`, `Team`, `Player`, `Match`, `Lineup` |
 | core | `logic.core.data` | `AbstractEntity` + plain data holders: `ClubInfo`, `LeagueInfo`, `TeamInfo`, `LineupInfo`, `MatchInfo`, `MatchPlayByPlay`, `PlayerInfo`, `PlayerAttributes`, `PlayerRecord`, `PlayerStats` |
-| core | `logic.core.stats` | `Standing`, `BoxScore` |
+| core | `logic.core.stats` | `Standing`, `BoxScore`, `LeagueStats` |
 | core | `logic.managers` | `ClockManager`, `UserManager` |
-| core | `logic.enums` | `PlayerPosition`, `PlayerLevel`, `PlayerGender`, `MatchStatus`, `StatsType`, `ActivityType`, `PAOutcome` |
+| core | `logic.enums` | `PlayerPosition`, `PlayerLevel`, `PlayerGender`, `MatchStatus`, `StatsType`, `StatsCategory`, `ActivityType`, `PAOutcome` |
 | core | `logic.interfaces` | `IFocusedClubListener`, `IFocusedTeamListener`, `IConfirmationPrompt`, `IGameRepository`, `INameSource`, `ISubstitutionStrategy` |
 | core | `logic.strategy` | `RandomSubstitutionStrategy`, `PreferSubstitutionStrategy` (abstract) with `PreferAttributesSubstitutionStrategy`, `PreferStatsSubstitutionStrategy`, `PreferYoungSubstitutionStrategy` |
 | core | `utils` | `Constants`, `ErrorUtils`, `SimUtils`, `StatsUtils`, `Utils` |
@@ -203,6 +203,8 @@ Known bugs in the features below are tracked in [.creed/BACKLOG.md](./.creed/BAC
 - League switcher in the app bar (`FocusFrame`): choosing a league selects the user's team in it; `StandingsTab` and `ClubTab` follow the displayed league.
 - Full match simulation with play-by-play text, box score, mercy rules, substitutions, WBSC 3.2.4 / 3.2.5 DP/FLEX/OPO rules.
 - Batting / pitching / fielding statistics tracking, including pitcher W/L/S; AVG / SLG / IP / ERA / FLD computation; per-match, per-season (league and team rows) and per-league-tier totals. ERA is earned runs normalized to a seven-inning game and appears to two decimals in finished-match and player pitching statistics.
+- Statistics centre (`StatsTab`): individual and team views share batting, fielding and pitching columns with `PlayerTab`. Both default to the focused team and current season. Team stats list every team in the selected league and season, with the focused team selected when present. Games come from standings, other counts sum player lines, and rates use the summed counts. SLG is `(H + 2B + 2 × 3B + 3 × HR) / AB`.
+- Individual stats require a role appearance and filter by league, optional team and season. Player names link to `PlayerTab` without changing the focused team. *Overall* spans all seasons at the selected league level and tier. *Qualified* defaults on: at least 2.1 PA per completed team game for batting, or 2⅓ innings (seven outs) per game in the displayed defensive role. Only team seasons with an appearance in that role count toward the threshold.
 - League standings with promotion/relegation ordering helpers.
 - Player fatigue gain and daily recovery.
 - Lineup editor with validation (no duplicate players across starters and substitutes, no duplicate positions), persisted per team.
@@ -229,7 +231,6 @@ Known bugs in the features below are tracked in [.creed/BACKLOG.md](./.creed/BAC
 ### Not implemented
 
 - **Training** — only the scheduling and fatigue stub exist (see Feature Status above); no attribute adjustments from training yet.
-- **Statistics centre** tab — a "coming soon" placeholder.
 - **Transfer market** tab — a "coming soon" placeholder; no contracts, wages, scouting or trading despite `money` existing on clubs.
 - **Club selection** — user is force-assigned `CLUB01`.
 - **Player aging / development / retirement** — age is computed, but nothing changes attributes over time.

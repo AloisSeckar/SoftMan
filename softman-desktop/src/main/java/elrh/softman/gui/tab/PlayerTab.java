@@ -10,20 +10,18 @@ import elrh.softman.gui.kit.Layouts;
 import elrh.softman.gui.kit.Layouts.Space;
 import elrh.softman.gui.kit.Tables;
 import elrh.softman.gui.kit.Tokens;
+import elrh.softman.gui.table.StatsTable;
 import elrh.softman.gui.tile.PlayerAttributesTile;
 import elrh.softman.gui.tile.PlayerInfoTile;
 import elrh.softman.logic.core.Player;
 import elrh.softman.logic.core.Team;
 import elrh.softman.logic.core.data.PlayerInfo;
 import elrh.softman.logic.core.data.PlayerStats;
+import elrh.softman.logic.enums.StatsCategory;
 import elrh.softman.logic.interfaces.IFocusedTeamListener;
-import elrh.softman.utils.StatsUtils;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.List;
 import java.util.TreeSet;
-import java.util.function.Function;
-import java.util.function.ToIntFunction;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
@@ -55,18 +53,6 @@ public class PlayerTab extends BorderPane implements IFocusedTeamListener {
     private final ComboBox<Integer> seasonCB = new ComboBox<>();
     private final ObservableList<StatsRow> seasonRows = FXCollections.observableArrayList();
     private final ObservableList<StatsRow> careerRows = FXCollections.observableArrayList();
-
-    private enum StatsCategory {
-        BATTING, FIELDING, PITCHING;
-
-        int games(PlayerStats stats) {
-            return switch (this) {
-                case BATTING -> stats.getBG();
-                case FIELDING -> stats.getFG();
-                case PITCHING -> stats.getPG();
-            };
-        }
-    }
 
     // one stats table line; matchId is set for single-game rows only, total marks the bold summary rows
     private record StatsRow(String label, String league, String team, Long matchId, PlayerStats stats, boolean total) {
@@ -216,20 +202,14 @@ public class PlayerTab extends BorderPane implements IFocusedTeamListener {
         var tabs = new TabPane();
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         for (var category : StatsCategory.values()) {
-            var title = switch (category) {
-                case BATTING -> "Batting";
-                case FIELDING -> "Fielding";
-                case PITCHING -> "Pitching";
-            };
-            tabs.getTabs().add(new Tab(title, statsTable(labelTitle, withTeam, rows, category)));
+            tabs.getTabs().add(new Tab(StatsTable.title(category), statsTable(labelTitle, withTeam, rows, category)));
         }
         return tabs;
     }
 
     private static TableView<StatsRow> statsTable(String labelTitle, boolean withTeam,
                                                   ObservableList<StatsRow> rows, StatsCategory category) {
-        var table = Tables.<StatsRow>table(Styles.DENSE);
-        table.setColumnResizePolicy(TableView.UNCONSTRAINED_RESIZE_POLICY);
+        var table = StatsTable.create(category, StatsRow::stats);
         var filtered = new FilteredList<>(rows, row -> (!withTeam && row.total()) || category.games(row.stats()) > 0);
         var sorted = new SortedList<>(filtered);
         sorted.comparatorProperty().bind(table.comparatorProperty());
@@ -240,78 +220,8 @@ public class PlayerTab extends BorderPane implements IFocusedTeamListener {
             columns.add(Tables.<StatsRow, String>column("League", StatsRow::league).width(14).sortable(false).build());
             columns.add(Tables.<StatsRow, String>column("Team", StatsRow::team).width(14).sortable(false).build());
         }
-        columns.add(Tables.<StatsRow, Integer>column("G", row -> category.games(row.stats())).numeric().width(3.5).build());
-        switch (category) {
-        case BATTING -> columns.addAll(List.of(
-            stat("PA", PlayerStats::getBPA),
-            stat("AB", PlayerStats::getBAB),
-            stat("R", PlayerStats::getBR),
-            stat("H", PlayerStats::getBH),
-            stat("2B", PlayerStats::getB2B),
-            stat("3B", PlayerStats::getB3B),
-            stat("HR", PlayerStats::getBHR),
-            stat("SH", PlayerStats::getBSH),
-            stat("SF", PlayerStats::getBSF),
-            stat("BB", PlayerStats::getBBB),
-            stat("HP", PlayerStats::getBHP),
-            stat("SB", PlayerStats::getBSB),
-            stat("CS", PlayerStats::getBCS),
-            stat("K", PlayerStats::getBK),
-            stat("RBI", PlayerStats::getBRB),
-            text("AVG", s -> StatsUtils.getAVG(s.getBAB(), s.getBH())),
-            text("SLG", s -> StatsUtils.getSLG(s.getBAB(), s.getBH(), s.getB2B(), s.getB3B(), s.getBHR()))));
-        case FIELDING -> columns.addAll(List.of(
-            stat("PO", PlayerStats::getFPO),
-            stat("A", PlayerStats::getFA),
-            stat("E", PlayerStats::getFE),
-            innings(PlayerStats::getFIP),
-            text("FLD", s -> StatsUtils.getFLD(s.getFPO(), s.getFA(), s.getFE())),
-            stat("PB", PlayerStats::getCPB),
-            stat("SB", PlayerStats::getCSB),
-            stat("CS", PlayerStats::getCCS)));
-        case PITCHING -> columns.addAll(List.of(
-            stat("W", PlayerStats::getPW),
-            stat("L", PlayerStats::getPL),
-            stat("S", PlayerStats::getPS),
-            innings(PlayerStats::getPIP),
-            text("ERA", s -> StatsUtils.getERA(s.getPER(), s.getPIP())),
-            stat("BF", PlayerStats::getPBF),
-            stat("AB", PlayerStats::getPAB),
-            stat("H", PlayerStats::getPH),
-            stat("2B", PlayerStats::getP2B),
-            stat("3B", PlayerStats::getP3B),
-            stat("HR", PlayerStats::getPHR),
-            stat("R", PlayerStats::getPR),
-            stat("ER", PlayerStats::getPER),
-            stat("SF", PlayerStats::getPSF),
-            stat("BB", PlayerStats::getPBB),
-            stat("HP", PlayerStats::getPHP),
-            stat("K", PlayerStats::getPK),
-            stat("WP", PlayerStats::getPWP),
-            stat("NP", PlayerStats::getPNP),
-            stat("STR", PlayerStats::getPNS)));
-        }
-        table.getColumns().setAll(columns);
+        table.getColumns().addAll(0, columns);
         return table;
-    }
-
-    private static TableColumn<StatsRow, Integer> stat(String title, ToIntFunction<PlayerStats> value) {
-        return Tables.<StatsRow, Integer>column(title, row -> value.applyAsInt(row.stats())).numeric().width(3.5).build();
-    }
-
-    private static TableColumn<StatsRow, String> text(String title, Function<PlayerStats, String> value) {
-        return Tables.<StatsRow, String>column(title, row -> value.apply(row.stats())).numeric().width(4.5).build();
-    }
-
-    private static TableColumn<StatsRow, Integer> innings(ToIntFunction<PlayerStats> value) {
-        return Tables.<StatsRow, Integer>column("IP", row -> value.applyAsInt(row.stats()))
-            .numeric().width(4.5).cells(c -> new TableCell<>() {
-                @Override
-                protected void updateItem(Integer outs, boolean empty) {
-                    super.updateItem(outs, empty);
-                    setText(empty || outs == null ? null : StatsUtils.getIP(outs));
-                }
-            }).build();
     }
 
     private static void openMatch(Long matchId) {
