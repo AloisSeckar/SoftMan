@@ -88,7 +88,7 @@ public class StatsUtils {
             }
         }
         out.append("\nPITCHING\n");
-        out.append("PLAYER                           |   IP | BF | AB |  H | 2B | 3B | HR |  R | ER | SF | BB | HP |  K | WP |  NP |   S |\n");
+        out.append("PLAYER                           |   IP |   ERA | BF | AB |  H | 2B | 3B | HR |  R | ER | SF | BB | HP |  K | WP |  NP |   S |\n");
         var pitchers = Collections.newSetFromMap(new IdentityHashMap<PlayerStats, Boolean>());
         for (var spot : lineup.getPositionPlayers()) {
             if (Utils.listNotEmpty(spot)) {
@@ -99,8 +99,9 @@ public class StatsUtils {
                     }
                     out.append(StringUtils.rightPad(player.getPlayer().getName(), 30, " "));
                     String decision = stats.getPW() > 0 ? "W" : stats.getPL() > 0 ? "L" : stats.getPS() > 0 ? "S" : "";
-                    out.append(String.format(" %1s | %4s | %2d | %2d | %2d | %2d | %2d | %2d | %2d | %2d | %2d | %2d | %2d | %2d | %2d | %3d | %3d |%n",
-                        decision, getIP(stats.getPIP()), stats.getPBF(), stats.getPAB(), stats.getPH(), stats.getP2B(), stats.getP3B(), stats.getPHR(),
+                    out.append(String.format(" %1s | %4s | %5s | %2d | %2d | %2d | %2d | %2d | %2d | %2d | %2d | %2d | %2d | %2d | %2d | %2d | %3d | %3d |%n",
+                        decision, getIP(stats.getPIP()), getERA(stats.getPER(), stats.getPIP()),
+                        stats.getPBF(), stats.getPAB(), stats.getPH(), stats.getP2B(), stats.getP3B(), stats.getPHR(),
                         stats.getPR(), stats.getPER(), stats.getPSF(), stats.getPBB(), stats.getPHP(), stats.getPK(),
                         stats.getPWP(), stats.getPNP(), stats.getPNS()));
                 }
@@ -131,8 +132,9 @@ public class StatsUtils {
         }
     }
 
-    public static String getERA(int pER) {
-        return String.format("%.3f", (float) pER / Constants.INNINGS);
+    public static String getERA(int earnedRuns, int pitchingOuts) {
+        return String.format("%.2f", pitchingOuts > 0
+            ? (float) earnedRuns * Constants.INNINGS * 3 / pitchingOuts : 0f);
     }
 
     public static String getIP(int outs) {

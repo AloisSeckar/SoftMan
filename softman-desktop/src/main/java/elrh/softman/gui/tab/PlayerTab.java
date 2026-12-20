@@ -274,6 +274,7 @@ public class PlayerTab extends BorderPane implements IFocusedTeamListener {
             stat("L", PlayerStats::getPL),
             stat("S", PlayerStats::getPS),
             innings(PlayerStats::getPIP),
+            text("ERA", s -> StatsUtils.getERA(s.getPER(), s.getPIP())),
             stat("BF", PlayerStats::getPBF),
             stat("AB", PlayerStats::getPAB),
             stat("H", PlayerStats::getPH),
