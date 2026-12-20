@@ -98,6 +98,7 @@ public record MatchEvent(Type type, List<String> data) {
                 case "PASSED_BALL" -> "ADVANCED ON A PASSED BALL";
                 case "TAG_UP" -> "TAGGED UP TO BASE " + data.get(2);
                 case "HIT_ADVANCE" -> "ADVANCED TO BASE " + data.get(2) + " ON THE HIT";
+                case "ERROR_ADVANCE" -> "ADVANCED TO BASE " + data.get(2) + " ON THE ERROR";
                 default -> throw new IllegalStateException("Unknown runner action: " + data.get(1));
             } + "\n";
         };

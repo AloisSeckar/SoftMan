@@ -10,6 +10,9 @@ Group entries under `## YYYY-MM-DD` headings with the newest day at the top (imm
 
 ## 2026-12-20
 
+- For initial earned-run scoring, reconstruct each responsible pitcher's inning separately; relief pitchers start from the actual outs and bases, while inherited runners keep the prior pitcher's reconstruction. Ignore team unearned runs.
+- In the reconstructed inning, hits advance by their credited bases; also use an actual extra advance when the runner starts on the same real and ideal base. Walks and hit batters force runners, and wild pitches advance runners. Ignore errors and passed balls; allow steals and tag-ups only when the actual and ideal bases match. A runner caught stealing remains in the reconstruction if those bases differ.
+- On a fielding error, advance the batter and all runners by the same number of bases: one, two, three or four with respective probabilities 80%, 16%, 3.2% and 0.8%.
 - Pitcher decisions use the user-confirmed adapted scoring policy: starter wins require four innings (three in games of five innings or fewer); an ineligible starter gives the win to the most effective reliever (lowest runs per out, tie-break most outs). Saves require a finishing reliever other than the winning pitcher; the long-outing threshold is three innings (two in games of five innings or fewer), with lead-size and tying-run conditions also qualifying.
 
 ## 2026-12-19

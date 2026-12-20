@@ -53,6 +53,7 @@ public class MatchInfo extends AbstractEntity {
     private Long simulationBase1Pitcher;
     private Long simulationBase2Pitcher;
     private Long simulationBase3Pitcher;
+    private String simulationEarnedRuns;
 
     public void setMatchDay(LocalDate matchDay) {
         if (matchDay != null) {

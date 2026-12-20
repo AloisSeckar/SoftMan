@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 @Data @NoArgsConstructor
 public class GameMeta {
 
+    // 14: active matches store earned-run reconstructions
     // 13: match play-by-play records pitcher entries, run responsibility and pitcher decisions
     // 12: player stats record role-specific appearances and pitching outs
     // 11: integer identifiers and the next world identifier
@@ -18,7 +19,7 @@ public class GameMeta {
     // 6: play-by-play rows store the event type next to the rendered text
     // 5: world seed is stored so simulations replay from the saved seed
     // 4: player stats lines carry leagueLevel and leagueTier
-    static final int SCHEMA_VERSION = 13;
+    static final int SCHEMA_VERSION = 14;
 
     private Long gameMetaId;
 

@@ -80,7 +80,8 @@ final class TableConfigs {
         col("simulationOuts"), col("simulationBalls"), col("simulationStrikes"),
         col("simulationAwayBatter"), col("simulationHomeBatter"), col("simulationPlateAppearanceInProgress"),
         reference("simulationBase1"), reference("simulationBase2"), reference("simulationBase3"),
-        reference("simulationBase1Pitcher"), reference("simulationBase2Pitcher"), reference("simulationBase3Pitcher"));
+        reference("simulationBase1Pitcher"), reference("simulationBase2Pitcher"), reference("simulationBase3Pitcher"),
+        col("simulationEarnedRuns"));
 
     static final DatabaseTableConfig<PlayByPlayBlock> MATCH_PLAY_BY_PLAY = config(PlayByPlayBlock.class, "softman_match_pbp",
         id("matchId"), col("compressed", DataType.BYTE_ARRAY));

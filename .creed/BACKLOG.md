@@ -35,9 +35,8 @@ Carried over from the archived [2026-architecture-changes.md](../docs/archive/20
 
  1. **One simulator per match** — `ScheduleRowTile` creates its own `MatchSimulator` (on every refresh), independent from the one in `MatchTab`, so game state (inning, outs, runners) diverges between them.
  2. **Runner outs on batted balls** — add throws that can retire runners advancing on batted balls.
- 3. **Extra-base and worse-than-single errors** — `MatchSimulator`: extra-base errors are not modeled; errors can be worse than a 1B outcome.
- 4. **Unearned runs** — reconstruct innings without errors and passed balls so pitchers' PER reflects earned runs, including relief-pitcher rules.
- 5. **Pitching ERA** — calculate ERA from pitching innings; `StatsUtils.getERA` currently divides earned runs by the regulation innings instead. ERA is not displayed.
+ 3. **Earned-run reconstruction refinements** — revisit the simplified handling of optional advances and caught stealing when the actual and reconstructed bases differ.
+ 4. **Pitching ERA** — calculate ERA from pitching innings; `StatsUtils.getERA` currently divides earned runs by the regulation innings instead. ERA is not displayed.
 
 ## GUI
 
