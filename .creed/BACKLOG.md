@@ -22,50 +22,45 @@ Carried over from the archived [2026-architecture-changes.md](../docs/archive/20
 2. **Identity and ownership** — a `ManagerId` that teams reference; split "who am I" (`activeClub`) from "what am I looking at" (`focusedClub`/`focusedTeam`) in `UserManager`; authorization checks in core.
 3. **Manager pillars** — training, transfer market, finances; build on top of the items above. **ARCHITECTURE.md:** Feature Status.
 4. **Seeded player names** — `SqliteNameSource` picks names with SQL `ORDER BY RANDOM()`, so names differ between runs even with the world seed fixed. Pick names through the world RNG (core-side) to make new worlds fully reproducible. **ARCHITECTURE.md:** Persistence/Ports & adapters if the port changes.
-5. **Optimize save DB data size** — reduce the on-disk footprint of `sav/game-*.db` (312.46 MB in a 5-year career save), focusing on `softman_match_pbp`, `softman_player_stats`, `softman_lineup_spot`, `softman_player_record`, and their index overhead; see [2026-db-size-analysis.md](../docs/2026-db-size-analysis.md). **ARCHITECTURE.md:** Persisted tables (if schema or storage format changes).
+5. **Continue optimizing save DB data size** — `softman_match_pbp` now stores one compressed block per match, reducing PBP size. Continue the analysis for `sav/game-*.db`, especially `softman_player_stats`, `softman_lineup_spot`, `softman_player_record`, and index overhead; see [2026-db-size-analysis.md](../docs/2026-db-size-analysis.md). **ARCHITECTURE.md:** Persisted tables (if schema or storage format changes).
 
 ## Match substitutions
 
- 1. **Systematic substitution strategy** — new `ISubstitutionStrategy` beside `RandomSubstitutionStrategy`: pull the pitcher after a series of hits/walks (per-game `PlayerStats` of the current pitcher), pull a batter after 2–3 failed at-bats, pick replacements by attributes instead of at random.
+1. **Complete systematic substitution strategy** — `PREFER_*` strategies now exist and pinch hit batters with 0 H/BB/HP after 2 PAs, choosing replacements by attributes, season AVG or age. Still missing pitcher pulls based on the current pitcher’s per-game `PlayerStats`; pinch runners and defense also remain random.
 
 ## Match simulation
 
- 1. **One simulator per match** — `ScheduleRowTile` creates its own `MatchSimulator` (on every refresh), independent from the one in `MatchTab`, so game state (inning, outs, runners) diverges between them.
- 2. **Runner outs on batted balls** — add throws that can retire runners advancing on batted balls.
- 3. **Earned-run reconstruction refinements** — revisit the simplified handling of optional advances and caught stealing when the actual and reconstructed bases differ.
- 4. **Pitching ERA** — calculate ERA from pitching innings; `StatsUtils.getERA` currently divides earned runs by the regulation innings instead. ERA is not displayed.
+1. **Runner outs on batted balls** — add throws that can retire runners advancing on batted balls.
+2. **Earned-run reconstruction edge cases** — replay handling now covers hits, walks, wild pitches, steals, tag-ups, errors and caught stealing. Continue the edge-case review for optional advances and bases that differ between actual and reconstructed play.
 
 ## GUI
 
- 1. **Dev tools (GUI plan 3.3, optional)** — dev-only DevToolsFX or Scenic View for live scene-graph inspection. **ARCHITECTURE.md:** Tech Stack (UI and Run plugin rows), Quick Commands if it adds a launch profile.
- 2. **Today's match check per refresh** — `MatchTab.refreshMatch`: `isTodayMatch` is queried on every refresh; consider caching.
- 3. **Schedule refresh per play** — `MatchTab.refreshMatch`: `ClubTab.refreshSchedule()` runs after every play.
- 4. **Player list lookup** — `LineupTile`: reach the player list more directly and correctly.
- 5. **Custom title bar** — `MenuFrame`: needed before going live (title, minimize, close).
- 6. **About dialog** — `MenuFrame`: the About entry is not implemented.
- 7. **Simulation service placement** — `SimulationService`: decide whether this logic belongs elsewhere (maybe a separate UI action).
- 8. **Confirmation before going live** — `Softman`: enable exit confirmation before going live.
- 9. **Full screen before going live** — `Softman`: switch to full screen before going live.
+1. **Dev tools (GUI plan 3.3, optional)** — dev-only DevToolsFX or Scenic View for live scene-graph inspection. **ARCHITECTURE.md:** Tech Stack (UI and Run plugin rows), Quick Commands if it adds a launch profile.
+2. **Today's match check per refresh** — `MatchTab.refreshMatch`: `isTodayMatch` is queried on every refresh; consider caching.
+3. **Schedule refresh per play** — `MatchTab.refreshMatch`: `ClubTab.refreshSchedule()` runs after every play.
+4. **Player list lookup** — `LineupTile`: reach the player list more directly and correctly.
+5. **Custom title bar** — `MenuFrame`: needed before going live (title, minimize, close).
+6. **About dialog** — `MenuFrame`: the About entry is not implemented.
+7. **Simulation service placement** — `SimulationService`: decide whether this logic belongs elsewhere (maybe a separate UI action).
+8. **Confirmation before going live** — `Softman`: enable exit confirmation before going live.
+9. **Full screen before going live** — `Softman`: switch to full screen before going live.
 10. **Table class name typo** — `LeagueStadingsTable`: rename to `LeagueStandingsTable`.
 11. **Move GUI rules into ARCHITECTURE.md** — move `gui.instructions.md` (applies to `softman-desktop/**`) into the Conventions section, then remove the intentional GUI exception from `AGENTS.md` (GUI work section). **ARCHITECTURE.md:** Conventions; **AGENTS.md:** GUI work section.
 12. **Silent declined next day** — `SimulationController.nextDay`: declining the confirmation for an unfinished day gives no feedback; show the message like the other simulation actions.
-13. **Unused `PlayerDrag`** — `elrh.softman.gui.tile.PlayerDrag` has no callers; remove it.
 
 ## Core model
 
 1. **League retrieval** — `League`: the retrieval code is not nice; rework it.
 2. **Substitutes type** — `Lineup.substitutes` holds `PlayerRecord`; change it to `PlayerInfo`.
-3. **Multiple seasons** — `Player.seasonTotal` and the `PlayerTab` career total: deal with multiple seasons and make the career count variable for each year yet to come.
-4. **User info** — `UserManager`: keep some of the user's info.
-5. **Season date constant** — `Constants`: change the date constant to 01.01.
-6. **Club choice** — `AssociationFactory`: allow players to pick their club.
-7. **Women and junior leagues** — `AssociationFactory`: add women and junior leagues.
-8. **Direct league access** — `AssociationFactory`: access the league by ID instead of `getLast()`.
-9. **StatsUtils efficiency** — `StatsUtils`: the loop is inefficient; review it.
-10. **StatsUtils naming** — `StatsUtils`: rename the method if it stays in this class.
-11. **Fatigue by playtime** — `StatsUtils`: base fatigue on actual playtime.
-12. **`checkDefense` weak points** — `Lineup.checkDefense`: (a) returns only the first error; (b) does not check that one player occupies two spots; (c) `MatchSimulator.ensureDefense` calls `markDefenseChecked()` after `settleDefense()` without re-checking, so a still-invalid lineup is treated as checked and a missing position later yields a null pitcher or fielder; (d) allocates an `EnumMap` on every call.
-13. **Unused `Player.register(World)`** — `Player.register(World)` has no callers; remove it.
+3. **Season date constant** — `Constants.START_DATE` is 2025-04-01; change it to 2025-01-01.
+4. **Club choice** — `AssociationFactory`: allow players to pick their club.
+5. **Women and junior leagues** — `AssociationFactory`: women and junior league definitions remain commented out.
+6. **Direct league access** — `AssociationFactory`: replace position/list-end assumptions such as `getLast()` and indexed `getLeagues(year)` access with explicit league-ID access.
+7. **StatsUtils efficiency** — `StatsUtils`: the loop is inefficient; review it.
+8. **StatsUtils naming** — `StatsUtils`: rename the method if it stays in this class.
+9. **Fatigue by playtime** — `StatsUtils`: base fatigue on actual playtime instead of a match-level adjustment.
+10. **Complete `checkDefense` validation** — `Lineup.checkDefense` now catches missing and duplicate positions and `ensureDefense` settles then marks defense checked. Continue cleanup: it still allocates an `EnumMap` per call, reports only the first issue and should explicitly verify one player is not assigned to more than one spot.
+11. **Unused `Player.register(World)`** — `Player.register(World)` has no callers; remove it.
 
 ## Logging
 
