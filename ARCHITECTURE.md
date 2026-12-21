@@ -267,7 +267,7 @@ SoftMan/
 | `docs/` | Project documents: `archive/` (historical plans) and `screenshots/old/`; index in [docs/README.md](./docs/README.md) |
 | `softman-desktop/src/main/resources/css/softman.css` | `sm-*` token layer over AtlantaFX NordLight/NordDark |
 | `softman-desktop/src/main/resources/img/faces/` | AI-generated portraits (`m*` / `f*`) |
-| `softman-desktop/src/main/resources/img/teams/` | club logos |
+| `softman-desktop/src/main/resources/img/teams/` | AI-generated club logos |
 | `softman-desktop/src/main/resources/img/vecteezy/` | field, blank avatars |
 | `softman-desktop/src/main/resources/img/` | `ball.png` (menu brand), `stadium.jpg` (CSS background) |
 | `softman-desktop/src/main/resources/logback.xml` | INFO level → console + `log/softman.log` |
