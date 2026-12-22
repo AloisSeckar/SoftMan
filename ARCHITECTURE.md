@@ -101,6 +101,7 @@ graph TD
 - **Seeded RNG** — `World` owns one `RandomGenerator` (`SplittableRandom`) seeded from a stored `long` (`World.getSeed()`, `World()` draws it with `SecureRandom`, `restoreSeed` on load). Per-match `MatchRandom` generators come from `World.getMatchRandom(matchId)`, derived from the world seed and match ID; their current state is saved for active matches. Generators are passed explicitly into simulation and factory code.
 - **Observer** — `UserManager` broadcasts focused-club/focused-team changes to registered tabs (`IFocusedClubListener` / `IFocusedTeamListener`).
 - **GUI kit** — screens are composed from `gui.kit` factories on AtlantaFX `NordLight`/`NordDark` (starts light on first run, runtime toggle via Settings → Dark Theme / Light Theme, persisted via `java.util.prefs.Preferences`); tab navigation goes through `ContentFrame.switchTo(Screen)`. Every tab sits in a fit-to-size `ScrollPane` (scrollbars only below the content's min size); `MainLayout` carries `sm-compact`, a tighter control density.
+- **Club logos** — the desktop loads smoothly resized images for their display sizes and keeps a bounded in-memory cache; calendar logos are reloaded at the available size as the layout changes.
 - **Two databases** — read-only `softman.db` (name pools, seeded from `names.sql`) and the save file `sav/game-<id>.db` — a single slot today, `sav/game-career.db`.
 
 ## Conventions

@@ -60,7 +60,7 @@ public class ClubInfoTile extends Card {
             var world = Softman.getWorld();
             statusValue.setText(club.isActive(world.getClock().getYear()) ? "Active" : "Inactive");
             setOwner(world.getUser().getActiveClub() == club);
-            logoView.setImage(GUIUtils.getImageOrDefault(info.getLogo()));
+            Images.setScaledImage(logoView, info.getLogo());
             GUIUtils.setBackgroundColor(colorStripe, club.getColor());
         } else {
             nameLabel.setText("No club selected");
@@ -69,7 +69,7 @@ public class ClubInfoTile extends Card {
             teamsValue.setText("");
             statusValue.setText("");
             ownerChip.setVisible(false);
-            logoView.setImage(GUIUtils.getImageOrDefault("/img/ball.png"));
+            Images.setScaledImage(logoView, "/img/ball.png");
             colorStripe.setBackground(null);
         }
     }

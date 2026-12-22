@@ -50,9 +50,9 @@ public class MatchHeaderTile extends Card {
 
     public void setMatch(Match match) {
         if (match != null) {
-            awayImage.setImage(GUIUtils.getImageOrDefault(GUIUtils.getMatchTeamLogo(match, true)));
+            Images.setScaledImage(awayImage, GUIUtils.getMatchTeamLogo(match, true));
             awayName.setText(GUIUtils.getMatchTeamName(match, true));
-            homeImage.setImage(GUIUtils.getImageOrDefault(GUIUtils.getMatchTeamLogo(match, false)));
+            Images.setScaledImage(homeImage, GUIUtils.getMatchTeamLogo(match, false));
             homeName.setText(GUIUtils.getMatchTeamName(match, false));
             var matchInfo = match.getMatchInfo();
             detailLabel.setText(matchInfo.getMatchDay().format(FormatUtils.DF) + ", " + matchInfo.getStadium());

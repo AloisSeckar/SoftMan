@@ -192,7 +192,7 @@ public class MonthCalendarTile extends Card {
 
     // a home team's opponent is the away side of the match, and vice versa; the name shows on hover
     private FitImage opponentLogo(Match match, boolean home) {
-        var logo = new FitImage(GUIUtils.getImageOrDefault(GUIUtils.getMatchTeamLogo(match, home)),
+        var logo = new FitImage(GUIUtils.getMatchTeamLogo(match, home),
             GUIUtils.getMatchTeamName(match, home));
         VBox.setVgrow(logo, Priority.ALWAYS);
         return logo;
@@ -202,9 +202,13 @@ public class MonthCalendarTile extends Card {
     private static final class FitImage extends Region {
 
         private final ImageView view = new ImageView();
+        private final String source;
+        private final Image original;
 
-        FitImage(Image image, String name) {
-            view.setImage(image);
+        FitImage(String source, String name) {
+            this.source = source;
+            original = GUIUtils.getImageOrDefault(source);
+            view.setSmooth(true);
             // hidden until sized, so the natural image size never flashes before the first layout pass
             view.setVisible(false);
             getChildren().add(view);
@@ -233,13 +237,14 @@ public class MonthCalendarTile extends Card {
 
         @Override
         protected void layoutChildren() {
-            var image = view.getImage();
-            if (image == null || image.getWidth() <= 0 || image.getHeight() <= 0) {
+            if (original.getWidth() <= 0 || original.getHeight() <= 0 || getWidth() <= 0 || getHeight() <= 0) {
+                view.setVisible(false);
                 return;
             }
-            var ratio = Math.min(getWidth() / image.getWidth(), getHeight() / image.getHeight());
-            var width = image.getWidth() * ratio;
-            var height = image.getHeight() * ratio;
+            var ratio = Math.min(getWidth() / original.getWidth(), getHeight() / original.getHeight());
+            var width = original.getWidth() * ratio;
+            var height = original.getHeight() * ratio;
+            view.setImage(GUIUtils.getImageOrDefault(source, width, height));
             view.setFitWidth(width);
             view.setFitHeight(height);
             view.resizeRelocate((getWidth() - width) / 2, (getHeight() - height) / 2, width, height);

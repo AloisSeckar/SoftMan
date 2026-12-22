@@ -1,5 +1,6 @@
 package elrh.softman.gui.kit;
 
+import elrh.softman.gui.utils.GUIUtils;
 import javafx.scene.image.ImageView;
 import javafx.scene.shape.Rectangle;
 import lombok.AccessLevel;
@@ -21,5 +22,15 @@ public final class Images {
         clip.setArcHeight(size / 4);
         view.setClip(clip);
         return view;
+    }
+
+    /**
+     * Loads an image at the view's fit size and assigns it to the view.
+     *
+     * @param view image view with positive fit dimensions
+     * @param src resource path, or {@code null} to use the default
+     */
+    public static void setScaledImage(ImageView view, String src) {
+        view.setImage(GUIUtils.getImageOrDefault(src, view.getFitWidth(), view.getFitHeight()));
     }
 }

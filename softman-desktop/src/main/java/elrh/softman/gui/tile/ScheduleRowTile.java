@@ -80,10 +80,10 @@ public class ScheduleRowTile extends HBox {
             simButton.setDisable(!todayMatch);
             playButton.setDisable(!todayMatch);
 
-            awayImage.setImage(GUIUtils.getImageOrDefault(GUIUtils.getMatchTeamLogo(match, true)));
+            Images.setScaledImage(awayImage, GUIUtils.getMatchTeamLogo(match, true));
             awayLabel.setText(GUIUtils.getMatchTeamName(match, true));
 
-            homeImage.setImage(GUIUtils.getImageOrDefault(GUIUtils.getMatchTeamLogo(match, false)));
+            Images.setScaledImage(homeImage, GUIUtils.getMatchTeamLogo(match, false));
             homeLabel.setText(GUIUtils.getMatchTeamName(match, false));
 
             switch (match.getMatchInfo().getStatus()) {
