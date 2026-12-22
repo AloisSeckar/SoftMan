@@ -1,10 +1,10 @@
 module elrh.softman.desktop {
-    requires elrh.softman.core;
+    requires transitive elrh.softman.core;
     requires elrh.softman.db;
-    requires java.prefs;
+    requires transitive java.prefs;
     requires javafx.base;
     requires javafx.controls;
-    requires javafx.graphics;
+    requires transitive javafx.graphics;
     requires org.apache.commons.lang3;
     requires org.controlsfx.controls;
     requires org.slf4j;
@@ -15,4 +15,5 @@ module elrh.softman.desktop {
     requires static lombok;
 
     exports elrh.softman;
+    exports elrh.softman.gui.sim;
 }
