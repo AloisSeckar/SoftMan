@@ -67,8 +67,14 @@ public final class Tokens {
     public static final String CAL_WEEKDAY = "sm-cal-weekday";
     public static final String CAL_PAST = "sm-cal-past";
     public static final String CAL_TODAY = "sm-cal-today";
-    public static final String CAL_HOME = "sm-cal-home";
-    public static final String CAL_AWAY = "sm-cal-away";
+    /** Contrasting backing for day numbers and live captions on club colours. */
+    public static final String CAL_BADGE = "sm-cal-badge";
+    /** Large W/L score or Live caption over a match logo. */
+    public static final String CAL_RESULT = "sm-cal-result";
+    /** Today's ring on a cell with a light club colour. */
+    public static final String CAL_ON_LIGHT = "sm-cal-on-light";
+    /** Today's ring on a cell with a dark club colour. */
+    public static final String CAL_ON_DARK = "sm-cal-on-dark";
     public static final String CAL_TRAINING = "sm-cal-training";
     public static final String CAL_CLICKABLE = "sm-cal-clickable";
     public static final String CAL_SELECTED = "sm-cal-selected";

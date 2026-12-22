@@ -13,12 +13,10 @@
     -sm-color-win: #A3BE8C;
     -sm-color-loss: -color-danger-4;
     -sm-color-draw: #EBCB8B;
-    -sm-color-home: -color-accent-5;
-    -sm-color-away: #D8DEE9;
     /* fixed dark text: win/draw fills are light in both themes */
     -sm-color-on-result: #2E3440;
-    /* today's ring on the calendar; a gold accent in both themes */
-    -sm-color-today: #EBCB8B;
+    /* ring on calendar cells with a dark club colour; paired with -sm-color-on-result for light club colours */
+    -sm-color-on-dark: #ECEFF4;
     -sm-drag-shadow: rgba(0, 0, 0, 0.25);
 }
 
@@ -128,21 +126,39 @@
     -fx-background-color: -color-bg-default;
 }
 
+/* thick ring; on club-coloured cells it switches to a colour that contrasts with the club colour */
 .sm-cal-today {
-    -fx-border-color: -sm-color-today;
+    -fx-border-color: -color-fg-default;
+    -fx-border-width: 4;
 }
 
-.sm-cal-home {
-    -fx-background-color: -sm-color-home;
+.sm-cal-today.sm-cal-on-light {
+    -fx-border-color: -sm-color-on-result;
 }
 
-.sm-cal-away {
-    -fx-background-color: -sm-color-away;
+.sm-cal-today.sm-cal-on-dark {
+    -fx-border-color: -sm-color-on-dark;
 }
 
-.sm-cal-home .label,
-.sm-cal-away .label {
+.sm-cal-badge {
+    -fx-background-color: -color-bg-default;
+    -fx-background-radius: 0.3em;
+    -fx-padding: 0 0.25em;
+    -fx-font-weight: bold;
+}
+
+/* after .sm-cal-badge so the larger result size wins for shared Live captions */
+.sm-cal-result {
+    -fx-font-size: 1.4em;
+    -fx-padding: 0.15em 0.5em;
+}
+
+.sm-cal-cell .sm-result-win {
     -fx-text-fill: -sm-color-on-result;
+}
+
+.sm-cal-cell .sm-result-loss {
+    -fx-text-fill: -color-fg-emphasis;
 }
 
 .sm-cal-training {

@@ -62,7 +62,13 @@ public class ContentFrame extends TabPane {
 
         addTab(Screen.CLUB, ClubTab.getInstance());
         addTab(Screen.MATCH, MatchTab.getInstance());
-        addTab(Screen.TEAM, TeamTab.getInstance());
+        var team = TeamTab.getInstance();
+        addTab(Screen.TEAM, team);
+        tabs.get(Screen.TEAM).setOnSelectionChanged(e -> {
+            if (tabs.get(Screen.TEAM).isSelected()) {
+                team.refreshCalendar();
+            }
+        });
         addTab(Screen.PLAYER, PlayerTab.getInstance());
         addTab(Screen.LINEUP, LineupTab.getInstance());
         addTab(Screen.STANDINGS, StandingsTab.getInstance());

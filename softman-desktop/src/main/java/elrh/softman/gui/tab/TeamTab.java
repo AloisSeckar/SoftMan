@@ -71,6 +71,11 @@ public class TeamTab extends GridPane implements IFocusedTeamListener, IFocusedC
         calendar.focusCurrentMonth();
     }
 
+    /** Updates match states without changing the displayed month or selection. */
+    public void refreshCalendar() {
+        calendar.refresh();
+    }
+
     private void reload(Team displayedTeam) {
         if (displayedTeam != null) {
             nameLabel.setText(displayedTeam.getName());

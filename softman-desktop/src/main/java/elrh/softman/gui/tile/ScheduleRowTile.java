@@ -61,9 +61,9 @@ public class ScheduleRowTile extends HBox {
         center.setMinWidth(Layouts.em(8));
 
         simButton.setOnAction(e -> simulateMatch());
-        playButton.setOnAction(e -> playMatch());
+        playButton.setOnAction(e -> playMatch(match));
         var viewButton = Icons.button(Feather.EYE, "View match");
-        viewButton.setOnAction(e -> viewMatch());
+        viewButton.setOnAction(e -> viewMatch(match));
 
         getChildren().addAll(away, center, home, Layouts.row(Space.XS, simButton, playButton, viewButton));
     }
@@ -114,16 +114,16 @@ public class ScheduleRowTile extends HBox {
         ClubTab.getInstance().refreshSchedule();
     }
 
-    private void playMatch() {
+    static void playMatch(Match match) {
         var result = Softman.getWorld().execute(new Command.StartMatch(match.getId()));
         if (!result.ok()) {
             InfoUtils.showMessage(result.message());
             return;
         }
-        viewMatch();
+        viewMatch(match);
     }
 
-    private void viewMatch() {
+    static void viewMatch(Match match) {
         MatchTab.getInstance().setMatch(match);
         ContentFrame.getInstance().switchTo(Screen.MATCH);
     }
