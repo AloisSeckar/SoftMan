@@ -21,6 +21,10 @@ public class ClubInfo extends AbstractEntity {
 
     private String color; // web hex, e.g. "#ADD8E6"
 
+    private Uniform homeUniform;
+
+    private Uniform awayUniform;
+
     private int registered;
 
     private long money;

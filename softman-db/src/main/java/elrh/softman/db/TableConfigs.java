@@ -18,7 +18,7 @@ final class TableConfigs {
     static final DatabaseTableConfig<ClubInfo> CLUB_INFO = config(ClubInfo.class, "softman_club_info",
         id("clubId"),
         col("name"), col("shortName"), col("logo"), col("city"), col("stadium"),
-        col("color"), col("registered"), col("money"));
+        col("color"), uniform("homeUniform"), uniform("awayUniform"), col("registered"), col("money"));
 
     static final DatabaseTableConfig<LeagueInfo> LEAGUE_INFO = config(LeagueInfo.class, "softman_league_info",
         id("leagueId"),
@@ -146,6 +146,13 @@ final class TableConfigs {
     private static DatabaseFieldConfig localDate(String fieldName) {
         var config = new DatabaseFieldConfig(fieldName);
         config.setPersisterClass(LocalDatePersister.class);
+        return config;
+    }
+
+    private static DatabaseFieldConfig uniform(String fieldName) {
+        var config = new DatabaseFieldConfig(fieldName);
+        config.setPersisterClass(UniformPersister.class);
+        config.setCanBeNull(false);
         return config;
     }
 

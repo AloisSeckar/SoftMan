@@ -36,6 +36,8 @@ public final class Tokens {
     public static final String CLUB_STRIPE = "sm-club-stripe";
     public static final String CLUB_FACTS = "sm-club-facts";
     public static final String SWATCH = "sm-swatch";
+    /** Theme-aware backing for data-coloured uniform drawings. */
+    public static final String UNIFORM_PREVIEW = "sm-uniform-preview";
 
     public static final String APP_BAR = "sm-app-bar";
     public static final String STATUS_BAR = "sm-status-bar";

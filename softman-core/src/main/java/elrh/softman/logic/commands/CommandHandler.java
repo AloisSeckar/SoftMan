@@ -32,6 +32,7 @@ public class CommandHandler {
     public Result execute(Command command) {
         try {
             return switch (command) {
+                case Command.SetUniform cmd -> setUniform(cmd);
                 case Command.SetLineup cmd -> setLineup(cmd);
                 case Command.Substitute cmd -> substitute(cmd);
                 case Command.ChangePosition cmd -> changePosition(cmd);
@@ -77,6 +78,25 @@ public class CommandHandler {
             return check;
         }
         team.setLineup(lineup.copyForTeam(world.getIds()));
+        return Constants.RESULT_OK;
+    }
+
+    private Result setUniform(Command.SetUniform cmd) {
+        var club = world.getClubById(cmd.clubId());
+        if (club == null) {
+            return new Result(false, "Club not found");
+        }
+        if (club != world.getUser().getActiveClub()) {
+            return new Result(false, "Only the uniforms of your own club can be changed");
+        }
+        if (cmd.uniform() == null) {
+            return new Result(false, "A uniform is required");
+        }
+        if (cmd.home()) {
+            club.getClubInfo().setHomeUniform(cmd.uniform());
+        } else {
+            club.getClubInfo().setAwayUniform(cmd.uniform());
+        }
         return Constants.RESULT_OK;
     }
 

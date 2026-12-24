@@ -290,6 +290,9 @@ public class SqliteGameRepository implements IGameRepository {
 
         var clubs = new LinkedHashMap<Long, Club>();
         clubInfos.values().forEach(info -> {
+            if (info.getHomeUniform() == null || info.getAwayUniform() == null) {
+                throw new IllegalArgumentException("Club is missing a home or away uniform");
+            }
             var club = new Club(info);
             clubs.put(club.getId(), club);
             world.restoreClub(club);

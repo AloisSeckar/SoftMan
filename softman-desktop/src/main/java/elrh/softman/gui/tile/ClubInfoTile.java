@@ -8,12 +8,16 @@ import elrh.softman.gui.kit.Images;
 import elrh.softman.gui.kit.Layouts;
 import elrh.softman.gui.kit.Layouts.Space;
 import elrh.softman.gui.kit.Tokens;
+import elrh.softman.gui.kit.Uniforms;
 import elrh.softman.gui.utils.GUIUtils;
 import elrh.softman.logic.core.Club;
 import javafx.scene.control.Label;
+import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
 import org.kordamp.ikonli.Ikon;
 import org.kordamp.ikonli.feather.Feather;
 
@@ -27,6 +31,11 @@ public class ClubInfoTile extends Card {
     private final Label moneyValue = new Label();
     private final Label teamsValue = new Label();
     private final Label statusValue = new Label();
+    private final ComboBox<String> uniformKit = new ComboBox<>();
+    private final Button editUniform = new Button("Edit uniform");
+    private final VBox uniformPreview = Layouts.column(Space.S);
+    private final VBox uniforms;
+    private Club displayedClub;
 
     public ClubInfoTile() {
         nameLabel.getStyleClass().add(Tokens.DISPLAY);
@@ -47,10 +56,21 @@ public class ClubInfoTile extends Card {
         addFact(facts, 2, Feather.USERS, "Teams", teamsValue);
         addFact(facts, 3, Feather.CHECK_CIRCLE, "Status", statusValue);
 
-        setBody(Layouts.column(Space.M, colorStripe, banner, facts));
+        uniformKit.getItems().setAll("Home", "Away");
+        uniformKit.setValue("Home");
+        uniformKit.setOnAction(event -> refreshUniform());
+        editUniform.setOnAction(event -> {
+            if (displayedClub != null) {
+                new UniformEditorDialog(displayedClub, isHomeKit(), this::refreshUniform).showAndWait();
+            }
+        });
+        uniforms = Layouts.column(Space.S,
+            Layouts.row(Space.S, new Label("Uniform"), uniformKit, editUniform), uniformPreview);
+        setBody(Layouts.column(Space.M, colorStripe, banner, facts, uniforms));
     }
 
     public void reload(Club club) {
+        displayedClub = club;
         if (club != null) {
             var info = club.getClubInfo();
             nameLabel.setText(info.getName());
@@ -71,6 +91,24 @@ public class ClubInfoTile extends Card {
             ownerChip.setVisible(false);
             Images.setScaledImage(logoView, "/img/ball.png");
             colorStripe.setBackground(null);
+        }
+        refreshUniform();
+    }
+
+    private boolean isHomeKit() {
+        return "Home".equals(uniformKit.getValue());
+    }
+
+    private void refreshUniform() {
+        uniforms.setVisible(displayedClub != null);
+        uniforms.setManaged(displayedClub != null);
+        uniformPreview.getChildren().clear();
+        editUniform.setVisible(displayedClub != null && Softman.getWorld().getUser().getActiveClub() == displayedClub);
+        editUniform.setManaged(editUniform.isVisible());
+        if (displayedClub != null) {
+            var info = displayedClub.getClubInfo();
+            uniformPreview.getChildren().add(Uniforms.preview(
+                isHomeKit() ? info.getHomeUniform() : info.getAwayUniform(), info.getName(), info.getLogo()));
         }
     }
 

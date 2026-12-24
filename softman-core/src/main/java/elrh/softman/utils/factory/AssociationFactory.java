@@ -2,49 +2,67 @@ package elrh.softman.utils.factory;
 
 import elrh.softman.logic.World;
 import elrh.softman.logic.core.*;
+import elrh.softman.logic.core.data.Uniform;
 import elrh.softman.logic.enums.PlayerLevel;
 
 import java.util.*;
 
 public class AssociationFactory {
 
-    private record ClubSpec(String name, String shortName, String city, String logo, String stadium, String color) {
+    private record ClubSpec(String name, String shortName, String city, String logo, String stadium, String color,
+                            String logoColor) {
         Club create(World world) {
-            return ClubFactory.getClub(world.getIds().allocate(), name, shortName, city, logo, stadium, color);
+            var club = ClubFactory.getClub(world.getIds().allocate(), name, shortName, city, logo, stadium, color);
+            club.getClubInfo().setHomeUniform(uniform(world, true));
+            club.getClubInfo().setAwayUniform(uniform(world, false));
+            return club;
+        }
+
+        private Uniform uniform(World world, boolean home) {
+            var random = world.getRandom();
+            var jersey = home ? "#FFFFFF" : color;
+            var rgb = Integer.parseInt(jersey.substring(1), 16);
+            var brightness = 0.299 * ((rgb >> 16) & 255) + 0.587 * ((rgb >> 8) & 255) + 0.114 * (rgb & 255);
+            var lettering = brightness > 150 ? "#071D3D" : "#FFFFFF";
+            return new Uniform(color, jersey, logoColor, home ? "#FFFFFF" : "#C8CDD3", color,
+                lettering, lettering,
+                Uniform.StripeStyle.values()[random.nextInt(Uniform.StripeStyle.values().length)],
+                Uniform.ChestStyle.values()[random.nextInt(Uniform.ChestStyle.values().length)],
+                Uniform.PantsStyle.values()[random.nextInt(Uniform.PantsStyle.values().length)]);
         }
     }
 
     private static final List<ClubSpec> CLUB_SPECS = List.of(
-        new ClubSpec("PALADINS", "PAL", "Dalton", "paladins", "The Arena", "#ADD8E6"),
-        new ClubSpec("SMOKIN' COWBOYS", "COW", "Oxnard", "smokin-cowboys", "Smokin' Range", "#800080"),
-        new ClubSpec("GREEN MARES", "GMR", "Willburn", "green-mares", "Horse pen", "#228B22"),
-        new ClubSpec("KING COBRAS", "CBR", "Turlock", "king-cobras", "The Nest", "#FFFF00"),
-        new ClubSpec("MINOTAURS", "MIN", "Cape Horn", "minotaurs", "Labyrinth", "#EE82EE"),
-        new ClubSpec("PIRATES", "PIR", "Blackwell", "pirates", "Black Pearl Cove", "#FFA500"),
-        new ClubSpec("SPARTANS", "SPA", "Cliff Rose", "spartans", "Sparta Field", "#8B0000"),
-        new ClubSpec("STEEL FALCONS", "FAL", "Nampa", "steel-falcons", "Steelwings Stadium", "#FFD700"),
-        new ClubSpec("SHARX", "SHX", "Lawton", "sharx", "Sharx Bay", "#000080"),
-        new ClubSpec("ASSASSINS", "ASA", "Melstone", "assassins", "Dark House", "#006400"),
-        new ClubSpec("RAGING BULLS", "BUL", "Barling", "raging-bulls", "Bull Ridge", "#D3D3D3"),
-        new ClubSpec("RAVENS", "RAV", "Andrews", "ravens", "Black Feather Field", "#A9A9A9"),
-        new ClubSpec("TOMCATS", "TOM", "Carrizo", "tomcats", "Cat Palace", "#2F4F4F"),
-        new ClubSpec("VIKINGS", "VIK", "Gillroy", "vikings", "Valhalla", "#AFEEEE"),
-        new ClubSpec("WHITE RABBITS", "RAB", "Drummond", "white-rabbits", "Rabbit Hole", "#008080"),
-        new ClubSpec("WIZARDS", "WIZ", "Gallup", "wizards", "The Tower", "#FFF8DC"),
-        new ClubSpec("FOXES", "FOX", "Redmond", "foxes", "Den Grounds", "#FF8C00"),
-        new ClubSpec("BADGERS", "BAD", "Hobbs", "badgers", "Burrow Park", "#696969"),
-        new ClubSpec("WOLVES", "WLF", "Kingsford", "wolves", "Timber Hollow", "#4682B4"),
-        new ClubSpec("FIRE LIONS", "FLI", "Ardmore", "fire-lions", "Blaze Coliseum", "#DC143C"),
-        new ClubSpec("POLAR BEARS", "PBE", "Fairbanks", "polar-bears", "Glacier Dome", "#F0F8FF"),
-        new ClubSpec("NIGHT OWLS", "NOW", "Rayne", "night-owls", "Moonlight Field", "#191970"),
-        new ClubSpec("GATORS", "GAT", "Bayou Vista", "gators", "Swamp Grounds", "#556B2F"),
-        new ClubSpec("RHINOS", "RHI", "Kearney", "rhinos", "Iron Ridge", "#708090"),
-        new ClubSpec("ANGRY DUCKS", "DUC", "Rockport", "angry-ducks", "Duck Pond", "#32CD32"),
-        new ClubSpec("DAEMONS", "DMN", "Ashford", "daemons", "Demon Gate", "#FF3B3B"),
-        new ClubSpec("RED BEARS", "RDB", "Kodiak Ridge", "red-bears", "Bear Den", "#B22222"),
-        new ClubSpec("SKULLS", "SKL", "Dunmore", "skulls", "Skull Crypt", "#00BFFF"),
-        new ClubSpec("MIGHTY APES", "MAP", "Bamboo Creek", "mighty-apes", "Jungle Arena", "#E67E22"),
-        new ClubSpec("ROARING DRAGONS", "RDR", "Ember Hollow", "roaring-dragons", "Dragon Lair", "#FFC107")
+        new ClubSpec("PALADINS", "PAL", "Dalton", "paladins", "The Arena", "#ADD8E6", "#1764AD"),
+        new ClubSpec("SMOKIN' COWBOYS", "COW", "Oxnard", "smokin-cowboys", "Smokin' Range", "#800080", "#A12CF4"),
+        new ClubSpec("GREEN MARES", "GMR", "Willburn", "green-mares", "Horse pen", "#228B22", "#F7EBC8"),
+        new ClubSpec("KING COBRAS", "CBR", "Turlock", "king-cobras", "The Nest", "#FFFF00", "#071D3D"),
+        new ClubSpec("MINOTAURS", "MIN", "Cape Horn", "minotaurs", "Labyrinth", "#EE82EE", "#8730E8"),
+        new ClubSpec("PIRATES", "PIR", "Blackwell", "pirates", "Black Pearl Cove", "#FFA500", "#071D3D"),
+        new ClubSpec("SPARTANS", "SPA", "Cliff Rose", "spartans", "Sparta Field", "#8B0000", "#DCAF42"),
+        new ClubSpec("STEEL FALCONS", "FAL", "Nampa", "steel-falcons", "Steelwings Stadium", "#FFD700", "#8B99AD"),
+        new ClubSpec("SHARX", "SHX", "Lawton", "sharx", "Sharx Bay", "#000080", "#1878C5"),
+        new ClubSpec("ASSASSINS", "ASA", "Melstone", "assassins", "Dark House", "#006400", "#7DC565"),
+        new ClubSpec("RAGING BULLS", "BUL", "Barling", "raging-bulls", "Bull Ridge", "#D3D3D3", "#E51A37"),
+        new ClubSpec("RAVENS", "RAV", "Andrews", "ravens", "Black Feather Field", "#A9A9A9", "#071D3D"),
+        new ClubSpec("TOMCATS", "TOM", "Carrizo", "tomcats", "Cat Palace", "#2F4F4F", "#00C4BF"),
+        new ClubSpec("VIKINGS", "VIK", "Gillroy", "vikings", "Valhalla", "#AFEEEE", "#3FA3C9"),
+        new ClubSpec("WHITE RABBITS", "RAB", "Drummond", "white-rabbits", "Rabbit Hole", "#008080", "#FFF9ED"),
+        new ClubSpec("WIZARDS", "WIZ", "Gallup", "wizards", "The Tower", "#FFF8DC", "#E4B841"),
+        new ClubSpec("FOXES", "FOX", "Redmond", "foxes", "Den Grounds", "#FF8C00", "#071D3D"),
+        new ClubSpec("BADGERS", "BAD", "Hobbs", "badgers", "Burrow Park", "#696969", "#F2EDE0"),
+        new ClubSpec("WOLVES", "WLF", "Kingsford", "wolves", "Timber Hollow", "#4682B4", "#BECAD2"),
+        new ClubSpec("FIRE LIONS", "FLI", "Ardmore", "fire-lions", "Blaze Coliseum", "#DC143C", "#FFC52B"),
+        new ClubSpec("POLAR BEARS", "PBE", "Fairbanks", "polar-bears", "Glacier Dome", "#F0F8FF", "#80C4F0"),
+        new ClubSpec("NIGHT OWLS", "NOW", "Rayne", "night-owls", "Moonlight Field", "#191970", "#FFC52B"),
+        new ClubSpec("GATORS", "GAT", "Bayou Vista", "gators", "Swamp Grounds", "#556B2F", "#E7D991"),
+        new ClubSpec("RHINOS", "RHI", "Kearney", "rhinos", "Iron Ridge", "#708090", "#071D3D"),
+        new ClubSpec("ANGRY DUCKS", "DUC", "Rockport", "angry-ducks", "Duck Pond", "#32CD32", "#FF8C00"),
+        new ClubSpec("DAEMONS", "DMN", "Ashford", "daemons", "Demon Gate", "#FF3B3B", "#FFC52B"),
+        new ClubSpec("RED BEARS", "RDB", "Kodiak Ridge", "red-bears", "Bear Den", "#B22222", "#FFF9ED"),
+        new ClubSpec("SKULLS", "SKL", "Dunmore", "skulls", "Skull Crypt", "#00BFFF", "#FFF9ED"),
+        new ClubSpec("MIGHTY APES", "MAP", "Bamboo Creek", "mighty-apes", "Jungle Arena", "#E67E22", "#8B99AD"),
+        new ClubSpec("ROARING DRAGONS", "RDR", "Ember Hollow", "roaring-dragons", "Dragon Lair", "#FFC107", "#F57816")
     );
 
     public static void populateAssociation(World world) {

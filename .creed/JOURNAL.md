@@ -8,6 +8,11 @@ Group entries under `## YYYY-MM-DD` headings with the newest day at the top (imm
 
 <!-- ↑↑↑ agentcreed ↑↑↑ -->
 
+## 2026-12-24
+
+- Uniforms are home/away kits shared by the teams of a club. Use curated secondary logo colours in `ClubSpec` and seeded random styles; core stays free of image libraries. Preview lettering is sample NAME / 27.
+- The user approved a task-specific exception for data-driven garment RGB colours and vector drawing. UI surfaces and captions still use theme tokens. Uniform edits go through an ownership-checked command; save schema 15 stores both kits.
+
 ## 2026-12-20
 
 - JPMS exports do not permit OrmLite to access private persisted fields. Open the mapped core data/stats packages and persistence rows only to `ormlite.jdbc`; keep core free of an OrmLite dependency.
