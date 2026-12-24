@@ -88,7 +88,7 @@ public class StatsUtils {
             }
         }
         out.append("\nPITCHING\n");
-        out.append("PLAYER                           |   IP |   ERA | BF | AB |  H | 2B | 3B | HR |  R | ER | SF | BB | HP |  K | WP |  NP |   S |\n");
+        out.append("PLAYER                           |   IP |   ERA | BF | AB |  H | 2B | 3B | HR |  R | ER | SF | BB | HP |  K | WP |  NP | STR |\n");
         var pitchers = Collections.newSetFromMap(new IdentityHashMap<PlayerStats, Boolean>());
         for (var spot : lineup.getPositionPlayers()) {
             if (Utils.listNotEmpty(spot)) {
