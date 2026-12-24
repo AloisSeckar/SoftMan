@@ -53,6 +53,7 @@ public class LineupTile extends Card {
     private final EventHandler<MouseEvent> followDragHandler = this::moveDragGhost;
     private final EventHandler<MouseDragEvent> dragDoneHandler = e -> finishDrag();
     private final EventHandler<MouseEvent> dragReleasedHandler = e -> finishDrag();
+    private final boolean showPool;
     private List<PlayerInfo> roster = List.of();
     private final SimpleObjectProperty<PlayerInfo> selectedPlayer = new SimpleObjectProperty<>();
 
@@ -68,6 +69,11 @@ public class LineupTile extends Card {
     private double dragOffsetY;
 
     public LineupTile(boolean readOnly) {
+        this(readOnly, true);
+    }
+
+    public LineupTile(boolean readOnly, boolean showPool) {
+        this.showPool = showPool;
         setHeader(titleLabel);
 
         var body = Layouts.column(Space.XS, section("Position players"));
@@ -86,10 +92,12 @@ public class LineupTile extends Card {
             body.getChildren().add(lineupRowTile);
         }
 
-        body.getChildren().addAll(new Separator(), section("Pool"));
-        poolPane.setPrefWrapLength(LineupRowTile.ROW_WIDTH);
-        attachDropTarget(poolPane, () -> !this.readOnly, this::returnToPool);
-        body.getChildren().add(poolPane);
+        if (showPool) {
+            body.getChildren().addAll(new Separator(), section("Pool"));
+            poolPane.setPrefWrapLength(LineupRowTile.ROW_WIDTH);
+            attachDropTarget(poolPane, () -> !this.readOnly, this::returnToPool);
+            body.getChildren().add(poolPane);
+        }
 
         dragLayer.setMouseTransparent(true);
         dragLayer.setPickOnBounds(false);
@@ -314,6 +322,9 @@ public class LineupTile extends Card {
     }
 
     private void refreshPool() {
+        if (!showPool) {
+            return;
+        }
         var assigned = Stream.concat(Arrays.stream(positionPlayersRows), Arrays.stream(substitutesRows))
             .map(LineupRowTile::getPlayer)
             .filter(Objects::nonNull)

@@ -102,12 +102,12 @@ public class MatchTab extends BorderPane {
         BorderPane.setMargin(matchHeaderTile, new Insets(0, 0, gap, 0));
         super.setTop(matchHeaderTile);
 
-        awayLineup = new LineupTile(true);
+        awayLineup = new LineupTile(true, false);
         awayLineup.setMaxHeight(Region.USE_PREF_SIZE);
         BorderPane.setMargin(awayLineup, new Insets(0, gap, 0, 0));
         super.setLeft(awayLineup);
 
-        homeLineup = new LineupTile(true);
+        homeLineup = new LineupTile(true, false);
         homeLineup.setMaxHeight(Region.USE_PREF_SIZE);
         BorderPane.setMargin(homeLineup, new Insets(0, 0, 0, gap));
         super.setRight(homeLineup);
