@@ -41,6 +41,24 @@ public final class Uniforms {
         return views;
     }
 
+    /**
+     * Draws the front of a jersey using the same artwork as the uniform preview.
+     *
+     * @param uniform garment choices
+     * @param clubName lettering shown for the name chest style
+     * @param logo club logo resource
+     * @return jersey artwork sized for a match header
+     */
+    public static Canvas jerseyFront(Uniform uniform, String clubName, String logo) {
+        var canvas = new Canvas(Layouts.em(6), Layouts.em(6));
+        var g = canvas.getGraphicsContext2D();
+        double scale = canvas.getWidth() / 82;
+        g.scale(scale, scale);
+        g.translate(-9, -28);
+        drawJersey(g, uniform, clubName, logo, false);
+        return canvas;
+    }
+
     private static Canvas drawing(Uniform uniform, String clubName, String logo, boolean back) {
         var canvas = new Canvas(Layouts.em(9), Layouts.em(21));
         var g = canvas.getGraphicsContext2D();

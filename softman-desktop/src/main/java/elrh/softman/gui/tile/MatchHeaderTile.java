@@ -1,17 +1,21 @@
 package elrh.softman.gui.tile;
 
 import atlantafx.base.controls.Card;
+import elrh.softman.Softman;
 import elrh.softman.gui.kit.Images;
 import elrh.softman.gui.kit.Layouts;
 import elrh.softman.gui.kit.Layouts.Space;
 import elrh.softman.gui.kit.Tokens;
+import elrh.softman.gui.kit.Uniforms;
 import elrh.softman.gui.utils.FormatUtils;
 import elrh.softman.gui.utils.GUIUtils;
 import elrh.softman.logic.core.Match;
+import java.util.Objects;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
 
 public class MatchHeaderTile extends Card {
 
@@ -20,6 +24,8 @@ public class MatchHeaderTile extends Card {
     private final Label awayName = new Label();
     private final Label homeName = new Label();
     private final Label detailLabel = new Label();
+    private final StackPane awayJersey = new StackPane();
+    private final StackPane homeJersey = new StackPane();
 
     public MatchHeaderTile() {
         awayName.getStyleClass().add(Tokens.TITLE);
@@ -27,11 +33,11 @@ public class MatchHeaderTile extends Card {
         detailLabel.getStyleClass().add(Tokens.CAPTION);
 
         var awayText = Layouts.column(Space.XS, awayName, caption("Away"));
-        var away = Layouts.row(Space.M, awayImage, awayText);
+        var away = Layouts.row(Space.M, awayImage, awayText, awayJersey);
 
         var homeText = Layouts.column(Space.XS, homeName, caption("Home"));
         homeText.setAlignment(Pos.CENTER_RIGHT);
-        var home = Layouts.row(Space.M, homeText, homeImage);
+        var home = Layouts.row(Space.M, homeJersey, homeText, homeImage);
         home.setAlignment(Pos.CENTER_RIGHT);
 
         // zero pref width + grow on both sides keeps the centre block centred
@@ -55,8 +61,18 @@ public class MatchHeaderTile extends Card {
             Images.setScaledImage(homeImage, GUIUtils.getMatchTeamLogo(match, false));
             homeName.setText(GUIUtils.getMatchTeamName(match, false));
             var matchInfo = match.getMatchInfo();
+            setJersey(awayJersey, matchInfo.getAwayTeamId(), false);
+            setJersey(homeJersey, matchInfo.getHomeTeamId(), true);
             detailLabel.setText(matchInfo.getMatchDay().format(FormatUtils.DF) + ", " + matchInfo.getStadium());
         }
+    }
+
+    private static void setJersey(StackPane holder, Long teamId, boolean home) {
+        var team = Objects.requireNonNull(Softman.getWorld().getTeamById(teamId), "Match team not found: " + teamId);
+        var teamInfo = team.getTeamInfo();
+        var club = teamInfo.getClubInfo();
+        var uniform = club.getUniform(teamInfo.getLevel().getGender(), home);
+        holder.getChildren().setAll(Uniforms.jerseyFront(uniform, club.getName(), club.getLogo()));
     }
 
     private static Label caption(String text) {
