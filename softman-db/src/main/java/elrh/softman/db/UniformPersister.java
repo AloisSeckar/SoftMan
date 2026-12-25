@@ -38,13 +38,13 @@ public class UniformPersister extends BaseDataType {
             throw new SQLException("Missing or invalid uniform data");
         }
         var fields = value.split("\\|", -1);
-        if (fields.length != 11 || !fields[0].equals("1")) {
+        if (fields.length != 13 || !fields[0].equals("2")) {
             throw new SQLException("Unsupported uniform format");
         }
         try {
             return new Uniform(fields[1], fields[2], fields[3], fields[4], fields[5], fields[6], fields[7],
-                Uniform.StripeStyle.valueOf(fields[8]), Uniform.ChestStyle.valueOf(fields[9]),
-                Uniform.PantsStyle.valueOf(fields[10]));
+                fields[8], fields[9], Uniform.StripeStyle.valueOf(fields[10]),
+                Uniform.ChestStyle.valueOf(fields[11]), Uniform.PantsStyle.valueOf(fields[12]));
         } catch (IllegalArgumentException ex) {
             throw new SQLException("Invalid uniform data", ex);
         }
@@ -55,8 +55,9 @@ public class UniformPersister extends BaseDataType {
         if (!(javaObject instanceof Uniform uniform)) {
             throw new SQLException("A uniform is required");
         }
-        return String.join("|", "1", uniform.capColor(), uniform.jerseyColor(), uniform.stripeColor(),
-            uniform.pantsColor(), uniform.socksColor(), uniform.numberColor(), uniform.nameColor(),
+        return String.join("|", "2", uniform.capColor(), uniform.jerseyColor(), uniform.stripeColor(),
+            uniform.pantsColor(), uniform.socksColor(), uniform.beltColor(), uniform.shoesColor(),
+            uniform.numberColor(), uniform.nameColor(),
             uniform.stripeStyle().name(), uniform.chestStyle().name(), uniform.pantsStyle().name());
     }
 

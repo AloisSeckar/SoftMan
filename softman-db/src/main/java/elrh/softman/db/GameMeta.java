@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 @Data @NoArgsConstructor
 public class GameMeta {
 
+    // 16: clubs store gender-specific home and away uniforms with belt and shoe colours
     // 15: clubs store home and away uniforms
     // 14: active matches store earned-run reconstructions
     // 13: match play-by-play records pitcher entries, run responsibility and pitcher decisions
@@ -20,7 +21,7 @@ public class GameMeta {
     // 6: play-by-play rows store the event type next to the rendered text
     // 5: world seed is stored so simulations replay from the saved seed
     // 4: player stats lines carry leagueLevel and leagueTier
-    static final int SCHEMA_VERSION = 15;
+    static final int SCHEMA_VERSION = 16;
 
     private Long gameMetaId;
 

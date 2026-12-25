@@ -11,6 +11,7 @@ import elrh.softman.gui.kit.Tokens;
 import elrh.softman.gui.kit.Uniforms;
 import elrh.softman.gui.utils.GUIUtils;
 import elrh.softman.logic.core.Club;
+import elrh.softman.logic.enums.PlayerGender;
 import javafx.scene.control.Label;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
@@ -32,6 +33,7 @@ public class ClubInfoTile extends Card {
     private final Label teamsValue = new Label();
     private final Label statusValue = new Label();
     private final ComboBox<String> uniformKit = new ComboBox<>();
+    private final ComboBox<String> uniformGender = new ComboBox<>();
     private final Button editUniform = new Button("Edit uniform");
     private final VBox uniformPreview = Layouts.column(Space.S);
     private final VBox uniforms;
@@ -59,13 +61,17 @@ public class ClubInfoTile extends Card {
         uniformKit.getItems().setAll("Home", "Away");
         uniformKit.setValue("Home");
         uniformKit.setOnAction(event -> refreshUniform());
+        uniformGender.getItems().setAll("Men", "Women");
+        uniformGender.setValue("Men");
+        uniformGender.setOnAction(event -> refreshUniform());
         editUniform.setOnAction(event -> {
             if (displayedClub != null) {
-                new UniformEditorDialog(displayedClub, isHomeKit(), this::refreshUniform).showAndWait();
+                new UniformEditorDialog(displayedClub, selectedGender(), isHomeKit(), this::refreshUniform).showAndWait();
             }
         });
         uniforms = Layouts.column(Space.S,
-            Layouts.row(Space.S, new Label("Uniform"), uniformKit, editUniform), uniformPreview);
+            Layouts.row(Space.S, new Label("Uniform"), uniformKit, uniformGender),
+            editUniform, uniformPreview);
         setBody(Layouts.column(Space.M, colorStripe, banner, facts, uniforms));
     }
 
@@ -99,6 +105,10 @@ public class ClubInfoTile extends Card {
         return "Home".equals(uniformKit.getValue());
     }
 
+    private PlayerGender selectedGender() {
+        return "Women".equals(uniformGender.getValue()) ? PlayerGender.F : PlayerGender.M;
+    }
+
     private void refreshUniform() {
         uniforms.setVisible(displayedClub != null);
         uniforms.setManaged(displayedClub != null);
@@ -108,7 +118,7 @@ public class ClubInfoTile extends Card {
         if (displayedClub != null) {
             var info = displayedClub.getClubInfo();
             uniformPreview.getChildren().add(Uniforms.preview(
-                isHomeKit() ? info.getHomeUniform() : info.getAwayUniform(), info.getName(), info.getLogo()));
+                info.getUniform(selectedGender(), isHomeKit()), info.getName(), info.getLogo()));
         }
     }
 

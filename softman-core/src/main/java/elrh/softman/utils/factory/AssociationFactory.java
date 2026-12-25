@@ -3,6 +3,7 @@ package elrh.softman.utils.factory;
 import elrh.softman.logic.World;
 import elrh.softman.logic.core.*;
 import elrh.softman.logic.core.data.Uniform;
+import elrh.softman.logic.enums.PlayerGender;
 import elrh.softman.logic.enums.PlayerLevel;
 
 import java.util.*;
@@ -13,22 +14,27 @@ public class AssociationFactory {
                             String logoColor) {
         Club create(World world) {
             var club = ClubFactory.getClub(world.getIds().allocate(), name, shortName, city, logo, stadium, color);
-            club.getClubInfo().setHomeUniform(uniform(world, true));
-            club.getClubInfo().setAwayUniform(uniform(world, false));
+            for (var gender : PlayerGender.values()) {
+                club.getClubInfo().setUniform(gender, true, uniform(world, gender, true));
+                club.getClubInfo().setUniform(gender, false, uniform(world, gender, false));
+            }
             return club;
         }
 
-        private Uniform uniform(World world, boolean home) {
+        private Uniform uniform(World world, PlayerGender gender, boolean home) {
             var random = world.getRandom();
             var jersey = home ? "#FFFFFF" : color;
             var rgb = Integer.parseInt(jersey.substring(1), 16);
             var brightness = 0.299 * ((rgb >> 16) & 255) + 0.587 * ((rgb >> 8) & 255) + 0.114 * (rgb & 255);
             var lettering = brightness > 150 ? "#071D3D" : "#FFFFFF";
-            return new Uniform(color, jersey, logoColor, home ? "#FFFFFF" : "#C8CDD3", color,
+            var pantsStyles = gender == PlayerGender.M
+                ? List.of(Uniform.PantsStyle.LONG, Uniform.PantsStyle.THREE_QUARTER)
+                : List.of(Uniform.PantsStyle.values());
+            return new Uniform(color, jersey, logoColor, home ? "#FFFFFF" : "#C8CDD3", color, "#071D3D", "#071D3D",
                 lettering, lettering,
                 Uniform.StripeStyle.values()[random.nextInt(Uniform.StripeStyle.values().length)],
                 Uniform.ChestStyle.values()[random.nextInt(Uniform.ChestStyle.values().length)],
-                Uniform.PantsStyle.values()[random.nextInt(Uniform.PantsStyle.values().length)]);
+                pantsStyles.get(random.nextInt(pantsStyles.size())));
         }
     }
 

@@ -6,6 +6,8 @@ import elrh.softman.logic.World;
 import elrh.softman.logic.core.Lineup;
 import elrh.softman.logic.core.Match;
 import elrh.softman.logic.core.data.TrainingDay;
+import elrh.softman.logic.core.data.Uniform;
+import elrh.softman.logic.enums.PlayerGender;
 import elrh.softman.utils.Constants;
 import elrh.softman.utils.ErrorUtils;
 import java.time.LocalDate;
@@ -89,14 +91,13 @@ public class CommandHandler {
         if (club != world.getUser().getActiveClub()) {
             return new Result(false, "Only the uniforms of your own club can be changed");
         }
-        if (cmd.uniform() == null) {
-            return new Result(false, "A uniform is required");
+        if (cmd.gender() == null || cmd.uniform() == null) {
+            return new Result(false, "A gender and uniform are required");
         }
-        if (cmd.home()) {
-            club.getClubInfo().setHomeUniform(cmd.uniform());
-        } else {
-            club.getClubInfo().setAwayUniform(cmd.uniform());
+        if (cmd.gender() == PlayerGender.M && cmd.uniform().pantsStyle() == Uniform.PantsStyle.SHORT) {
+            return new Result(false, "Shorts are only available for female teams");
         }
+        club.getClubInfo().setUniform(cmd.gender(), cmd.home(), cmd.uniform());
         return Constants.RESULT_OK;
     }
 

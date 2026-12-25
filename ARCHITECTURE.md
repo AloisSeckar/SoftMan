@@ -102,7 +102,7 @@ graph TD
 - **Observer** — `UserManager` broadcasts focused-club/focused-team changes to registered tabs (`IFocusedClubListener` / `IFocusedTeamListener`).
 - **GUI kit** — screens are composed from `gui.kit` factories on AtlantaFX `NordLight`/`NordDark` (starts light on first run, runtime toggle via Settings → Dark Theme / Light Theme, persisted via `java.util.prefs.Preferences`); tab navigation goes through `ContentFrame.switchTo(Screen)`. Every tab sits in a fit-to-size `ScrollPane` (scrollbars only below the content's min size); `MainLayout` carries `sm-compact`, a tighter control density.
 - **Club logos** — the desktop loads smoothly resized images for their display sizes and keeps a bounded in-memory cache; calendar logos are reloaded at the available size as the layout changes.
-- **Club uniforms** — `ClubInfo` holds immutable home and away `Uniform` records, shared by all teams of the club. `ClubSpec` combines the club colour with a curated secondary logo colour and chooses styles using the world RNG. `gui.kit.Uniforms` draws front/back vector previews; `UniformEditorDialog` keeps edits local until `SetUniform` passes core ownership validation. Garment colours are stored RGB data, not theme colours; preview surfaces and captions use theme tokens.
+- **Club uniforms** — `ClubInfo` holds separate immutable home and away `Uniform` records for male and female teams, shared by a club's teams of that gender. `ClubSpec` combines the club colour with a curated secondary logo colour and chooses styles using the world RNG. `gui.kit.Uniforms` draws front/back vector previews with curved garment outlines, colour-derived shading and seams; `UniformEditorDialog` keeps edits local until `SetUniform` passes core ownership and gender validation. Garment colours are stored RGB data, not theme colours; preview surfaces and captions use theme tokens.
 - **Two databases** — read-only `softman.db` (name pools, seeded from `names.sql`) and the save file `sav/game-<id>.db` — a single slot today, `sav/game-career.db`.
 
 ## Conventions
@@ -142,8 +142,8 @@ Windows PowerShell 5.1 output redirection rules are in [AGENTS.md](./AGENTS.md#b
 
 Entities use 64-bit integer IDs allocated within their world.
 
-- **Club** → owns many **Team**s (one per `PlayerLevel` + squad letter A/B/C), has money (`START_FUNDS = 100 000`), city, stadium, logo, a colour stored as a hex string (`#ADD8E6`) rather than a JavaFX `Color`, and home/away uniforms.
-- **Uniform** → immutable RGB colours for cap, jersey base, stripes, pants, socks, back number and name/front lettering; plain, pinstripe, side-panel or chest-stripe jersey; logo on the left chest or club name; long or short pants. The front/back preview uses sample `NAME` / `27`. The club tile switches between home and away kits; only the user's club shows the editor. Save applies the draft, Cancel discards it. Colour pickers store opaque RGB values; stripe and sock controls are disabled when their styles hide them.
+- **Club** → owns many **Team**s (one per `PlayerLevel` + squad letter A/B/C), has money (`START_FUNDS = 100 000`), city, stadium, logo, a colour stored as a hex string (`#ADD8E6`) rather than a JavaFX `Color`, and male/female home/away uniforms.
+- **Uniform** → immutable RGB colours for cap, jersey primary/secondary, pants, socks, belt, shoes, back number and name/front lettering; plain, pinstripe, side-panel, outlined or contrasting-sleeve jersey; chest logo or club name; full pants, 3/4 pants or above-knee shorts. Shorts are available only for female teams, including girls' teams, and show knee-high socks and a neutral mannequin leg. The front/back preview uses sample `NAME` / `27`. The club tile switches gender and home/away kit; only the user's club shows the editor. Save applies the draft, Cancel discards it. Colour pickers store opaque RGB values; secondary and sock controls are disabled when their styles hide them.
 - **Team** → 20 generated **PlayerInfo**s + a `defaultLineup`; belongs to a `LeagueInfo`.
 - **Player** → `PlayerInfo` (name, gender, birth year, jersey #, portrait) + `PlayerAttributes` + per-match `PlayerStats` lines; season, league and career totals are derived from them. Stats record batting, fielding and pitching appearances separately, plus outs pitched.
 - **League** → teams, matches, `Standing` map (keyed by team ID); knows `leagueAbove` / `leagueBelow` for promotion/relegation.
@@ -165,8 +165,8 @@ Derived: `battingSkill`, `pitchingSkill`, `fieldingSkill`, `physicalSkill`, `tot
 
 `softman_match_pbp` holds one compressed block per match with events. Join/snapshot rows (`TeamPlayerRow`, `LineupSpotRow`, `BoxScoreRow`, `TrainingRow`) and save-file metadata (`GameMeta`: schema version, save date, clock dates, user focus, world seed, next ID) have no domain counterpart.
 
-`softman_club_info` stores `homeUniform` and `awayUniform` through `UniformPersister`, using a versioned,
-validated string rather than Java object serialization. Save schema 15 rejects older saves; the existing
+`softman_club_info` stores `homeUniform`, `awayUniform`, `womenHomeUniform` and `womenAwayUniform` through
+`UniformPersister`, using a versioned, validated string rather than Java object serialization. Save schema 16 rejects older saves; the existing
 incompatible-schema policy permits replacement on the next save.
 
 ## Game Flow
@@ -208,7 +208,7 @@ Known bugs in the features below are tracked in [.creed/BACKLOG.md](./.creed/BAC
 ### Implemented
 
 - World generation: 30 clubs, teams, procedurally-named players with portraits.
-- Home and away club uniforms with seeded styles, club/logo-based colours, front/back previews and an ownership-checked editor in the club tile.
+- Men's and women's home/away club uniforms with seeded styles, club/logo-based colours, front/back previews and an ownership-checked editor in the club tile.
 - Season scheduling (22 playing weeks, 12 teams per league, weekend doubleheaders plus Wednesday games).
 - Three men's leagues with promotion/relegation between neighbouring tiers at each 1 January.
 - League switcher in the app bar (`FocusFrame`): choosing a league selects the user's team in it; `StandingsTab` and `ClubTab` follow the displayed league.
@@ -224,7 +224,7 @@ Known bugs in the features below are tracked in [.creed/BACKLOG.md](./.creed/BAC
 - Match days use the host club's colour, the opponent's logo fills the cell with the day number overlaid, and the opponent's name shows on hover. Today's cell has a thick ring that contrasts with its background. Click any match to open a preview with links to previous meetings this season and a button. For a scheduled match the button starts it, enabled only on game day. For live and finished games it opens the Match tab.
 - Training scheduling — `ScheduleTraining` / `CancelTraining` commands (managed team, today or later, current year, not on a match day). The calendar selects a day by clicking it and changes its training via the *Schedule training* / *Cancel training* buttons. A training runs when the clock leaves its day; `World.conductTraining` is a stub that applies `increaseFatigue(ActivityType.TRAINING)` to all team players. Trainings persist in `softman_training`.
 - Time control: next day, simulate-until-date, simulate single inning, day/round browsing, spinner + background simulation.
-- **Save / load** — the persisted world (clubs including uniforms, leagues, teams, players, lineups, matches, box scores, play-by-play, standings, clock and user focus) is saved through `SqliteGameRepository` in a single transaction and loaded from SQLite. Save schema 15 does not load older saves. Auto-load on start, auto-save on exit, plus Game → New game / Load game / Save game (all refresh the UI via `MainLayout.setUp()`).
+- **Save / load** — the persisted world (clubs including uniforms, leagues, teams, players, lineups, matches, box scores, play-by-play, standings, clock and user focus) is saved through `SqliteGameRepository` in a single transaction and loaded from SQLite. Save schema 16 does not load older saves. Auto-load on start, auto-save on exit, plus Game → New game / Load game / Save game (all refresh the UI via `MainLayout.setUp()`).
 - GUI on AtlantaFX + Ikonli with a light/dark theme toggle.
 
 ### Partially implemented

@@ -290,8 +290,13 @@ public class SqliteGameRepository implements IGameRepository {
 
         var clubs = new LinkedHashMap<Long, Club>();
         clubInfos.values().forEach(info -> {
-            if (info.getHomeUniform() == null || info.getAwayUniform() == null) {
-                throw new IllegalArgumentException("Club is missing a home or away uniform");
+            if (info.getHomeUniform() == null || info.getAwayUniform() == null
+                    || info.getWomenHomeUniform() == null || info.getWomenAwayUniform() == null) {
+                throw new IllegalArgumentException("Club is missing a gender-specific home or away uniform");
+            }
+            if (info.getHomeUniform().pantsStyle() == Uniform.PantsStyle.SHORT
+                    || info.getAwayUniform().pantsStyle() == Uniform.PantsStyle.SHORT) {
+                throw new IllegalArgumentException("Men's uniforms cannot use shorts");
             }
             var club = new Club(info);
             clubs.put(club.getId(), club);

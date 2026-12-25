@@ -18,7 +18,8 @@ final class TableConfigs {
     static final DatabaseTableConfig<ClubInfo> CLUB_INFO = config(ClubInfo.class, "softman_club_info",
         id("clubId"),
         col("name"), col("shortName"), col("logo"), col("city"), col("stadium"),
-        col("color"), uniform("homeUniform"), uniform("awayUniform"), col("registered"), col("money"));
+        col("color"), uniform("homeUniform"), uniform("awayUniform"),
+        uniform("womenHomeUniform"), uniform("womenAwayUniform"), col("registered"), col("money"));
 
     static final DatabaseTableConfig<LeagueInfo> LEAGUE_INFO = config(LeagueInfo.class, "softman_league_info",
         id("leagueId"),

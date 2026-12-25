@@ -3,6 +3,7 @@ package elrh.softman.logic.commands;
 import elrh.softman.logic.core.Lineup;
 import elrh.softman.logic.core.data.PlayerInfo;
 import elrh.softman.logic.core.data.Uniform;
+import elrh.softman.logic.enums.PlayerGender;
 import elrh.softman.logic.enums.PlayerPosition;
 import java.time.LocalDate;
 
@@ -13,7 +14,7 @@ import java.time.LocalDate;
 public sealed interface Command {
 
     /** Replaces the home or away uniform of the club managed by the user. */
-    record SetUniform(Long clubId, boolean home, Uniform uniform) implements Command {
+    record SetUniform(Long clubId, PlayerGender gender, boolean home, Uniform uniform) implements Command {
     }
 
     /** Replaces the default lineup of a team managed by the user. */

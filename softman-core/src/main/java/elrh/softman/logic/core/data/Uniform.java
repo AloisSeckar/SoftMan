@@ -1,25 +1,28 @@
 package elrh.softman.logic.core.data;
 
 /**
- * Immutable garment choices shared by the teams of a club.
+ * Immutable garment choices shared by a club's teams of one gender.
  *
  * @param capColor cap RGB colour
  * @param jerseyColor jersey base RGB colour
  * @param stripeColor jersey stripe RGB colour
  * @param pantsColor pants RGB colour
  * @param socksColor visible socks RGB colour
+ * @param beltColor belt RGB colour
+ * @param shoesColor shoes RGB colour
  * @param numberColor back number RGB colour
  * @param nameColor back name and front lettering RGB colour
  * @param stripeStyle jersey stripe layout
  * @param chestStyle logo or club name on the front
- * @param pantsStyle long pants or short pants with socks
+ * @param pantsStyle full pants, three-quarter pants or shorts
  */
 public record Uniform(String capColor, String jerseyColor, String stripeColor, String pantsColor,
-                      String socksColor, String numberColor, String nameColor,
+                      String socksColor, String beltColor, String shoesColor, String numberColor, String nameColor,
                       StripeStyle stripeStyle, ChestStyle chestStyle, PantsStyle pantsStyle) {
 
     public Uniform {
-        for (var color : new String[] {capColor, jerseyColor, stripeColor, pantsColor, socksColor, numberColor, nameColor}) {
+        for (var color : new String[] {capColor, jerseyColor, stripeColor, pantsColor, socksColor, beltColor,
+                                      shoesColor, numberColor, nameColor}) {
             if (color == null || !color.matches("#[0-9a-fA-F]{6}")) {
                 throw new IllegalArgumentException("Uniform colours must be six-digit RGB hex values");
             }
@@ -32,7 +35,7 @@ public record Uniform(String capColor, String jerseyColor, String stripeColor, S
     /** Selectable jersey stripe layouts. */
     public enum StripeStyle {
         PLAIN("Plain"), PINSTRIPES("Pinstripes"), SIDE_PANELS("Vertical side panels"),
-        CHEST_STRIPE("Horizontal chest stripe");
+        OUTLINES("Outlines"), SLEEVES("Sleeves");
 
         private final String label;
 
@@ -48,7 +51,7 @@ public record Uniform(String capColor, String jerseyColor, String stripeColor, S
 
     /** Selectable front chest decoration. */
     public enum ChestStyle {
-        LOGO("Logo on left chest"), NAME("Club name across chest");
+        NAME("Club name"), LOGO("Logo");
 
         private final String label;
 
@@ -64,7 +67,7 @@ public record Uniform(String capColor, String jerseyColor, String stripeColor, S
 
     /** Selectable pants lengths. */
     public enum PantsStyle {
-        LONG("Long pants"), SHORT("Short pants with socks");
+        LONG("Full pants"), THREE_QUARTER("3/4 pants"), SHORT("Shorts");
 
         private final String label;
 

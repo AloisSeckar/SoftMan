@@ -7,6 +7,7 @@ import elrh.softman.gui.utils.InfoUtils;
 import elrh.softman.logic.commands.Command;
 import elrh.softman.logic.core.Club;
 import elrh.softman.logic.core.data.Uniform;
+import elrh.softman.logic.enums.PlayerGender;
 import javafx.event.ActionEvent;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
@@ -22,7 +23,7 @@ import javafx.scene.paint.Color;
 /** Edits a draft; only Save sends an ownership-checked command to the world. */
 public class UniformEditorDialog extends Dialog<Void> {
 
-    private final ColorPicker[] colors = new ColorPicker[7];
+    private final ColorPicker[] colors = new ColorPicker[9];
     private final ComboBox<Uniform.StripeStyle> stripes = new ComboBox<>();
     private final ComboBox<Uniform.ChestStyle> chest = new ComboBox<>();
     private final ComboBox<Uniform.PantsStyle> pants = new ComboBox<>();
@@ -32,18 +33,20 @@ public class UniformEditorDialog extends Dialog<Void> {
      * Creates an editor for one kit of a club.
      *
      * @param club club whose kit is edited
+     * @param gender team's gender
      * @param home true for the home kit, false for away
      * @param onSaved refresh callback after a successful command
      */
-    public UniformEditorDialog(Club club, boolean home, Runnable onSaved) {
+    public UniformEditorDialog(Club club, PlayerGender gender, boolean home, Runnable onSaved) {
         initOwner(Softman.getPrimaryStage());
-        setTitle((home ? "Home" : "Away") + " uniform");
+        setTitle((gender == PlayerGender.M ? "Men's " : "Women's ") + (home ? "home" : "away") + " uniform");
         var info = club.getClubInfo();
-        var uniform = home ? info.getHomeUniform() : info.getAwayUniform();
-        var captions = new String[] {"Cap", "Jersey base", "Stripes", "Pants", "Socks", "Back number",
-            "Back name / front lettering"};
+        var uniform = info.getUniform(gender, home);
+        var captions = new String[] {"Cap", "Primary color", "Secondary color", "Pants", "Socks", "Belt",
+            "Shoes", "Back number", "Back name / front lettering"};
         var values = new String[] {uniform.capColor(), uniform.jerseyColor(), uniform.stripeColor(),
-            uniform.pantsColor(), uniform.socksColor(), uniform.numberColor(), uniform.nameColor()};
+            uniform.pantsColor(), uniform.socksColor(), uniform.beltColor(), uniform.shoesColor(),
+            uniform.numberColor(), uniform.nameColor()};
         var form = new GridPane(Layouts.Space.M.getPx(), Layouts.Space.S.getPx());
         for (int i = 0; i < colors.length; i++) {
             colors[i] = new ColorPicker(Color.web(values[i]));
@@ -53,11 +56,14 @@ public class UniformEditorDialog extends Dialog<Void> {
         stripes.setValue(uniform.stripeStyle());
         chest.getItems().setAll(Uniform.ChestStyle.values());
         chest.setValue(uniform.chestStyle());
-        pants.getItems().setAll(Uniform.PantsStyle.values());
+        pants.getItems().setAll(Uniform.PantsStyle.LONG, Uniform.PantsStyle.THREE_QUARTER);
+        if (gender == PlayerGender.F) {
+            pants.getItems().add(Uniform.PantsStyle.SHORT);
+        }
         pants.setValue(uniform.pantsStyle());
-        form.addRow(7, new Label("Jersey style"), stripes);
-        form.addRow(8, new Label("Chest"), chest);
-        form.addRow(9, new Label("Pants length"), pants);
+        form.addRow(9, new Label("Jersey style"), stripes);
+        form.addRow(10, new Label("Chest"), chest);
+        form.addRow(11, new Label("Pants length"), pants);
 
         Runnable refresh = () -> {
             colors[2].setDisable(stripes.getValue() == Uniform.StripeStyle.PLAIN);
@@ -78,7 +84,7 @@ public class UniformEditorDialog extends Dialog<Void> {
         var save = new ButtonType("Save", ButtonBar.ButtonData.OK_DONE);
         getDialogPane().getButtonTypes().setAll(save, ButtonType.CANCEL);
         getDialogPane().lookupButton(save).addEventFilter(ActionEvent.ACTION, event -> {
-            var result = Softman.getWorld().execute(new Command.SetUniform(club.getId(), home, draft()));
+            var result = Softman.getWorld().execute(new Command.SetUniform(club.getId(), gender, home, draft()));
             if (!result.ok()) {
                 event.consume();
                 InfoUtils.showMessage(result.message());
@@ -90,7 +96,8 @@ public class UniformEditorDialog extends Dialog<Void> {
 
     private Uniform draft() {
         return new Uniform(rgb(colors[0]), rgb(colors[1]), rgb(colors[2]), rgb(colors[3]), rgb(colors[4]),
-            rgb(colors[5]), rgb(colors[6]), stripes.getValue(), chest.getValue(), pants.getValue());
+            rgb(colors[5]), rgb(colors[6]), rgb(colors[7]), rgb(colors[8]),
+            stripes.getValue(), chest.getValue(), pants.getValue());
     }
 
     private static String rgb(ColorPicker picker) {

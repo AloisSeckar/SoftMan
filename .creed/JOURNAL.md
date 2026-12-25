@@ -8,6 +8,10 @@ Group entries under `## YYYY-MM-DD` headings with the newest day at the top (imm
 
 <!-- ↑↑↑ agentcreed ↑↑↑ -->
 
+## 2026-12-25
+
+- Clubs now have separate men's and women's home/away uniforms. Shorts are available to all female teams, including girls, and previews show knee-high socks with an exposed mannequin leg. Save schema 16 stores the four kits.
+
 ## 2026-12-24
 
 - Uniforms are home/away kits shared by the teams of a club. Use curated secondary logo colours in `ClubSpec` and seeded random styles; core stays free of image libraries. Preview lettering is sample NAME / 27.
