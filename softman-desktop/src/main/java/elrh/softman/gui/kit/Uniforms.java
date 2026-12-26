@@ -134,17 +134,21 @@ public final class Uniforms {
             }
             case SIDE_PANELS -> {
                 g.beginPath();
-                g.moveTo(28, 53);
-                g.bezierCurveTo(32, 60, 30, 88, 27, 109);
-                g.lineTo(35, 109);
-                g.bezierCurveTo(37, 88, 36, 65, 35, 56);
+                g.moveTo(27, 61);
+                g.bezierCurveTo(29, 73, 29, 87, 27, 103);
+                g.lineTo(27, 115);
+                g.lineTo(32.33, 115);
+                g.lineTo(32.33, 103);
+                g.bezierCurveTo(34.33, 87, 34.33, 73, 32.33, 61);
                 g.closePath();
                 g.fill();
                 g.beginPath();
-                g.moveTo(72, 53);
-                g.bezierCurveTo(68, 60, 70, 88, 73, 109);
-                g.lineTo(65, 109);
-                g.bezierCurveTo(63, 88, 64, 65, 65, 56);
+                g.moveTo(73, 61);
+                g.bezierCurveTo(71, 73, 71, 87, 73, 103);
+                g.lineTo(73, 115);
+                g.lineTo(67.67, 115);
+                g.lineTo(67.67, 103);
+                g.bezierCurveTo(65.67, 87, 65.67, 73, 67.67, 61);
                 g.closePath();
                 g.fill();
             }
@@ -233,7 +237,13 @@ public final class Uniforms {
             g.setFill(Color.web(uniform.nameColor()));
             g.setFont(Font.font("System", FontWeight.BOLD, 7));
             g.setTextBaseline(VPos.CENTER);
-            g.fillText(clubName, 50, 67.7, 44);
+            var words = clubName.strip().split("\\s+");
+            if (words.length == 2) {
+                g.fillText(words[0], 50, 64.2, 44);
+                g.fillText(words[1], 50, 71.2, 44);
+            } else {
+                g.fillText(clubName, 50, 67.7, 44);
+            }
         }
     }
 

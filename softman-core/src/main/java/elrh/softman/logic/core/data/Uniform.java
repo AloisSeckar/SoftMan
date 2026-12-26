@@ -34,7 +34,7 @@ public record Uniform(String capColor, String jerseyColor, String stripeColor, S
 
     /** Selectable jersey stripe layouts. */
     public enum StripeStyle {
-        PLAIN("Plain"), PINSTRIPES("Pinstripes"), SIDE_PANELS("Vertical side panels"),
+        PLAIN("Plain"), PINSTRIPES("Pinstripes"), SIDE_PANELS("Side panels"),
         OUTLINES("Outlines"), SLEEVES("Sleeves");
 
         private final String label;

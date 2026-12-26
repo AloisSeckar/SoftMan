@@ -14,9 +14,11 @@ import elrh.softman.logic.core.Club;
 import elrh.softman.logic.enums.PlayerGender;
 import javafx.scene.control.Label;
 import javafx.scene.control.Button;
-import javafx.scene.control.ComboBox;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.control.ToggleGroup;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import org.kordamp.ikonli.Ikon;
@@ -32,8 +34,8 @@ public class ClubInfoTile extends Card {
     private final Label moneyValue = new Label();
     private final Label teamsValue = new Label();
     private final Label statusValue = new Label();
-    private final ComboBox<String> uniformKit = new ComboBox<>();
-    private final ComboBox<String> uniformGender = new ComboBox<>();
+    private final ToggleButton homeKit = new ToggleButton("Home");
+    private final ToggleButton womenKit = new ToggleButton("Women");
     private final Button editUniform = new Button("Edit uniform");
     private final VBox uniformPreview = Layouts.column(Space.S);
     private final VBox uniforms;
@@ -58,20 +60,34 @@ public class ClubInfoTile extends Card {
         addFact(facts, 2, Feather.USERS, "Teams", teamsValue);
         addFact(facts, 3, Feather.CHECK_CIRCLE, "Status", statusValue);
 
-        uniformKit.getItems().setAll("Home", "Away");
-        uniformKit.setValue("Home");
-        uniformKit.setOnAction(event -> refreshUniform());
-        uniformGender.getItems().setAll("Men", "Women");
-        uniformGender.setValue("Men");
-        uniformGender.setOnAction(event -> refreshUniform());
+        var awayKit = new ToggleButton("Away");
+        var menKit = new ToggleButton("Men");
+        var kitGroup = new ToggleGroup();
+        var genderGroup = new ToggleGroup();
+        var kitSelector = selector(kitGroup, homeKit, awayKit);
+        var genderSelector = selector(genderGroup, menKit, womenKit);
         editUniform.setOnAction(event -> {
             if (displayedClub != null) {
                 new UniformEditorDialog(displayedClub, selectedGender(), isHomeKit(), this::refreshUniform).showAndWait();
             }
         });
         uniforms = Layouts.column(Space.S,
-            Layouts.row(Space.S, new Label("Uniform"), uniformKit, uniformGender),
-            editUniform, uniformPreview);
+            Layouts.row(Space.S, new Label("Uniform"), kitSelector, genderSelector, editUniform),
+            uniformPreview);
+        kitGroup.selectedToggleProperty().addListener((obs, previous, selected) -> {
+            if (selected == null) {
+                previous.setSelected(true);
+            } else {
+                refreshUniform();
+            }
+        });
+        genderGroup.selectedToggleProperty().addListener((obs, previous, selected) -> {
+            if (selected == null) {
+                previous.setSelected(true);
+            } else {
+                refreshUniform();
+            }
+        });
         setBody(Layouts.column(Space.M, colorStripe, banner, facts, uniforms));
     }
 
@@ -102,11 +118,20 @@ public class ClubInfoTile extends Card {
     }
 
     private boolean isHomeKit() {
-        return "Home".equals(uniformKit.getValue());
+        return homeKit.isSelected();
     }
 
     private PlayerGender selectedGender() {
-        return "Women".equals(uniformGender.getValue()) ? PlayerGender.F : PlayerGender.M;
+        return womenKit.isSelected() ? PlayerGender.F : PlayerGender.M;
+    }
+
+    private static HBox selector(ToggleGroup group, ToggleButton first, ToggleButton second) {
+        first.getStyleClass().add(Styles.LEFT_PILL);
+        second.getStyleClass().add(Styles.RIGHT_PILL);
+        first.setToggleGroup(group);
+        second.setToggleGroup(group);
+        first.setSelected(true);
+        return new HBox(first, second);
     }
 
     private void refreshUniform() {
